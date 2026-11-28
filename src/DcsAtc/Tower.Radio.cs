@@ -138,6 +138,7 @@ public partial class Tower
             return new();
         }
         lastIntent = intent;
+        if (intent is "startup" or "taxi" or "taxiin" or "clearance") heliWait = false;   // new request: no silent takeoff clearance from present position
         if (intent != "cancelapproach") optedOut = false;
         if (leaveAt >= 0) (minDist, leaveAt) = (-1, -1);   // A13: reply to "say intentions": no sign-off, measure again (heading again)
         // "confirm cleared to land?" and the like -> repeat the last instruction ("confirm runway" is answered by weather)
@@ -483,6 +484,8 @@ public partial class Tower
                 if (Has(n, "unrestricted", "spiral", "tactical departure", "combat departure"))   // kept until the takeoff clearance (also while still taxiing)
                     (climbOut, climbFt) = (Has(n, "spiral", "tactical", "combat") ? "tactical" : "free", AltSlot(n) ?? 0);
                 bool onRwy = t != null && OnRunwayPos(t.X, t.Z);
+                if (IsHeli && t != null && !onRwy && (Phase is Phase.Parked or Phase.StartupApproved || Phase == Phase.TaxiOut && CrossNext(t) == null && !AtHold(t)))   // FAA JO 7110.65 3-11-2: helicopter takeoff from present position, no startup/taxi call needed
+                    return VfrBlocked ? Neg(VfrUnable(c)) : Say(DepartureClearance(t, traffic, now));
                 if (Phase is Phase.Parked or Phase.StartupApproved && !onRwy)
                     return Neg($"{hdr}, negative, you are not cleared to taxi. {(SameFreq("Ground") ? "Request taxi." : $"Contact {Contact("Ground")} for taxi.")}");   // R104
                 if (!AtHold(t))
