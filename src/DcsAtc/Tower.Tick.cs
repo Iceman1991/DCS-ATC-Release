@@ -83,12 +83,13 @@ public partial class Tower
         // R205: heavy in takeoff roll/departure on the active runway (up to 500 ft): 2-min interval counts from the last time
         if (traffic.Any(a => Heavy(a.Type) && a.Speed > 30 && a.AltMsl - FieldElev < 500 * Ft && HdgDiff(a.Hdg * 180 / Math.PI, LandHdg(rw)) < 30 &&
                              Approach(a.X, a.Z, rw).lateral < 0.5 * NM && HeavyDep(a, rw))) heavyDepAt = now;
-        if (Phase == Phase.HoldShort && holdSince >= 0 && now - heavyDepAt >= 120 && !EmgWithin(15) && !VfrBlocked && HoldAhead == 0 && !TrafficOnRunway(traffic) && !TrafficOnFinal(traffic, Airfield.Opposite(rw), 4 * NM))   // R339: no VFR takeoff in IMC; R341: earliest report first
+        if (heliWait && !(ground && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut)) heliWait = false;   // lifted off / other phase: nothing to wait for
+        if ((Phase == Phase.HoldShort && holdSince >= 0 || heliWait) && now - heavyDepAt >= 120 && !EmgWithin(15) && !VfrBlocked && HoldAhead == 0 && !TrafficOnRunway(traffic) && !TrafficOnFinal(traffic, Airfield.Opposite(rw), 4 * NM))   // R339: no VFR takeoff in IMC; R341: earliest report first
         {
             var fin = FinalTraffic(traffic, rw, 6 * NM).FirstOrDefault();
             double fa = fin == null ? double.MaxValue : Approach(fin.X, fin.Z, rw).along;
             if (lineUp && fin != null && fa >= 2.5 * NM) return Say(TakeoffClearance(t, traffic, fin));
-            if (fa >= 4 * NM || now - holdSince > 180 && fa > 2.5 * NM) return Say(TakeoffClearance(t, traffic));
+            if (fa >= 4 * NM || !heliWait && now - holdSince > 180 && fa > 2.5 * NM) return Say(TakeoffClearance(t, traffic));
         }
 
         // A42: withdraw takeoff clearance as long as the takeoff roll has not begun: traffic on the runway or landing aircraft under 1.5 NM
@@ -125,7 +126,7 @@ public partial class Tower
         else (clrStill, clrAsked) = (-1, false);
 
         // A12: taxied back from the holding point (30 s over 700 m from the threshold, not on the runway): clearance lapses, back to Ground
-        if (ground && Phase is Phase.HoldShort or Phase.ClearedTakeoff && !backtrack && !OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, Thr(rw).X, Thr(rw).Z) > 700)
+        if (ground && Phase is Phase.HoldShort or Phase.ClearedTakeoff && !(IsHeli && Phase == Phase.ClearedTakeoff) && !backtrack && !OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, Thr(rw).X, Thr(rw).Z) > 700)
         {
             if (rollBack < 0) rollBack = now;
             else if (now - rollBack > 30)

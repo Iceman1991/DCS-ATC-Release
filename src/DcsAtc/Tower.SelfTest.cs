@@ -2760,6 +2760,39 @@ public partial class Tower
         var clr347 = tw347.OnTranscript("Enfield 11 ready for departure", hold, none, 3);
         Check(taxi347.Count == 1 && taxi347[0].Contains("air taxi") && taxi347[0].Contains("to holding point runway two five") && clr347.Count == 1 &&
               clr347[0].Contains("cleared for takeoff from present position") && !clr347[0].Contains("runway"), "R347 Hubschrauber: " + string.Join(" | ", taxi347.Concat(clr347).Select(m => m.Text)));
+        {   // Helicopter takeoff from present position (FAA JO 7110.65 3-11-2): from the ramp or while air taxiing, no startup/taxi call, traffic check, "hold position" + automatic clearance
+            Tower Heli() { var h = new Tower("Enfield 1-1") { AcType = "UH-1H" }; h.Tick(parked, none, 0); return h; }
+            bool PP(IEnumerable<Msg> m) => m.Count() == 1 && m.First().Contains("cleared for takeoff from present position") && !m.First().Contains("runway") && !m.First().Contains("negative");
+            var p1 = Hj(Heli().OnTranscript("Enfield 11 ready for departure", parked, none, 1));
+            Check(p1.Contains("cleared for takeoff from present position") && !p1.Contains("runway") && !p1.Contains("negative"), "R104h Hubschrauber geparkt, ready: " + p1);
+            foreach (var ph in new[] { "request departure from present position", "request takeoff from present position" })
+            {
+                var th = Heli(); var rh = th.OnTranscript("Enfield 11 " + ph, parked, none, 1);
+                Check(PP(rh) && th.IntentOf("Enfield 11 " + ph, parked) == "ready" && th.IntentOf("Kutaisi Tower, Enfield 11 " + ph, parked) == "ready", $"R104h '{ph}': " + Hj(rh));
+            }
+            var tm = Heli(); tm.OnTranscript("Enfield 11 request startup", parked, none, 1); tm.OnTranscript("Enfield 11 request taxi", parked, none, 2);
+            var mid = At((parked.X + hold.X) / 2, (parked.Z + hold.Z) / 2, 0, 0, 3);
+            var pm = tm.OnTranscript("Enfield 11 ready for departure", mid, none, 3);
+            Check(PP(pm), "R104h Hubschrauber im Air Taxi: " + Hj(pm));
+            var (hfx, hfz) = P("25", 2 * NM);
+            var hFin = new[] { new Traffic(80, "C-130", hfx, hfz, FieldElev + 2 * NM * Math.Tan(3 * Math.PI / 180) + 15, LandHdg("25") * Math.PI / 180, 70) };
+            var hb = Heli(); var hrb = hb.OnTranscript("Enfield 11 ready for departure", parked, hFin, 1);
+            Check(hrb.Count == 1 && hrb[0].Contains("hold position") && hrb[0].Contains("traffic") && !hrb[0].Contains("hold short") && !hrb[0].Contains("cleared for takeoff") && hb.Phase == Phase.Parked, "R104h Verkehr im Endanflug: " + Hj(hrb));
+            var tbBusy = hb.Tick(parked, hFin, 5);
+            var tbFree = hb.Tick(parked, none, 10);
+            var tbOnce = hb.Tick(parked, none, 11).Concat(hb.Tick(parked, none, 12)).ToList();
+            Check(tbBusy.Count == 0 && PP(tbFree) && tbOnce.Count == 0, $"R104h Freigabe von selbst, einmal: {Hj(tbBusy)} / {Hj(tbFree)} / {Hj(tbOnce)}");
+            var hcl = Heli(); hcl.OnTranscript("Enfield 11 ready for departure", parked, none, 1);
+            var climb = new[] { At(parked.X, parked.Z, 3, 0, 10), At(parked.X, parked.Z, 30, 0, 15), At(parked.X + 40, parked.Z, 80, 0, 25) }.SelectMany((s, i) => hcl.Tick(s, none, 5 + i * 3)).ToList();
+            Check(climb.All(m => !m.Contains("without") && !m.Contains("not cleared") && !m.Contains("deviation")) && hcl.Phase == Phase.ClearedTakeoff, "R104h Abheben vom Abstellplatz ohne Verstoß: " + Hj(climb));
+            var ta = new Tower("Enfield 1-1"); ta.Tick(parked, none, 0);
+            var ra = ta.OnTranscript("Enfield 11 ready for departure", parked, none, 1);
+            Check(ra.Count == 1 && ra[0].Contains("negative, you are not cleared to taxi"), "R104h Flächenflugzeug unverändert: " + Hj(ra));
+            ForceIfr = true;
+            var ri = Heli().OnTranscript("Enfield 11 ready for departure", parked, none, 1);
+            ForceIfr = false;
+            Check(ri.Count == 1 && ri[0].Contains("unable VFR departure") && !ri[0].Contains("cleared for takeoff"), "R104h Hubschrauber IFR: " + Hj(ri));
+        }
         // Helicopter arrival: beyond 5 NM "proceed direct to the field, report two miles", then (two miles in the tick or a report) "cleared to land at the ramp" without runway; no vectors, pattern or
         // final calls on the way; landing on the ramp: no vacate call, no violation, wheel "on the ground, request air taxi to parking", Ground "air taxi"; first call inside 5 NM: cleared right away with the altimeter setting;
         // landing without any call: violation without vacate call

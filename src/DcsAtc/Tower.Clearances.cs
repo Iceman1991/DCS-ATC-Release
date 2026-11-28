@@ -49,7 +49,7 @@ public partial class Tower
     string TakeoffClearance(Telemetry? t, IReadOnlyList<Traffic> traffic, Traffic? fin = null)   // fin: approach 2.5-6 NM -> "immediate" with traffic (A10)
     {
         Phase = Phase.ClearedTakeoff; handedOff = zoneReport = false; wxTold = false;   // A145: new flight, next approach states the weather again
-        lineUp = rejecting = backtrack = false; popM = 0; (clrStill, clrAsked) = (-1, false);   // LA02: a new clearance restarts the 60/120-s standing timer (R348)
+        lineUp = rejecting = backtrack = heliWait = false; popM = 0; (clrStill, clrAsked) = (-1, false);   // LA02: a new clearance restarts the 60/120-s standing timer (R348)
         var c = (Cs() + ", " + Wake(t, traffic, Runway)).TrimEnd(',', ' ');   // R205: wake turbulence ahead
         // A95: departure part before the clearance ("after departure exit via …, runway …, wind …, cleared for takeoff")
         var clr = $"{(IsHeli ? "" : $"runway {RwSay(Runway)}, ")}{Wind(t)}, cleared for {(fin != null ? "immediate " : "")}takeoff{(IsHeli ? " from present position" : "")}{(fin != null ? $", traffic {Describe(fin, Runway)}" : "")}";   // R347: helicopter without runway (FAA JO 7110.65 3-11-2)
@@ -119,6 +119,7 @@ public partial class Tower
         var head = FinalTraffic(traffic, opp, 4 * NM).FirstOrDefault();   // Landing aircraft on the opposite direction (runway request A41, AI lands per DCS wind)
         var on = RwyTraffic(traffic);
         int ahead = RunwayClaimed + HoldAhead;   // R341: takeoff clearances plus players holding short who reported earlier
+        bool hp = IsHeli && t != null && !AtHold(t);   // helicopter on the ramp/air taxiing: "hold position" instead of "hold short", waiting via heliWait (tick) instead of HoldShort
         if (F.Backtrack.Contains(rw) && !backtrack && !IsHeli && t != null && !OnRunwayPos(t.X, t.Z) && !(EmgWithin(15) || near || head != null || on != null || ahead > 0) && now - heavyDepAt >= 120)
         {   // K30/K31: the holding point only leads into the middle of the runway: taxi along the runway to its end, takeoff clearance only after the next "ready"
             (Phase, lineUp, holdSince, backtrack) = (Phase.HoldShort, true, -1, true);
@@ -126,21 +127,26 @@ public partial class Tower
         }
         if (EmgWithin(15) || near || head != null || on != null || ahead > 0)
         {
-            if (!(Phase == Phase.HoldShort && holdSince >= 0)) holdSince = now;   // R341: a repeated "ready" keeps the place in the departure order
-            Phase = Phase.HoldShort;
+            if (hp) heliWait = true;
+            else
+            {
+                if (!(Phase == Phase.HoldShort && holdSince >= 0)) holdSince = now;   // R341: a repeated "ready" keeps the place in the departure order
+                Phase = Phase.HoldShort;
+            }
             // R343: line up and wait only behind a takeoff roll in departure direction (FAA JO 7110.65 3-9-4), not behind opposite direction, backtrack or rollout
-            lineUp = !EmgWithin(15) && fin == null && head == null && ahead == 0 && on is { Speed: > 10 } && HdgDiff(on.Hdg * 180 / Math.PI, LandHdg(rw)) < 30 && !on.Flag.StartsWith("arr");
-            return EmgWithin(15) ? $"{c}, hold short runway {RwSay(rw)}, emergency traffic inbound."
+            lineUp = !hp && !EmgWithin(15) && fin == null && head == null && ahead == 0 && on is { Speed: > 10 } && HdgDiff(on.Hdg * 180 / Math.PI, LandHdg(rw)) < 30 && !on.Flag.StartsWith("arr");
+            var hs = hp ? "hold position" : $"hold short runway {RwSay(rw)}";
+            return EmgWithin(15) ? $"{c}, {hs}, emergency traffic inbound."
                  : lineUp ? $"{c}, runway {RwSay(rw)}, line up and wait, traffic {Ops.TypeSay(on!.Type)} departing runway {RwSay(rw)}."
-                 : fin != null ? $"{c}, hold short runway {RwSay(rw)}, traffic {Describe(fin, rw)}."
-                 : head != null ? $"{c}, hold short runway {RwSay(rw)}, opposite direction traffic, {Describe(head, opp)} runway {RwSay(opp)}."
-                 : ahead > 0 ? $"{c}, hold short runway {RwSay(rw)}, number {ahead + 1} for departure."
-                 : $"{c}, hold short runway {RwSay(rw)}, traffic {Describe(on!, rw)}.";
+                 : fin != null ? $"{c}, {hs}, traffic {Describe(fin, rw)}."
+                 : head != null ? $"{c}, {hs}, opposite direction traffic, {Describe(head, opp)} runway {RwSay(opp)}."
+                 : ahead > 0 ? $"{c}, {hs}, number {ahead + 1} for departure."
+                 : $"{c}, {hs}, traffic {Describe(on!, rw)}.";
         }
         if (now - heavyDepAt < 120)   // R205: 2 min behind a departing Heavy (FAA JO 7110.65 3-9-6), clearance afterwards by itself (tick)
         {
-            (Phase, holdSince, lineUp) = (Phase.HoldShort, now, false);
-            return $"{c}, hold short runway {RwSay(rw)}, wake turbulence, 2 minute interval.";
+            if (hp) heliWait = true; else (Phase, holdSince, lineUp) = (Phase.HoldShort, now, false);
+            return $"{c}, {(hp ? "hold position" : $"hold short runway {RwSay(rw)}")}, wake turbulence, 2 minute interval.";
         }
         var far = FinalTraffic(traffic, rw, 8 * NM).FirstOrDefault();
         return TakeoffClearance(t, traffic) + (far != null ? $" Traffic, {Describe(far, rw)}." : "");
