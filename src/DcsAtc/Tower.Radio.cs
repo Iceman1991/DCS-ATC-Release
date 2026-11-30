@@ -170,6 +170,18 @@ public partial class Tower
             lastIntent = "";
             return new() { new Msg("Info", L($"Kein Platz-Ground hier ({F.Name} ist zu weit weg) – nach dem Start {F.Name} Approach rufen.", $"No airfield ground control here ({F.Name} is too far away) - call {F.Name} Approach after takeoff.")) };
         }
+        // Forum (call from the ground to a distant field): landing-flow call before departure (not a ground intent, "say again"/call-up/"contact Ground") -> far away: on the ground at the nearest field, call when airborne; at this field "ground_say"
+        if (ground && t != null && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut && intent is "unknown" or "ground_say" or "callup"
+            && Intent(n, false) is var ai && (intent == "callup" ? Dist(t.X, t.Z, CX, CZ) > LocalM : ai is "inbound" or "straightin" or "final" or "initial" or "overhead" or "pattern" or "option" or "closed" or "visual" or "highkey" or "lowkey" or "sfo"))
+        {
+            if (Dist(t.X, t.Z, CX, CZ) <= LocalM) intent = "ground_say";
+            else
+            {
+                lastIntent = "";
+                var at = All.Where(f => f.Name != F.Name && Dist(t.X, t.Z, f.X, f.Z) <= LocalM).MinBy(f => Dist(t.X, t.Z, f.X, f.Z));
+                return Say($"{c}, {Station}, you are on the ground{(at == null ? "" : $" at {at.Name.Replace('-', ' ')}")}, call me when airborne.");
+            }
+        }
         // R44: after the missed approach, check-in with Approach ("Kutaisi Approach, Enfield 1-1, missed approach") -> only now vectors; other request: continue normally
         if (missAt >= 0)
         {

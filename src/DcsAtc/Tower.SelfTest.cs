@@ -3392,6 +3392,46 @@ public partial class Tower
         Check(r.Count == 0, "A39 FARP Rollen ohne A40: " + string.Join(" | ", r.Select(m => m.Text)));
         r = twA39b.Tick(At(-284246.6 + 5500 + 200, 683966.5, 60, 90, 60 * Kt), none, 3);
         Check(!r.Any(m => m.Text.Contains("without takeoff clearance")), "A39 FARP Abheben ohne Verstoß: " + string.Join(" | ", r.Select(m => m.Text)));
+        {   // Forum Bodenruf fremder Platz: on the ground at A, landing-flow calls to the distant field B -> "you are on the ground [at A], call me when airborne", no vectors/phase change; at the field itself "Say request"
+            var allKeep = All;
+            All = new List<Airfield> { K, new() { Name = "Batumi", X = -356000, Z = 618000 } };
+            var bFar = At(-356000 + 300, 618000);   // on the ground at Batumi (96 km from Kutaisi)
+            var farNo = At(-284246.6 + 60000, 683966.5);   // on the ground, no airfield within LocalM
+            var wishes = new[] { "inbound for landing", "request ILS approach", "request approach", "request straight in", "request visual approach", "request overhead", "request vectors", "request touch and go", "with you", "inbound", "request vfr recovery", "request low approach" };
+            foreach (var who in new[] { "Approach", "Tower" })
+                foreach (var w in wishes.Append(""))
+                    foreach (var (pos, at) in new[] { (bFar, " at Batumi"), (farNo, "") })
+                    {
+                        var twBf = new Tower("Enfield 1-1");
+                        twBf.Tick(pos, none, 0);
+                        r = twBf.OnTranscript($"Kutaisi {who}, Enfield 1-1" + (w == "" ? "" : ", " + w), pos, none, 1);
+                        Check(r.Count == 1 && r[0].Text == $"Enfield one one, Kutaisi {who}, you are on the ground{at}, call me when airborne." && twBf.Phase == Phase.Parked, $"Bodenruf fremder Platz {who} \"{w}\"{at}: " + r.FirstOrDefault()?.Text);
+                    }
+            foreach (var w in wishes.Where(w => w != "with you"))   // "with you" at the field stays the go-ahead
+            {
+                var twBn = new Tower("Enfield 1-1");
+                twBn.Tick(parked, none, 0);
+                r = twBn.OnTranscript("Kutaisi Ground, Enfield 1-1, " + w, parked, none, 1);
+                Check(r.Count == 1 && r[0].Text == "Enfield one one, you are on the ground. Say request." && twBn.Phase == Phase.Parked, $"Bodenruf am Platz \"{w}\": " + r.FirstOrDefault()?.Text);
+            }
+            var twBs = new Tower("Enfield 1-1");
+            twBs.Tick(parked, none, 0);
+            Check(twBs.OnTranscript("Kutaisi Ground, Enfield 1-1", parked, none, 1) is [{ } cu] && cu.Text.StartsWith("Enfield one one, Kutaisi Ground"), "Bodenruf am Platz: Anruf ohne Wunsch bleibt");
+            r = twBs.OnTranscript("Kutaisi Ground, Enfield 1-1, request startup", parked, none, 2);
+            Check(r.Count > 0 && r[0].Text.Contains("start up approved"), "Bodenruf am Platz: Anlassen bleibt: " + r.FirstOrDefault()?.Text);
+            var twBg = new Tower("Enfield 1-1");
+            twBg.Tick(bFar, none, 0);
+            r = twBg.OnTranscript("Kutaisi Approach, Enfield 1-1, request taxi", bFar, none, 1);
+            Check(r.Count == 1 && r[0].Role == "Info", "Bodenruf fremder Platz: taxi bleibt A39-Info: " + r.FirstOrDefault()?.Text);
+            r = twBg.OnTranscript("Kutaisi Approach, Enfield 1-1, request weather", bFar, none, 2);
+            Check(r.Count == 1 && r[0].Text.Contains("QNH"), "Bodenruf fremder Platz: Wetter bleibt: " + r.FirstOrDefault()?.Text);
+            var twAir = new Tower("Enfield 1-1");
+            var air = At(CX + 30000, CZ, 1500, 270, 250 * Kt);
+            twAir.Tick(air, none, 0);
+            r = twAir.OnTranscript("Kutaisi Approach, Enfield 1-1, inbound for landing", air, none, 1);
+            Check(r.Count > 0 && !r[0].Text.Contains("on the ground") && twAir.Phase == Phase.Inbound, "Bodenruf fremder Platz: in der Luft unveraendert: " + r.FirstOrDefault()?.Text);
+            All = allKeep;
+        }
         var twA33b = new Tower("Enfield 1-1") { AtisLetter = "C" };
         twA33b.Tick(parked, none, 0);
         twA33b.OnTranscript("Kutaisi Ground, Enfield 1-1, request startup", parked, none, 1);   // without identifier: gets runway and QNH once ...
