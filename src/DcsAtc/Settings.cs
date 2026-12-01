@@ -12,7 +12,7 @@ namespace DcsAtc;
 static class Settings
 {
     /// Ko-fi supporters, named on the "Thanks" page (only with their OK, under the name they want)
-    static readonly string[] Supporters = { "Heling", "buur", "Pascali Alessandro", "Kampfkoloss", "JSF_Aggie", "Fabio D'Angelo" };
+    static readonly string[] Supporters = { "Heling", "buur", "Pascali Alessandro", "Kampfkoloss", "JSF_Aggie", "Fabio D'Angelo", "Steffen Riedel" };
 
     internal static string InstallationReport(string dir)
     {
