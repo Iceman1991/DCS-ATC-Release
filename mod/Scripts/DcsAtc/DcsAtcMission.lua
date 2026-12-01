@@ -1466,6 +1466,19 @@ local function start()
       if u:isExist() and u:getLife() >= 1 then return u:getPoint(), u end
     end
   end
+  local jMix = {}   -- group name -> distinct unit types of the whole group at first sight, "|"-joined (Issue #68: stays the same after kills; the app says "SA-6 site" / "mixed group")
+  local function jMixOf(g)
+    local k = g:getName()
+    if not jMix[k] then
+      local seen, t = {}, {}
+      for _, u in ipairs(g:getUnits() or {}) do
+        local ty = clean(u:getTypeName())
+        if not seen[ty] then seen[ty] = true; t[#t + 1] = ty end
+      end
+      jMix[k] = table.concat(t, "|")
+    end
+    return jMix[k]
+  end
   local function jTargets()   -- Q lines: per living leader at most 5 visible enemy groups, nearest first
     jQ = {}
     local gs = {}   -- side -> { { g, p } } (first unit of each ground group; ponytail: group granularity for friendlies, per-unit scan if too coarse)
@@ -1517,9 +1530,9 @@ local function start()
             end
             n = n + 1
             q[g:getName()] = true
-            jQ[#jQ + 1] = string.format("Q;%s;%s;%s;%d;%.1f;%.1f;%.1f;%d;%d;%s %s %05d %05d;%.6f;%.6f;%s;%s",
+            jQ[#jQ + 1] = string.format("Q;%s;%s;%s;%d;%.1f;%.1f;%.1f;%d;%d;%s %s %05d %05d;%.6f;%.6f;%s;%s;%s",
               clean(L.name), clean(g:getName()), clean(u1:getTypeName()), cnt, p.x, p.z, land.getHeight({ x = p.x, y = p.z }),
-              v.x * v.x + v.z * v.z > 1 and 1 or 0, flak, m.UTMZone, m.MGRSDigraph, math.floor(m.Easting), math.floor(m.Northing), lat, lon, fx, fz)
+              v.x * v.x + v.z * v.z > 1 and 1 or 0, flak, m.UTMZone, m.MGRSDigraph, math.floor(m.Easting), math.floor(m.Northing), lat, lon, fx, fz, jMixOf(g))
           end
         end
         L.q = q

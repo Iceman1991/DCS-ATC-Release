@@ -304,7 +304,7 @@ static partial class Program
     // ------------------------------------------------------------ Speech output (Piper -> ffmpeg -> SRS)
     /// One transmitter per frequency: different controllers speak simultaneously, on one frequency one after another –
     /// LK16: by rank (RankOf): emergency/defending before flights' combat brevity before AWACS threat before commit/answers before picture before AI chatter, within the same rank in order.
-    record Item(string Mp3, string Name, Action Show, DateTime At, double Freq2, int Prio, double Sec, double MaxAge, int Side = 0, int Rank = 3, Func<double>? Redo = null, string? Mod = null);   // Mod: modulation of the mission leader (JTAC on FM), null = Cfg.Modulation; Rank: order on the frequency (LK16, RankOf)
+    record Item(string Mp3, string Name, Action Show, DateTime At, double Freq2, int Prio, double Sec, double MaxAge, int Side = 0, int Rank = 3, Func<double>? Redo = null, string? Mod = null, string? Key = null);   // Key: newer call with the same key replaces a waiting one, stale = dropped without text (AI aspect update, Issue #49); Mod: modulation of the mission leader (JTAC on FM), null = Cfg.Modulation; Rank: order on the frequency (LK16, RankOf)
     sealed class Chan { public readonly List<Item> Q = new(); public DateTime FreeAt; }
     static bool Lso(Item it) => it.Prio == 0 && it.Name == "Paddles";   // LSO call to a player (A19), not AI radio
     /// LD3: after fox/defending (AI brevity rank 1 or player) 5 s urgent only (rank ≤ 2) – picture, answers and chatter wait. ponytail: global, not per frequency
@@ -316,7 +316,7 @@ static partial class Program
     internal static bool Sendable(string mp3, double sec) => sec > 0 && File.Exists(mp3);
 
     /// show: text in the game only when transmitting, so text and sound match. maxAge: after that text only (backlog).
-    static void Play(string mp3, double freq, string name, Action show, double freq2 = 0, int prio = 1, double sec = 0, double maxAge = 45, int side = 0, int rank = 3, Func<double>? redo = null, string? mod = null)
+    static void Play(string mp3, double freq, string name, Action show, double freq2 = 0, int prio = 1, double sec = 0, double maxAge = 45, int side = 0, int rank = 3, Func<double>? redo = null, string? mod = null, string? key = null)
     {
         var ch = Channels.GetOrAdd(freq, f =>
         {
@@ -334,8 +334,8 @@ static partial class Program
                     lock (c) { it = c.Q.MinBy(x => x.Rank)!; c.Q.Remove(it); c.FreeAt = Clock.AddSeconds(it.Sec); }   // choose only after the pause: urgent calls still overtake
                     if (it.Redo?.Invoke() is double s2 && s2 > 0) { it = it with { Sec = s2, At = Clock }; lock (c) c.FreeAt = Clock.AddSeconds(s2); }   // LD4: BRAA changed -> spoken with the current state
                     bool fresh = (Clock - it.At).TotalSeconds <= it.MaxAge;
-                    if (fresh || !Lso(it)) it.Show();   // A19: outdated LSO call not even as text
-                    Trace("SENDEN", FormattableString.Invariant($"{Path.GetFileName(it.Mp3)} {it.Name} {f:0.0##} prio {it.Prio} nach {(Clock - it.At).TotalSeconds:0.0} s in der Warteschlange, {it.Sec:0.0} s") + (fresh ? "" : $" -> verworfen, älter als {it.MaxAge:0} s" + (Lso(it) ? "" : " (nur Text)")));
+                    if (fresh || !Lso(it) && it.Key == null) it.Show();   // A19: outdated LSO call not even as text; Issue #49: nor an outdated aspect update
+                    Trace("SENDEN", FormattableString.Invariant($"{Path.GetFileName(it.Mp3)} {it.Name} {f:0.0##} prio {it.Prio} nach {(Clock - it.At).TotalSeconds:0.0} s in der Warteschlange, {it.Sec:0.0} s") + (fresh ? "" : $" -> verworfen, älter als {it.MaxAge:0} s" + (Lso(it) || it.Key != null ? "" : " (nur Text)")));
                     if (fresh && File.Exists(it.Mp3)) { Transmit(it.Mp3, f, it.Name, it.Freq2, it.Side, it.Mod); lastEnd = Clock; if (it.Rank == 1) HotUntil = Clock.AddSeconds(5); }
                     lock (c) c.FreeAt = Clock;
                     try { File.Delete(it.Mp3); } catch (IOException) { }
@@ -343,7 +343,11 @@ static partial class Program
             }) { IsBackground = true }.Start();
             return c;
         });
-        lock (ch) { ch.Q.Add(new Item(mp3, name, show, Clock, freq2, prio, sec, maxAge, side, rank, redo, mod)); Monitor.Pulse(ch); }
+        lock (ch)
+        {
+            if (key != null) foreach (var old in ch.Q.Where(x => x.Key == key).ToList()) { ch.Q.Remove(old); try { File.Delete(old.Mp3); } catch (IOException) { } }   // Issue #49: only the newest aspect update per flight stays waiting
+            ch.Q.Add(new Item(mp3, name, show, Clock, freq2, prio, sec, maxAge, side, rank, redo, mod, key)); Monitor.Pulse(ch);
+        }
     }
 
     /// Seconds still to be transmitted on the frequency before a normal reply: waiting calls (prio ≤ 1) with pauses.
@@ -472,7 +476,7 @@ static partial class Program
             if (!Sendable(mp3, sec)) { Trace("FEHLER", $"{Path.GetFileName(mp3)}: keine Sprachdatei, nur Text"); Show(); return; }
             if (SayQueue.IsAddingCompleted) { Show(); Transmit(mp3, freq, tx.Station, freq2, tx.Side, mod); }   // --say: wait until sent
             else Play(mp3, freq, tx.Station, Show, freq2, PrioOf(tx), sec, tx.MaxAge > 0 ? tx.MaxAge : tx.Prio == 2 || tx.Role == "AWACS" ? 20 : 45, tx.Side, RankOf(tx),   // AI radio, picture: becomes outdated quickly
-                      tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx)) : -1, mod);   // LD4: re-spoken if the BRAA has changed
+                      tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx)) : -1, mod, AspectKey(tx));   // LD4: re-spoken if the BRAA has changed
         }
     }
 
@@ -484,8 +488,12 @@ static partial class Program
     static readonly Regex Brevity = new(@"\b(?:fox (?:one|two|three)|pitbull|splash|trashed|mad ?dog|timeout|engaged|winchester|bingo)\b", RegexOptions.IgnoreCase);
     static readonly Regex Tasking = new(@"\b(?:commit|recommit|committing|skip it|reset|resetting|maintain CAP|target|targeting|targeted|sorted)\b", RegexOptions.IgnoreCase);
     static readonly Regex Scope = new(@"\b(?:picture|new group|faded|combined|split|on station|copies)\b|, hostile\.$|, copy\.$", RegexOptions.IgnoreCase);
+    /// Issue #49 (log 2026-11-30): AWACS aspect update to an AI flight ("Springfield one, Focus, single group, flank north.", prio 2) -> key = flight, else null.
+    static readonly Regex AspectCall = new(@"^(?<f>[^,]+), [^,]+, [^,]+, (?:hot|(?:flank|beam|drag) \w+)\.$", RegexOptions.IgnoreCase);
+    internal static string? AspectKey(Tx tx) => tx.Role == "AWACS" && tx.Prio == 2 && tx.Gid == 0 && AspectCall.Match(tx.Text) is { Success: true } m ? "aspect:" + m.Groups["f"].Value : null;
     internal static int RankOf(Tx tx)
     {
+        if (AspectKey(tx) != null) return 5;   // Issue #49: AI chatter, a player's answer ("stand by", reply) does not wait behind it
         if (tx.Role == "AWACS")
             return tx.Text.Contains("merged") ? 1 : AwacsRow(tx.Text) is { Fresh: true } || tx.Text.Contains("pop-up group") ? 2 : Tasking.IsMatch(tx.Text) ? 3 : Scope.IsMatch(tx.Text) ? 4 : 3;
         int p = PrioOf(tx);

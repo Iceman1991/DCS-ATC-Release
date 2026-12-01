@@ -37,7 +37,7 @@ static partial class Program
         double D(int i) => double.Parse(p[i], CultureInfo.InvariantCulture);
         double F(int i) => p[i] == "" ? double.NaN : D(i);
         if (p[0] == "J" && p.Length >= 12) jl.Add(new(p[1], p[2], p[3], (int)D(4), D(5), D(6), D(7), p[8] == "" ? 0 : D(8), p[9], p[10], p[11] == "1"));
-        else if (p[0] == "Q" && p.Length >= 15) jt.Add(new(p[1], p[2], p[3], (int)D(4), D(5), D(6), D(7), p[8] == "1", p[9] == "1", p[10], D(11), D(12), F(13), F(14)));
+        else if (p[0] == "Q" && p.Length >= 15) jt.Add(new(p[1], p[2], p[3], (int)D(4), D(5), D(6), D(7), p[8] == "1", p[9] == "1", p[10], D(11), D(12), F(13), F(14), p.Length > 15 ? p[15] : ""));   // field 15 (types of the whole group) optional: old state files have none
         else if (p[0] == "N" && p.Length >= 5) jn.Add(((int)D(1), p[2], D(3), D(4)));
     }
 

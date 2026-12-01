@@ -2357,7 +2357,7 @@ Say *in from the south* (the side you approach from). Your attack heading is the
 - Type 2 or 3 without a tally: *"continue, advise tally target or mark."*
 - Otherwise: *"cleared hot."* (*"danger close, cleared hot."* with friendlies under 1000 m)
 
-When the target group is destroyed, or after *off*, you get the report: *"good hits, one tank destroyed, three remaining. Advise ready for re-attack."*, or *"good hits, … destroyed. Advise ready for the next 9-line."* With no kill: *"no damage observed, target still active. Advise ready for re-attack."* Say *ready to copy* again for the next target.
+When the target group is destroyed, or after *off*, you get the report: *"good hits, one tank destroyed, three remaining. Advise ready for re-attack."*, or *"good hits, … destroyed. Advise ready for the next 9-line."* With no kill: *"no damage observed, target still active. Advise ready for re-attack."* If a weapon hits after the report, you get one corrected report. After the report, *in* on the same target counts as *request re-attack*. A group of mixed vehicles is called *"SA-6 site"* or *"mixed group"* plus the vehicle count, and it stays so after kills. When the target is done and a new enemy group is in view, the controller gives the situation update by itself. Say *ready to copy* again for the next target.
 
 **Check fire:** if your weapons hit or kill a unit of your own side during an attack, you hear *"check fire, check fire, check fire, abort, abort, abort"* and the clearance is withdrawn. If the target group is gone for 10 s, the controller says *"target no longer observed, stand by for an update."*
 
@@ -2867,6 +2867,15 @@ A departure route is a chain of fixes you fly after takeoff, then own navigation
 
 `"departures"` sits next to `"routes"` in the airfield's entry. `"rwy"` and `"pts"` work as for arrival routes, and so does a list of variants under one name; there is no `"to"`. A point whose name starts with `_` (for example `"_ARC_SOUTH"`) or that has `"silent": true` is part of the route but never spoken; the controller names only the other points. The controller corrects you on a departure only when you are more than 4 NM off the route. The route runs straight between points, so for an arc add a few silent points along it.
 
+If a VFR and an IFR departure share one name but differ, list them as variants and add `"ifr"` to each: `true` = only with an IFR clearance, `false` = only without, missing = both. The controller picks by the clearance you have when you name the departure (the IFR clearance request itself counts as IFR); if no variant fits the runway in use and the clearance, it takes the one for the runway anyway.
+
+```jsonc
+"FYTTR": [
+  { "rwy": ["25"], "ifr": false, "pts": [ { "fix": "FYTTR", "pos": "36°18.2'N 115°02.2'W", "below": 5000 } ] },
+  { "rwy": ["25"], "ifr": true,  "pts": [ { "fix": "FYTTR", "pos": "36°18.2'N 115°02.2'W" }, { "fix": "APEX", "pos": "36°21.57'N 114°54.34'W", "above": 9000 } ] }
+]
+```
+
 #### Chart editor
 
 The chart editor is a page in the browser that writes reporting points and routes for `charts.jsonc`, so you don't have to measure coordinates by hand.
@@ -3091,6 +3100,7 @@ Own frequencies per airfield and controller are not in `config.jsonc` but in the
 | `AiOwnWingmen` | `false` | Your own AI wingmen also talk. DCS already voices them. |
 | `AiFollowAwacs` | `true` | Friendly AI fighters fly the group the AWACS commits them on. The AWACS evades threats. `false`: the AI flies its mission, the radio follows it. |
 | `AwacsBullseye` | `true` | Picture and updates to everyone in bullseye format; `false` = everything in BRAA from you. |
+| `AwacsBraaTypes` | `[]` | Aircraft types (start of the DCS type name, e.g. `["F-4E", "F-5E"]`, upper/lower case does not matter) whose pilot gets the AWACS picture and replies in BRAA from him instead of bullseye. Situation updates to everyone stay bullseye. |
 | `AwacsNewGroupNm` | `200` | AWACS calls new groups (and "picture clean") within this range, 40–200 NM. |
 | `JtacKeypad` | `false` | `true` = the JTAC gives line 6 as a 1 km grid square with keypad (*"grid three seven tango, golf hotel, two six, two one, keypad seven"*) for every aircraft. The keypad splits the square into nine parts like a number pad: 7 8 9 in the north, 1 2 3 in the south. |
 | `JtacMarkOffsetM` | `100` | Smoke and WP marks land this many metres beside the target and the JTAC gives direction and distance from the smoke to the target. `0` = smoke on the target. |

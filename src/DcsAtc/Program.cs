@@ -27,6 +27,7 @@ public class Config
     public Dictionary<string, string> CenterNames { get; set; } = new();   // Center name per map ("Caucasus": "Tbilisi Control", "Caucasus:red": red side), without entry the table in Tower.CenterName
     public List<CenterSector> CenterSectors { get; set; } = new();   // several Center sectors per map (nearest center point inside RadiusNm): Name, Freq, Lat/Lon (Caucasus only) or X/Z, RadiusNm, Side blue/red
     public bool AwacsBullseye { get; set; } = true;    // LK4: picture and situation updates to all as bullseye; false = everything BRAA from the player (fallback)
+    public string[] AwacsBraaTypes { get; set; } = [];   // Issue #72: aircraft type prefixes (F-4E, F-5E; case-insensitive) whose pilot gets AWACS picture replies in BRAA instead of bullseye
     public double AwacsNewGroupNm { get; set; } = 200;  // AWACS reports new groups (and picture clean) within this radius, 40-200 NM
     public bool AwacsMissionFreq { get; set; } = true;  // forum (JSF_Aggie): false = DCS-ATC's AWACS stays on Frequencies "AWACS", whatever frequency the AWACS group has in the mission (DCS's own AWACS calls keep the mission frequency)
     public Dictionary<string, double> OnSpeedAoa { get; set; } = new();   // LSO: on-speed AoA in degrees per type prefix, added to the built-in table (Carrier.OnSpeedDefault) or replacing a value there (calibrate with the log "[LSO] AoA im Mittel")
@@ -953,10 +954,11 @@ static partial class Program
     internal static string? UnitCallsign(string unit) => Regex.Match(unit.Trim(), @"^(?!(?i:aerial|rotary)\b)([A-Za-z]+(?: [A-Za-z]+)?)[\s-]*(\d)\s*-\s*(\d)$") is { Success: true } m   // one or two words ("HOWLING PUPPIES 1-1")
         ? $"{Regex.Replace(m.Groups[1].Value.ToLowerInvariant(), @"\b[a-z]", c => c.Value.ToUpperInvariant())} {m.Groups[2].Value}-{m.Groups[3].Value}" : null;
 
+    // Issue #70: the Lua side (DcsAtcMission.lua clean) turns "|" into a space, so "WICHITA 5-1 | MONTY" arrives as "WICHITA 5-1   MONTY": split on "|" or 2+ spaces.
     /// #45: callsign wanted for a player: own one (host) > DCS player name before "|" ("GUARDIAN 1-1 | Christian") > mission unit name > DCS slot callsign.
     static string WantCallsign(Pilot pl) =>
         Cfg.MyCallsign != "" && Host() == pl ? Cfg.MyCallsign
-        : Cfg.CallsignFromPlayer && UnitCallsign(pl.Name.Split('|')[0]) is { } pc ? pc
+        : Cfg.CallsignFromPlayer && UnitCallsign(Regex.Split(pl.Name, @"\||\s{2,}")[0]) is { } pc ? pc
         : Cfg.CallsignFromUnit && UnitCallsign(pl.Unit) is { } uc ? uc : pl.SlotCallsign;
 
     /// Forum (Abr): CallsignFromUnit for AI too: a flight, AWACS or tanker whose mission unit is named like a call sign ("SENTRY 1-1") is called that, otherwise the DCS call sign
@@ -1148,7 +1150,7 @@ static partial class Program
         Cfg.Voices.TryAdd("Departure", Cfg.Voices["Approach"]);   // AirfieldFrequencies: Departure speaks with the Approach voice
         Cfg.SrsPath = FindSrs(Cfg.SrsPath);
         Tower.AltimeterUnit = Cfg.AltimeterUnit.ToLowerInvariant();
-        (Ops.AwacsBullseye, Ops.NewGroupNm) = (Cfg.AwacsBullseye, Math.Clamp(Cfg.AwacsNewGroupNm, 40, 200));
+        (Ops.AwacsBullseye, Ops.NewGroupNm) = (Cfg.AwacsBullseye, Math.Clamp(Cfg.AwacsNewGroupNm, 40, 200)); Ops.AwacsBraaTypes = Cfg.AwacsBraaTypes ?? [];
         Carrier.OnSpeedAoa = new(Carrier.OnSpeedDefault);
         foreach (var kv in Cfg.OnSpeedAoa) Carrier.OnSpeedAoa[kv.Key] = kv.Value;
         Ops.Vectors = Cfg.TankerVectors;

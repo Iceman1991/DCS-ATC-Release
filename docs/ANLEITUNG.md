@@ -2359,7 +2359,7 @@ Sag *in from the south* (die Seite, von der du anfliegst). Dein Angriffskurs ist
 - Typ 2 oder 3 ohne Tally: *„continue, advise tally target or mark.“*
 - Sonst: *„cleared hot.“* (*„danger close, cleared hot.“* bei eigenen Truppen unter 1000 m)
 
-Ist die Zielgruppe zerstört oder nach *off*, kommt die Meldung: *„good hits, one tank destroyed, three remaining. Advise ready for re-attack.“* oder *„good hits, … destroyed. Advise ready for the next 9-line.“* Ohne Abschuss: *„no damage observed, target still active. Advise ready for re-attack.“* Sag für das nächste Ziel wieder *ready to copy*.
+Ist die Zielgruppe zerstört oder nach *off*, kommt die Meldung: *„good hits, one tank destroyed, three remaining. Advise ready for re-attack.“* oder *„good hits, … destroyed. Advise ready for the next 9-line.“* Ohne Abschuss: *„no damage observed, target still active. Advise ready for re-attack.“* Trifft eine Waffe nach der Meldung, kommt eine berichtigte Meldung. Nach der Meldung gilt *in* auf dasselbe Ziel als *request re-attack*. Eine Gruppe aus gemischten Fahrzeugen heißt *„SA-6 site“* oder *„mixed group“* plus Fahrzeugzahl und bleibt nach Abschüssen so. Ist das Ziel erledigt und eine neue Feindgruppe in Sicht, gibt der Controller die Lagemeldung von selbst. Sag für das nächste Ziel wieder *ready to copy*.
 
 **Check fire:** triffst oder zerstörst du mit deinen Waffen während eines Angriffs eine Einheit der eigenen Seite, hörst du *„check fire, check fire, check fire, abort, abort, abort“* und die Freigabe ist zurückgenommen. Ist die Zielgruppe 10 s lang verschwunden, sagt der Lotse *„target no longer observed, stand by for an update.“*
 
@@ -2869,6 +2869,15 @@ Eine Abflugroute ist eine Kette von Fixes, die du nach dem Start abfliegst, dana
 
 `"departures"` steht im Eintrag des Platzes neben `"routes"`. `"rwy"` und `"pts"` funktionieren wie bei Anflugrouten, ebenso eine Liste von Varianten unter einem Namen; ein `"to"` gibt es nicht. Ein Punkt, dessen Name mit `_` beginnt (etwa `"_ARC_SOUTH"`) oder der `"silent": true` hat, gehört zur Route, wird aber nie angesagt; der Lotse nennt nur die übrigen Punkte. Auf einem Abflug korrigiert er dich erst, wenn du mehr als 4 NM neben der Route fliegst. Die Route verläuft zwischen den Punkten geradlinig, für einen Bogen setzt du deshalb mehrere stille Punkte entlang des Bogens.
 
+Haben ein VFR- und ein IFR-Abflug denselben Namen, aber verschiedene Routen, legst du sie als Varianten an und gibst jeder `"ifr"` mit: `true` = nur mit IFR-Freigabe, `false` = nur ohne, fehlt es = beides. Der Lotse wählt nach der Freigabe, die du beim Nennen des Abflugs hast (die IFR-Freigabeanfrage selbst zählt als IFR); passt keine Variante zu Bahn und Freigabe, nimmt er trotzdem die für die Bahn.
+
+```jsonc
+"FYTTR": [
+  { "rwy": ["25"], "ifr": false, "pts": [ { "fix": "FYTTR", "pos": "36°18.2'N 115°02.2'W", "below": 5000 } ] },
+  { "rwy": ["25"], "ifr": true,  "pts": [ { "fix": "FYTTR", "pos": "36°18.2'N 115°02.2'W" }, { "fix": "APEX", "pos": "36°21.57'N 114°54.34'W", "above": 9000 } ] }
+]
+```
+
 #### Verfahrens-Editor
 
 Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für `charts.jsonc` schreibt. Koordinaten musst du damit nicht mehr von Hand messen.
@@ -3094,6 +3103,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `AiOwnWingmen` | `false` | Auch deine eigenen KI-Rottenflieger funken. DCS vertont sie schon. |
 | `AiFollowAwacs` | `true` | Eigene KI-Jäger fliegen die Gruppe an, auf die das AWACS sie ansetzt. Das AWACS weicht Bedrohungen aus. `false`: die KI fliegt ihre Mission, der Funk folgt ihr. |
 | `AwacsBullseye` | `true` | Picture und Updates an alle im Bullseye-Format; `false` = alles BRAA von dir. |
+| `AwacsBraaTypes` | `[]` | Flugzeugtypen (Anfang des DCS-Typnamens, z. B. `["F-4E", "F-5E"]`, Groß-/Kleinschreibung egal), deren Pilot Picture und Antworten des AWACS in BRAA von ihm statt im Bullseye bekommt. Lage-Updates an alle bleiben Bullseye. |
 | `AwacsNewGroupNm` | `200` | AWACS meldet neue Gruppen (und „picture clean“) bis zu dieser Entfernung, 40–200 NM. |
 | `JtacKeypad` | `false` | `true` = der JTAC gibt Zeile 6 für jedes Flugzeug als 1-km-Gitterquadrat mit Keypad (*„grid three seven tango, golf hotel, two six, two one, keypad seven“*). Das Keypad teilt das Quadrat in neun Felder wie ein Ziffernblock: 7 8 9 im Norden, 1 2 3 im Süden. |
 | `JtacMarkOffsetM` | `100` | Rauch- und WP-Markierungen landen so viele Meter neben dem Ziel, der JTAC nennt Richtung und Entfernung vom Rauch zum Ziel. `0` = Rauch direkt auf dem Ziel. |

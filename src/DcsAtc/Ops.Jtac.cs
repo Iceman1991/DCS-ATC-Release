@@ -8,7 +8,7 @@ namespace DcsAtc;
 partial class Ops
 {
     public record Leader(string Id, string Kind, string Cs, int Side, double X, double Z, double Alt, double Freq, string Mod, string Code, bool Alive);   // J line
-    public record Trg(string Id, string Group, string Type, int Count, double X, double Z, double Alt, bool Moving, bool Flak, string Mgrs, double Lat, double Lon, double Fx, double Fz);   // Q line; Fx/Fz NaN = no friendlies near
+    public record Trg(string Id, string Group, string Type, int Count, double X, double Z, double Alt, bool Moving, bool Flak, string Mgrs, double Lat, double Lon, double Fx, double Fz, string Mix = "");   // Q line; Fx/Fz NaN = no friendlies near
     public static List<Leader> Leaders = new();
     public static List<Trg> Targets = new();
     public static List<(int Side, string Name, double X, double Z)> NavPts = new();   // N line: mission navigation points (IP)
@@ -40,14 +40,21 @@ partial class Ops
     static readonly string[] Num = { "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
     static string Meters(double m) => Digits(((int)Math.Round(m / 50) * 50).ToString()) + " meters";
     static string Cnt(int n) => n is >= 0 and <= 10 ? Num[n] : n.ToString();
-    static string Noun(Trg t) => t.Count == 1 ? Regex.Replace(TypeSay(t.Type), @"^(tank|APC|IFV|truck|vehicle|technical)s$", "$1") : TypeSay(t.Type);
-    static string Desc(Trg t) => $"{Cnt(t.Count)} {Noun(t)}";
+    // Issue #68 (#67 promise): a mixed group (Mix = types of the whole group from the Q line, "" = old protocol) is described by what it is, not by its first living unit, so it stays the same after kills
+    static bool Mixed(Trg t) => t.Mix.Split('|', StringSplitOptions.RemoveEmptyEntries).Select(TypeSay).Distinct().Count() > 1;
+    static string Label(Trg t) => !Mixed(t) ? Noun(t) : t.Mix.Contains("Kub", StringComparison.OrdinalIgnoreCase) ? "SA-6 site" : "mixed group";
+    static string Noun(Trg t) => t.Count == 1 ? Regex.Replace(Mixed(t) ? "vehicles" : TypeSay(t.Type), @"^(tank|APC|IFV|truck|vehicle|technical)s$", "$1") : Mixed(t) ? "vehicles" : TypeSay(t.Type);
+    static string Desc(Trg t) => Mixed(t) ? $"{Label(t)}, {Cnt(t.Count)} {Noun(t)}" : $"{Cnt(t.Count)} {Noun(t)}";
     static double? CardOf(string n)
     {
         var m = Regex.Match(n, @"\b(north ?east|north ?west|south ?east|south ?west|north|south|east|west)\b");
         return !m.Success ? null : Array.IndexOf(new[] { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" }, m.Value.Replace(" ", "")) * 45.0;
     }
 
+    /// Issue #68 (log 2026-11-27: "Moonbeam, off." 0.64, "Axeman, Telly." 0.67 asked back): the one word the CAS state expects, with only call names around it,
+    /// is harmless (no "in", that clears hot) -> Program accepts it from ExpConf. cas 5: off; cas 3/4 without tally: tally / telly.
+    public bool CasExpects(string n, Me me) => (cas >= 5 ? "off" : cas is 3 or 4 && !casTally && casType != 1 ? "tally|telly" : null) is { } w
+        && Regex.IsMatch(n, $@"^(?!.*\b(?:negative|no|not|unable|dry|blind|abort|check|checking|in)\b)(?:[a-z0-9]+ ){{0,5}}(?:{w})$");
     Leader? LeaderFor(Me me, string n = "")
     {
         var mine = Leaders.Where(l => l.Alive && l.Side == me.Coalition).ToList();
@@ -105,6 +112,7 @@ partial class Ops
     List<Call> JtacCall(string n, Me me, double now, bool unsure = false)
     {
         (casCs, casLast) = (me.Callsign, now);
+        n = Regex.Replace(n, @"\btelly\b", "tally");   // Issue #68: Whisper hears "Telly"
         var l = LeaderFor(me, n);
         if (l == null) return new() { new("Info", "JTAC", L("JTAC: keiner auf deiner Seite.", "JTAC: none on your side.")) };
         bool sw = false;
@@ -146,6 +154,9 @@ partial class Ops
             return ci;
         }
         if (PlayOf(n) is > 0 and var pt) { casPlay = now + pt * 60; return Say($"copy playtime {Digits(pt.ToString())} minutes"); }   // new playtime
+        // Issue #68 (log 21:42:10 / 21:42:21): "in" right after the BDA with the target still there = re-attack request
+        if (cas == 6 && !casHold && cur != null && cur.Group == casG && Regex.IsMatch(n, @"\bin\b") && !Has(n, "checking in", "check in") && !Regex.IsMatch(n, @"\bin (sight|trail)\b") && !Regex.IsMatch(n, @"\b(?:negative|no|not|dry)\b"))
+        { (cas, casTally) = (3, true); return Say($"re-attack approved, same 9-line, final attack heading {Brg(casFah)}, advise IN"); }
         if (Has(n, "ready to copy", "ready for 9 line", "ready for nine line", "go ahead", "tasking", "next target", "ready for next", "ready for re attack", "re attack", "reattack", "ready for the 9 line", "send (?:it|the 9 line|9 line)") || cas == 1 && Regex.IsMatch(n, @"(?<!not )\bready\b"))   // 9-line (also new target / re-attack)
         {
             if (casHold) return Say("stand by, hold as directed");
@@ -314,8 +325,8 @@ partial class Ops
 
     string Threats(Leader l, Trg? t) => string.Join("; ", Targets.Where(q => q.Id == l.Id && q.Flak).Select(q =>
         t != null && q.Group == t.Group ? "air defense at the target"
-        : t == null ? $"{Noun(q)}, {Meters(Dist(q.X, q.Z, l.X, l.Z))} {Dir8(Bearing(l.X, l.Z, q.X, q.Z))} of my position"
-        : $"{Noun(q)}, {Meters(Dist(q.X, q.Z, t.X, t.Z))} {Dir8(Bearing(t.X, t.Z, q.X, q.Z))} of the target"));
+        : t == null ? $"{Label(q)}, {Meters(Dist(q.X, q.Z, l.X, l.Z))} {Dir8(Bearing(l.X, l.Z, q.X, q.Z))} of my position"
+        : $"{Label(q)}, {Meters(Dist(q.X, q.Z, t.X, t.Z))} {Dir8(Bearing(t.X, t.Z, q.X, q.Z))} of the target"));
 
     /// Check-in ordnance ("4 GBU-12, 2 Mavericks, guns" -> "gbu 12|maverick|gun") and playtime in minutes (0 = none).
     static string OrdOf(string n) => string.Join("|", Regex.Matches(Regex.Replace(n, @"\bmark (?=\d)", "mk "), @"\b(?:gbu \d+|mk \d+|cbu \d+|agm \d+|maverick|hellfire|apkws|rocket|jdam|gun)").Select(m => m.Value).Distinct());
@@ -446,14 +457,16 @@ partial class Ops
         var cur = Cur(l);
         if (cas == 1 && casHold && casAll.FirstOrDefault(o => o.casL == casL && o.casHold) == this && !casAll.Any(o => o != this && o.casL == casL && o.cas is >= 2 and <= 5)) res.AddRange(Situation(l, me));
         else if (cas == 1 && !casHold && casG == "" && now - casAt > 5 && Pick(l) != null) res.AddRange(Situation(l, me));
-        if (cas is >= 2 and <= 5 && casKills == 0 && cur == null)
+        // Issue #68 (log 2026-11-27): after the BDA (cas 6) with the target group gone and a new one there, the controller gives the situation update of the new group (cas 1 path below)
+        if (cas is >= 2 and <= 6 && casKills == 0 && cur == null && (cas < 6 || casOffAt == 0 && Pick(l) != null))
         {
             if (casGone < 0) casGone = now;
-            else if (now - casGone > 10) { (casGone, cas, casG) = (-1, 1, ""); res.Add(C(l, me, "target no longer observed, stand by for an update")); }
+            else if (now - casGone > 10) { var done = cas == 6; (casGone, cas, casG) = (-1, 1, ""); if (!done) res.Add(C(l, me, "target no longer observed, stand by for an update")); }
         }
         else casGone = -1;
         if (cur != null) casNoun = Noun(cur);
         if (cas is 4 or 5 && casKills > 0 && now - casKillAt > 6) { cas = 6; res.Add(C(l, me, Bda(cur))); }
+        else if (cas == 6 && casOffAt == 0 && casKills > 0 && now - casKillAt > 6) res.Add(C(l, me, Bda(cur)));   // Issue #68: weapon arrives after the BDA -> corrected BDA, once per batch (Bda resets the count); a pending "off" BDA collects first (R417)
         if (cas == 6 && casOffAt > 0 && now - casOffAt > 15 && (casKills == 0 || now - casKillAt > 6)) { casOffAt = 0; res.Add(C(l, me, Bda(cur))); }   // R417
         if (cas >= 2 && now - Math.Max(casLast, casAt) > 600)   // R418: no call for 10 minutes -> the controller works the next flight
         {
@@ -651,6 +664,80 @@ partial class Ops
             check(jl.Length == 2 && jl[0] == ("Axeman 1-1", DefFreq) && jl[1] == ("Pontiac 1-1", 135.4) && p1.Contains("Pontiac") && oP.casL == "JTAC-2" && p2.Contains("Axeman") && oQ.casL == "JTAC-1",
                   "Forum Killg0re NL: Funkrad-Auswahl nächster zuerst mit Frequenz, 2. Eintrag erreicht Pontiac, ohne Namen der nächste -> " + string.Join(",", jl) + " / " + p1 + " / " + p2);
             oP.Leave(); oQ.Leave();
+        }
+        {   // Issue #68 (log 2026-11-27, Moonbeam / Axeman): kill lines as DCS sends them (hit life <= 0 with group, kill with empty group), late weapon after the BDA, "in" after the BDA, new group after the attack
+            Leaders = new() { new("JTAC-1", "jtac", "Axeman 1-1", 2, 0, 0, 100, 0, "AM", "", true) };
+            var tK = new Trg("JTAC-1", "Target", "Kub 2P25 ln", 4, 3000, 0, 200, false, true, "37T GG 12345 67890", 42.1234, 42.5678, double.NaN, double.NaN);
+            Targets = new() { tK };
+            string[] Ev(string s) => s.Split(';');
+            Ops Nw() { casAll.Clear(); return new Ops(); }
+            var mS = Mk("Uzi 6-1", "FA-18C_hornet", 3000);
+            Ops Bd(double t0, string[] hitLines)   // cleared hot, hits as in the log, BDA given -> cas 6
+            {
+                var x = Nw(); Cleared(x, mS, t0);
+                foreach (var h in hitLines) x.OnCasEvent(Ev(h), "U", t0 + 10);
+                Targets = new() { tK with { Count = 3 } };
+                x.JtacTick(mS, t0 + 11); x.JtacTick(mS, t0 + 17);
+                return x;
+            }
+            var l1752 = new[] { "X;hit;Pilot #001;Player;Target-1;Target;AGM_65F;-150.17", "X;kill;Pilot #001;Player;Target-1;;Kub 2P25 ln;0;1", "X;hit;Pilot #001;Player;1.3;Target;AGM_65F;0.97" };   // 23:17:52
+            var oH = Nw(); Cleared(oH, mS, 1000);
+            foreach (var h in l1752) oH.OnCasEvent(Ev(h), "U", 1010);
+            Targets = new() { tK with { Count = 3 } };
+            var bH = string.Join(" | ", oH.JtacTick(mS, 1011).Concat(oH.JtacTick(mS, 1017)).Select(c => c.Text));
+            check(bH.Contains("good hits, one Kub 2P 25 ln destroyed") && oH.Cas == 6, "Issue #68: Kill nur als hit (Leben <= 0, Gruppe) plus kill ohne Gruppe (Log 23:17:52) -> gezaehlt, BDA -> " + bH);
+            // 1: 23:29:46 off, 23:30:01 BDA "no damage", 23:30:10.921 JDAM destroys 1.2 -> corrected BDA once
+            var l3010 = new[] { "X;hit;Pilot #001;Player;1.2;Target;GBU_32_V_2B;-16.08", "X;kill;Pilot #001;Player;1.2;;Kub 2P25 ln;0;1", "X;hit;Pilot #001;Player;1.3;Target;GBU_32_V_2B;0.93" };
+            Targets = new() { tK };
+            var oL = Nw(); Cleared(oL, mS, 1100); Say(oL, mS, "JTAC: off", 1105);
+            var nd = string.Join(" | ", oL.JtacTick(mS, 1121).Select(c => c.Text));
+            foreach (var h in l3010) oL.OnCasEvent(Ev(h), "U", 1130);
+            Targets = new() { tK with { Count = 3 } };
+            var late = new List<string>();
+            for (int s = 1131; s <= 1160; s++) late.AddRange(oL.JtacTick(mS, s).Select(c => c.Text));
+            check(nd.Contains("no damage observed") && late.Count == 1 && late[0].Contains("good hits, one Kub 2P 25 ln destroyed") && late[0].Contains("three remaining"), "Issue #68: Waffe nach dem BDA (Log 23:30:10) -> ein berichtigtes BDA -> " + nd + " / " + string.Join(" | ", late));
+            // review: "Off." after the automatic BDA (cas 6, log 21:40:49 / 23:28:24) is expected, answered "copy off", no second BDA
+            var oA = Bd(1700, l1752); var offA = Say(oA, mS, "JTAC: Moonbeam, off.", 1720);
+            var after = new List<string>(); for (int s = 1721; s <= 1760; s++) after.AddRange(oA.JtacTick(mS, s).Select(c => c.Text));
+            check(oA.CasExpects(Normalize("Off."), mS) && (offA.EndsWith("copy off") || offA.EndsWith("roger off")) && after.Count == 0, "Issue #68: off nach dem automatischen BDA -> " + offA + " / " + string.Join(" | ", after));
+            // review: off, two weapons 8 s apart within the 15 s collection -> exactly one BDA with both
+            Targets = new() { tK };
+            var oW = Nw(); Cleared(oW, mS, 1800); Say(oW, mS, "JTAC: off", 1805);
+            var two = new List<string>();
+            for (int s = 1806; s <= 1840; s++)
+            {
+                if (s == 1807) oW.OnCasEvent(Ev("X;hit;Pilot #001;Player;1.2;Target;GBU_32_V_2B;-5"), "U", s);
+                if (s == 1815) { oW.OnCasEvent(Ev("X;hit;Pilot #001;Player;1.3;Target;GBU_32_V_2B;-5"), "U", s); Targets = new() { tK with { Count = 2 } }; }
+                two.AddRange(oW.JtacTick(mS, s).Select(c => c.Text));
+            }
+            check(two.Count == 1 && two[0].Contains("two") && two[0].Contains("destroyed"), "Issue #68: off, zwei Waffen im Abstand von 8 s -> ein BDA -> " + string.Join(" | ", two));
+            // 2: "Axeman in." / "In." after the BDA with the target still there = re-attack request
+            var o2a = Bd(1200, l1752); var inA = Say(o2a, mS, "JTAC: Axeman, in.", 1220);
+            var o2b = Bd(1300, l1752); var inB = Say(o2b, mS, "JTAC: In.", 1320);
+            check(inA.Contains("re-attack approved") && inB.Contains("re-attack approved") && o2a.Cas == 3 && o2b.Cas == 3, "Issue #68: in nach dem BDA = Re-attack (Log 21:42:10 / 21:42:21) -> " + inA + " / " + inB);
+            // 3: weak recognition of the one word the state expects (Program: ExpConf) is not asked back; "telly" = tally
+            var oE = Nw(); Cleared(oE, mS, 1400);
+            var (exOff, exOff2, exBad) = (oE.CasExpects(Normalize("Moonbeam, off."), mS), oE.CasExpects(Normalize("Uzi 6-1, Axeman, off."), mS), oE.CasExpects(Normalize("Axeman, off north, two hits"), mS));
+            var oT = Nw(); Say(oT, mS, "JTAC: checking in", 1410); Say(oT, mS, "JTAC: ready to copy", 1411); Say(oT, mS, "JTAC: " + oT.CasWheel("readback"), 1412);
+            var (exTal, exCh) = (oT.CasExpects(Normalize("Axeman, Telly."), mS), oT.CasExpects(Normalize("Axeman, ready to copy"), mS));
+            var telly = Say(oT, mS, "JTAC: Axeman, Telly.", 1413);
+            check(exOff && exOff2 && !exBad && exTal && !exCh && telly.Contains("advise IN") && !Nw().CasExpects(Normalize("Axeman, off."), mS), "Issue #68: off / tally (telly) nur Rufnamen drumherum, erwartet im Zustand -> nicht nachfragen -> " + telly);
+            // 5: the attacked group is dead and a new one is there -> one situation update, not repeated
+            Targets = new() { tK with { Count = 1 } };
+            var oN = Nw(); Cleared(oN, mS, 1500);
+            oN.OnCasEvent(Ev(l1752[0]), "U", 1510); oN.OnCasEvent(Ev(l1752[1]), "U", 1510);
+            Targets = new() { tK with { Group = "Target2", Count = 2 } };
+            var nt = new List<string>();
+            for (int s = 1511; s <= 1560; s++) nt.AddRange(oN.JtacTick(mS, s).Select(c => c.Text));
+            check(nt.Count == 2 && nt[0].Contains("destroyed") && nt[1].Contains("situation update, enemy two Kub 2P 25 ln") && oN.Cas == 1 && Say(oN, mS, "JTAC: ready to copy", 1561).Contains("Line 5, two Kub"), "Issue #68: Ziel erledigt, neue Gruppe -> eine Lagemeldung, nicht wiederholt -> " + string.Join(" | ", nt));
+            // 4: mixed group, described by what it is, stable after kills
+            var tM = tK with { Count = 4, Mix = "Kub 2P25 ln|Kub 1S91 str|Ural-375" };
+            check(Desc(tM) == "SA-6 site, four vehicles" && Desc(tM with { Count = 3 }) == "SA-6 site, three vehicles" && Desc(tM with { Count = 1 }) == "SA-6 site, one vehicle" && Desc(tM with { Mix = "T-72B|Ural-375", Type = "T-72B" }) == "mixed group, four vehicles"
+                  && Desc(tM with { Mix = "Kub 2P25 ln" }) == "four Kub 2P 25 ln" && Desc(tM with { Mix = "" }) == "four Kub 2P 25 ln", "Issue #68: gemischte Gruppe -> SA-6 site / mixed group, Fahrzeuge -> " + Desc(tM) + " / " + Desc(tM with { Mix = "T-72B|Ural-375" }));
+            Targets = new() { tM };
+            var smx = Say(Nw(), mS, "JTAC: checking in", 1600);
+            check(smx.Contains("enemy SA-6 site, four vehicles stationary") && !smx.Contains("Kub"), "Issue #68: Lagemeldung beschreibt die gemischte Gruppe -> " + smx);
+            Targets = new() { tK };
         }
         // FAC(A): Type 1, MGRS for the A-10C, mark and laser commands, handover when it is lost
         var fa = new Leader("FAC-1", "faca", "Rover 2-1", 2, -14000, 0, 3000, 251.5, "FM", "1514", true);

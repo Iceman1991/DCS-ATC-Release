@@ -379,6 +379,7 @@ public partial class Tower
         s = Regex.Replace(s, @"\b(?:report|reporting|repotting) (?:in )?israel\b", "report initial");   // Issue #49 (logs): "report initial" as transcribed
         s = Regex.Replace(s, @"\bsee you again\b", "say again");   // "say again" as transcribed (log); "see you at 10" (carrier) stays
         s = Regex.Replace(s, @"\bstay again\b", "say again");   // Issue #49 (oz555 log 2026-11-21): "say again" as transcribed
+        s = Regex.Replace(s, @"(?<=\brequest +)(?:bog(?:ey|ie|i|y) ?(?:dobe|tope|dop)|book it up)\b", "bogey dope");   // Issue #49 (log 2026-11-30): "bogidobe", "bogi tope", "book it up" after "request" as transcribed
         s = Regex.Replace(s, @"\bclear(?= +(?:to|the|for) +(?:land|take ?off)\b)", "cleared");   // #23: readback "clear to land"/"clear the land" as transcribed
         return string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                  .Select(w => Words.TryGetValue(w, out var d) ? d : w));
@@ -434,8 +435,9 @@ public partial class Tower
     static string Sq(string s) => Regex.Replace(Regex.Replace(s.Replace('y', 'i'), @"([a-z])\1+", "$1"), @"(?<=[a-z])e(?=r?(?![a-z]))", "");   // #40: "fitter" for FYTTR (-er at the end of a word = -r)
     Airfield.Route? RouteOf(string n) => Named(F.Routes, n);
     /// Route named in the transmission; several variants under one name (charts.jsonc array): the one for the runway in use first.
-    Airfield.Route? Named(Dictionary<string, Airfield.Route> d, string n) =>
-        d.Values.Where(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(k))}\b"))).OrderByDescending(r => r.Rwy.Contains(Runway)).FirstOrDefault();
+    /// Forum Lt_Jaeger 2026-12-01: `ifr` (departures only) prefers the variant whose "ifr" key fits; runway first, so an excluded only-variant still falls back to today's pick.
+    Airfield.Route? Named(Dictionary<string, Airfield.Route> d, string n, bool? ifr = null) =>
+        d.Values.Where(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(k))}\b"))).OrderByDescending(r => r.Rwy.Contains(Runway)).ThenByDescending(r => ifr == null ? 0 : r.Ifr == ifr ? 2 : r.Ifr == null ? 1 : 0).FirstOrDefault();
     /// Index of the fix of the route being flown that the pilot reports, -1 = none.
     /// #57: chart departure, aircraft more than 4 NM from the route (current leg: previous point or the field, and the next leg).
     bool OffRoute(Telemetry t, Airfield.Route r)
@@ -447,7 +449,7 @@ public partial class Tower
     }
     int RouteFix(string n) => Rt is { } r ? Array.FindIndex(r.Pts, p => !Airfield.Silent(p.Fix) && Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(p.Fix))}\b")) : -1;
     /// Departure of the chart (charts.jsonc "departures") named in the transmission ("FLEX departure").
-    Airfield.Route? DepOf(string n) => Named(F.Departures, n);
+    Airfield.Route? DepOf(string n, bool? ifr = null) => Named(F.Departures, n, ifr);
 
     /// Chart text (English) as speech: digit strings spelled out, "CRP" as letters.
     static string SayChart(string s) => Regex.Replace(Regex.Replace(s.Replace("CRP", "C R P"), @"(?<=[A-Za-z])(?=\d)", " "), @"\d+", m => Digits(m.Value));   // "W1" -> "W one"

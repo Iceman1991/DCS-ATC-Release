@@ -13,7 +13,7 @@ static class Abm
     public static double CommitNm2 = 40;   // LD2: Fox 2 only
     public static double TargetSec = 300;  // Assignment expires without a sign of life from the flight (Update/Want)
     public static double ResetSec = 60;    // after "reset" back on station, only then planned again ("recommit")
-    const double StaleSec = 10, EventSec = 30;
+    const double StaleSec = 10, EventSec = 30, AspectSec = 20;   // AspectSec: min. gap between aspect calls per flight (#49)
 
     /// Candidate: a flight on CAP. Flight = spoken flight name ("Ford one", "Dagger one"), the key everywhere; Fuel 0–1 (-1 unknown); Fox3/Fox2: air-to-air missiles on board.
     public record Fighter(string Flight, double X, double Z, double Fuel = -1, int Fox3 = 1, int Fox2 = 0, bool OnStation = true);
@@ -22,7 +22,7 @@ static class Abm
     /// Event for a flight: commit, recommit, maintain, reset (label "picture clean" when nothing is left), skip (By: who has the group).
     public record Event(string Kind, string Flight, int[] Ids, string Label, string? By = null);
 
-    sealed class Asg { public string Flight = ""; public HashSet<int> Ids = new(); public string Label = ""; public double Touch; public double Hdg = double.NaN, DragAt = double.NaN; }   // LD8: last reported heading, since when drag
+    sealed class Asg { public string Flight = ""; public HashSet<int> Ids = new(); public string Label = ""; public double Touch; public double Hdg = double.NaN, DragAt = double.NaN, SaidAt = -1e9; public string Said = ""; }   // LD8: last reported heading, since when drag; Said/SaidAt: last aspect call (#49)
     sealed class Side
     {
         public readonly Dictionary<string, (Fighter F, double At)> Cand = new();
@@ -78,8 +78,14 @@ static class Abm
         if (double.IsNaN(a.Hdg)) a.Hdg = hdg;
         else if (HdgDiff(hdg, a.Hdg) >= 45)
         {
-            a.Hdg = hdg;
-            Post(s, new("aspect", a.Flight, a.Ids.ToArray(), a.Label, off <= 30 ? "hot" : $"{(off <= 70 ? "flank" : off <= 120 ? "beam" : "drag")} {Ops.Card(hdg)}"), now);
+            // Issue #49 (log 2026-11-30): a weaving group gave 1-2 calls per second; max. one per AspectSec, none within 5 NM (merged), none back to the aspect last said
+            var say = off <= 30 ? "hot" : $"{(off <= 70 ? "flank" : off <= 120 ? "beam" : "drag")} {Ops.Card(hdg)}";
+            if (say == a.Said) a.Hdg = hdg;
+            else if (now - a.SaidAt >= AspectSec && Dist(f.X, f.Z, g.X, g.Z) >= 5 * NM)
+            {
+                (a.Hdg, a.Said, a.SaidAt) = (hdg, say, now);
+                Post(s, new("aspect", a.Flight, a.Ids.ToArray(), a.Label, say), now);
+            }
         }
         return false;
     }
@@ -267,13 +273,18 @@ static class Abm
         // LD8: assigned group turns 90° -> "north group, beam east" to Ford; pulls away (drag, farther than range + 10 NM) for over 2 min -> reset
         Reset();
         Group G8(double x, double hdg) => G(80, x) with { Hdg = hdg };
-        foreach (var (t8, x8, h8) in new[] { (700.0, 40.0, Math.PI), (701, 40, Math.PI / 2), (702, 80, 0) }) { Update(2, Ford(), t8); Tick(2, new[] { G8(x8 * N, h8) }, t8); if (t8 == 700) Take(2, "Ford one", t8); }
-        var a8 = All(2, "Ford one", 702);
+        foreach (var (t8, x8, h8) in new[] { (700.0, 40.0, Math.PI), (701, 40, Math.PI / 2), (722, 80, 0) }) { Update(2, Ford(), t8); Tick(2, new[] { G8(x8 * N, h8) }, t8); if (t8 == 700) Take(2, "Ford one", t8); }   // 722: aspect calls at least AspectSec apart (#49)
+        var a8 = All(2, "Ford one", 722);
         Update(2, Ford(), 800); Tick(2, new[] { G8(80 * N, 0) }, 800);
         bool held8 = TargetedBy(2, 80) == "Ford one";
-        Update(2, Ford(), 823); Tick(2, new[] { G8(80 * N, 0) }, 823);
-        var r8 = All(2, "Ford one", 823);
+        Update(2, Ford(), 845); Tick(2, new[] { G8(80 * N, 0) }, 845);
+        var r8 = All(2, "Ford one", 845);
         check(a8 == "Ford one, Overlord, north group, beam east. | Ford one, Overlord, north group, drag north." && held8 && r8 == "Ford one, Overlord, reset." && TargetedBy(2, 80) == null, $"LD8 Aspekt-Update, drag -> reset: {a8} | {held8} | {r8}");
+        // LD8b (Issue #49, log 2026-11-30): weaving group flips heading every second -> one aspect call, none for the flip-flop; 30 s later a new one; none within 5 NM
+        Reset();
+        foreach (var (t, x, h) in new[] { (900.0, 40.0, Math.PI), (901, 40, Math.PI / 2), (903, 40, 0), (904, 40, Math.PI / 2), (905, 40, 0), (925, 40, 0), (926, 4, Math.PI / 2) }) { Update(2, Ford(), t); Tick(2, new[] { G8(x * N, h) }, t); if (t == 900) Take(2, "Ford one", t); }
+        var a8b = All(2, "Ford one", 926);
+        check(a8b == "Ford one, Overlord, north group, beam east. | Ford one, Overlord, north group, drag north.", $"LD8b: Aspekt max. alle 20 s, nicht innerhalb 5 NM: {a8b}");
         // LD14: unable -> next flight; LD16: player's fox -> skip it to the AI flight, defensive -> second flight
         Reset();
         Update(2, Ford(), 700); Update(2, Dodge(), 700);

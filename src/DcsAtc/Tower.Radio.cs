@@ -418,7 +418,7 @@ public partial class Tower
                     if (!known && fresh) { idFf = false; popDf = df; return Say($"{hdr}, {SqId(now)}.", "Approach"); }   // R219/R128: first the code, "radar contact" and clearance after observing (tick)
                     return Say($"{hdr}, {(fresh ? $"squawk {Digits(TakeSquawk())}, " : "")}" + (known ? PopClr(t, df) : $"radar contact, {Where(t)}. {Cap(PopClr(t, df))}"), "Approach");
                 }
-                var dpq = DepOf(n);   // #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
+                var dpq = DepOf(n, true);   // forum Lt_Jaeger 2026-12-01: this is the IFR clearance, the "ifr": true variant; #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
                 if (dpq != null && !dpq.Rwy.Contains(rw))
                     return Neg($"{c}, negative, {CrpSay(dpq.Name)} departure is for runway {string.Join(" and ", dpq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Say request.");
                 depRoute = dpq ?? depRoute; depSaid = dpq;
@@ -460,7 +460,7 @@ public partial class Tower
                 (taxiRouteSet, taxiHoldSaid, taxiOffSince) = (false, false, -1);   // Etappe 6: new taxi clearance, new corridor
                 home = NearestRamp(t);
                 exitDir = dir ?? exitDir;
-                depRoute = DepOf(n) ?? depRoute;   // "request taxi, FLEX departure": used with the takeoff clearance
+                depRoute = DepOf(n, depClr) ?? depRoute;   // "request taxi, FLEX departure": used with the takeoff clearance (forum Lt_Jaeger 2026-12-01: IFR/VFR variant by depClr)
                 ProgStart(Has(n, "progressive"), now);
                 var hp = t != null && progressive && F.Net == null ? ParkDir(t, HoldPt(rw, t)) : null;   // DCS network: no clock direction (wrong way only); N26: "request progressive taxi" right in the taxi request
                 (crossOk, crossWait) = (null, null);
@@ -483,7 +483,7 @@ public partial class Tower
 
             case "ready":
             {
-                if (DepOf(n) is { } dq)   // "ready for departure, FLEX departure"
+                if (DepOf(n, depClr) is { } dq)   // "ready for departure, FLEX departure" (IFR/VFR variant by depClr)
                 {
                     if (!dq.Rwy.Contains(rw))
                         return Neg($"{c}, negative, {CrpSay(dq.Name)} departure is for runway {string.Join(" and ", dq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Report ready for departure.");

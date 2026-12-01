@@ -631,7 +631,9 @@ partial class Ops
 
     /// LK4 (ATP 1-02.1: PICTURE in bullseye format; BRAA for one flight): picture and situation updates with bullseye, if the mission has one and AwacsBullseye is on
     /// (default); null = all BRAA from the player (fallback). Threat, bogey dope, snap, spike and commit stay BRAA to the one flight.
-    (double X, double Z)? Bull() => AwacsBullseye && (Bulls.TryGetValue(side, out var b) || Bulls.TryGetValue(0, out b)) ? b : null;
+    public static string[] AwacsBraaTypes = [];                        // Issue #72: aircraft type prefixes whose pilot gets AWACS replies in BRAA instead of bullseye (config AwacsBraaTypes)
+    bool braaType;                                      // Issue #72: the current call is a reply to a player of such a type
+    (double X, double Z)? Bull() => AwacsBullseye && !braaType && (Bulls.TryGetValue(side, out var b) || Bulls.TryGetValue(0, out b)) ? b : null;
     /// Location for picture/updates: "bullseye 030, 45, 20 thousand, track south" (same for all), without bullseye BRAA from the player.
     string Loc(Grp g, Telemetry? t) => Bull() is { } b
         ? $"bullseye {Brg(Bearing(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {Miles(Dist(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {Thousand(g.Lead.AltMsl)}, track {Card(g.Lead.Hdg * 180 / Math.PI)}"
@@ -664,11 +666,11 @@ partial class Ops
         var c = Cs(me);
         var t = me.Tel;
         silent = 0; noComm = false;   // LD14: he speaks (again)
-        if (Has(n, "say again")) return last == null ? new() : new() { A(last) };   // LD14: the player asks again -> last call to him (no check-in)
+        if (Has(n, "say again", "repeat last", "repeat your last")) return last == null ? new() : new() { A(last) };   // LD14: the player asks again -> last call to him (no check-in)
         var (wasIn, wasRc) = (awacsIn, radarContact);   // "say again" is not a check-in (otherwise after a mishear while taxiing an unasked "radar contact, picture" after takeoff)
         awacsIn = true;
         if (t != null && !OnGround(t)) radarContact = true;  // R50: any reply in the air (also low after takeoff) is the radar contact, otherwise "radar contact, picture" still comes while climbing
-        SetAwacs(air, me);
+        SetAwacs(air, me); braaType = AwacsBraaTypes.Any(p => p != "" && me.Type.StartsWith(p, StringComparison.OrdinalIgnoreCase));   // Issue #72: his own replies in BRAA
         var groups = Hostiles(air, me, now);
         if (t != null) groups = groups.OrderBy(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z)).ToList();
         if (Has(n, "mayday", "pan pan", "declaring emergency", "emergency fuel") && !Has(n, "cancel"))   // A15: emergency -> nearest suitable own airfield, handover to its Approach (ICAO Doc 4444 ch. 15)
@@ -957,7 +959,7 @@ partial class Ops
         bool lost = hadAw && AwacsOf(air, me) == null; hadAw = AwacsOf(air, me) != null;   // LD10: AWACS shot down/landed
         callNow = now;
         if (!awacsIn || !AwacsUp(air, me)) { members.Clear(); watching = false; if (AwacsUp(air, me)) Hostiles(air, me, now); return null; }   // only after check-in; LK1: the AWACS tracks the tracks anyway (ID time)
-        SetAwacs(air, me);
+        SetAwacs(air, me); braaType = false;   // Issue #72: situation updates go to everyone (bullseye), only his own replies are BRAA (cannot be split per listener)
         bool scan = ScanSec <= 0 || Math.Floor(now / ScanSec) > Math.Floor(scanPrev / ScanSec); scanPrev = now;   // LD11
         var c = Cs(me);
         var groups = Hostiles(air, me, now).Select(g => (G: g, D: Dist(t.X, t.Z, g.Lead.X, g.Lead.Z))).OrderBy(x => x.D).ToList();
@@ -1636,6 +1638,12 @@ partial class Ops
         AwacsBullseye = true; var picB = Say("AWACS", "Overlord, Enfield 1-1, request picture"); AwacsBullseye = false;
         var picBr = picB[(picB.IndexOf("Picture") + 1)..];   // Threat (AW-P3) stays BRAA
         check(picB.Contains("threat, lead group BRAA") && picBr.Contains("bullseye") && !picBr.Contains("BRAA"), "N34: Picture mit AwacsBullseye -> " + picB);
+        // Issue #72: AwacsBraaTypes (prefix, case-insensitive): that type's pilot gets the picture in BRAA even with AwacsBullseye, other types stay bullseye
+        AwacsBullseye = true; AwacsBraaTypes = ["f-4e", "F-5E"];
+        string Pic72(string type) { var o72 = new Ops(); var r = string.Join(" | ", o72.OnTranscript("AWACS", "Overlord, Enfield 1-1, request picture", me with { Type = type }, air, f, 0).Select(x => x.Text)); return r[(r.IndexOf("Picture") + 1)..]; }
+        var (p72a, p72b, p72c) = (Pic72("F-4E-45MC"), Pic72("F-5E-3"), Pic72("FA-18C_hornet"));
+        AwacsBullseye = false; AwacsBraaTypes = [];
+        check(p72a.Contains("BRAA") && !p72a.Contains("bullseye") && p72b.Contains("BRAA") && !p72b.Contains("bullseye") && p72c.Contains("bullseye") && !p72c.Contains("BRAA"), $"Issue #72: AwacsBraaTypes -> F-4E: {p72a} | F-5E: {p72b} | F/A-18: {p72c}");
         var bd = Say("AWACS", "bogey dope");
         check(bd.Contains("hot") && bd.Contains("20 thousand") && !bd.Contains("angels"), "AWACS: BRAA hot -> " + bd);
         check(Thousand(6096) == "20 thousand" && Thousand(150) == "5 hundred" && Thousand(10) == "1 hundred" && Thousand(2130) == "7 thousand" && Angels(6096) == "angels 20", "R52 Feindhöhe thousand/hundred, Angels bleibt für Tanker");
@@ -1657,6 +1665,14 @@ partial class Ops
         check(rc == 1 && rl == 1 && bc is ["Enfield one one, Overlord, clean."], $"R50: Check-in {rc}x/tief {rl}x radar contact, bogey dope -> {string.Join(" | ", bc)}");
         var b27 = new[] { "Overload, Enfield 1-1, Bogeydope.", "Overload. Enfield 1-1. Request bogie-dope." }.Select(s => new Ops().OnTranscript("AWACS", s, me, blue, f, 0).FirstOrDefault()?.Text).ToList();
         check(b27.All(x => x == "Enfield one one, Overlord, clean."), "#27: Overload/Bogeydope wie Whisper -> " + string.Join(" | ", b27));
+        // Issue #49 (log 2026-11-30): "repeat last" repeats the last AWACS call, nothing to repeat = empty; "bogidobe"/"bogitope"/"request, book it up" = bogey dope (only after "request")
+        var orp = new Ops(); orp.OnTranscript("AWACS", "Overlord, Enfield 1-1, bogey dope", me, blue, f, 0);
+        var rep49 = new[] { "Repeat last.", "Overlord, repeat your last.", "Enfield 1-1, say again your last." }.Select(s => string.Join("|", orp.OnTranscript("AWACS", s, me, blue, f, 0).Select(x => x.Text))).ToList();
+        var rep0 = new Ops().OnTranscript("AWACS", "Repeat last.", me, blue, f, 0).Count;
+        var md49 = new[] { "Overlord, Enfield 1-1, request bogidobe.", "Overlord, Enfield 1-1, request, book it up", "Overlord, Enfield 1-1, request Bogitope", "Overlord, Enfield 1-1, request bogi dobe", "Overlord, Enfield 1-1, request bogey dobe" }
+            .Select(s => new Ops().OnTranscript("AWACS", s, me, blue, f, 0).FirstOrDefault()?.Text).ToList();
+        check(rep49.All(x => x == "Enfield one one, Overlord, clean.") && rep0 == 0 && md49.All(x => x == "Enfield one one, Overlord, clean.") && Tower.Normalize("book it up") == "book it up",
+              $"Issue #49: repeat last / bogidobe -> {string.Join(" # ", rep49)} / {rep0} / {string.Join(" # ", md49)}");
         // Names one letter off become the expected name (airfields, call names); exact names, short words, two candidates and other words stay; mishearings from the log
         var fx = Tower.FixNames("Overlard, Enfield 1-1, inbound Kutaissi, request picture, Vaziani, Kobulet, Texico", new[] { "Overlord", "Kutaisi", "Vaziani", "Enfield 1-1", "Kobuleti", "Kobulets", "Texaco", "Shell" });
         check(fx == "Overlord, Enfield 1-1, inbound Kutaisi, request picture, Vaziani, Kobulet, Texaco" && Tower.Normalize("Enboard for landing.") == "inbound for landing"
