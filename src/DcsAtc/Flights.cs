@@ -149,10 +149,10 @@ static class Flights
         if (freq <= 0 || Mode == "aus" || Mode == "taktisch" && !TacticalKinds.Contains(kind)) return;
         pending.Add((now + delay, new Call(kind, u.Name, Disp(u), text, freq, prio, maxAge, stress, freq2, u.Side)));
     }
-    static void SayAwacs(double now, double delay, string kind, int side, string name, string text, double freq, int prio, double freq2 = 0)
+    static void SayAwacs(double now, double delay, string kind, int side, string name, string text, double freq, int prio, double freq2 = 0, double maxAge = 15)
     {
         if (freq <= 0 || Mode == "aus" || Mode == "taktisch" && !TacticalKinds.Contains(kind)) return;
-        pending.Add((now + delay, new Call(kind, "", name, text, freq, prio, 15, false, freq2, side)));
+        pending.Add((now + delay, new Call(kind, "", name, text, freq, prio, maxAge, false, freq2, side)));
     }
     static double Reaction() => 0.4 + 0.8 * Rnd();   // event -> radio call like a human
 
@@ -468,7 +468,7 @@ static class Flights
             var text = Abm.Say(afterSplash ? e with { Label = "group" } : e, aw.Name, commit && g.Lead != null ? $", {Where(lead, g.Lead)}, {Tail(g)}" : "");
             double rs = afterSplash ? 7 : 0;
             if (text == "") continue;
-            SayAwacs(now, off + rs + 0.5, commit ? "commit" : "abm", lead.Side, aw.Name, text, tac, 2);
+            SayAwacs(now, off + rs + 0.5, commit ? "commit" : "abm", lead.Side, aw.Name, text, tac, 2, 0, e.Kind == "aspect" ? 5 : 15);   // Issue #49: an aspect update waiting over 5 s on the frequency is outdated, dropped
             if (e.Kind == "reset") foreach (var u in Units.Values.Where(u => u.Group == lead.Group)) tgt.Remove(u.Name);   // no target anymore (say status)
             // LD1: tasking and flight fit together – commit: AttackGroup on the group, skip it/reset: away from it (maintain CAP: stays as it is)
             if (Follow && commit && g.Lead != null) Cmd?.Invoke($"ENGAGE;{lead.Group};{g.Key}");

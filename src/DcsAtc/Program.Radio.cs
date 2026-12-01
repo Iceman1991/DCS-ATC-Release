@@ -549,7 +549,7 @@ static partial class Program
             if (opsRole != null && Off(opsRole.ToLowerInvariant(), text)) return;
             if (opsRole != null)
             {
-                var calls = p.Ops.OnTranscript(opsRole, text, MeOf(p) with { Freq = src == "SRS" ? p.CalledOn : 0 }, TrafficFor(p), Fields.Where(f => !f.Off).ToList(), Now(), conf < MinConf && !(opsRole == "AWACS" && conf >= ExpConf && Ops.AwacsReport(Tower.Normalize(spoken))), Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5), FieldWxOf);
+                var calls = p.Ops.OnTranscript(opsRole, text, MeOf(p) with { Freq = src == "SRS" ? p.CalledOn : 0 }, TrafficFor(p), Fields.Where(f => !f.Off).ToList(), Now(), conf < MinConf && !(conf >= ExpConf && (opsRole == "AWACS" && Ops.AwacsReport(Tower.Normalize(spoken)) || opsRole == "JTAC" && p.Ops.CasExpects(Tower.Normalize(spoken), MeOf(p)))), Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5), FieldWxOf);
                 if (p.Ops.Menu is { } mn && Cfg.CommsKey != 0 && MissionData && p == Host())   // basket/boom only via the DCS menu: "Intent to refuel" (mission looks it up in the list) or "Ready pre-contact"
                     TankerMenu(p, mn.Step, mn.Group);
                 else if (p.Ops.Menu is { } lm && MissionData)

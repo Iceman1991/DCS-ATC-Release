@@ -104,7 +104,7 @@ public class Airfield
     public HashSet<string> Backtrack = new();                                  // Runways whose holding point leads only to the middle: backtrack on the runway
     public List<string> Notes = new();                                         // Airfield notes (English) from the chart
     public Dictionary<string, string> StandChart = new();                      // DCS stand (Term_Index) -> stand name on the chart, only where unambiguous
-    public record Route(string Name, string[] Rwy, string To, (string Fix, double X, double Z, double Ft, string Cross, double Ft2)[] Pts, string[]? Say = null);   // Say: other spoken names (#23: "ECHO" for ARCOE, which the speech recognition does not get)   // Cross: "at or above", "at", "at or below", "between" (Ft..Ft2) (Ft 0 = none)
+    public record Route(string Name, string[] Rwy, string To, (string Fix, double X, double Z, double Ft, string Cross, double Ft2)[] Pts, string[]? Say = null, bool? Ifr = null);   // Ifr (forum Lt_Jaeger 2026-12-01): variant only with (true) / without (false) an IFR clearance, null = both   // Say: other spoken names (#23: "ECHO" for ARCOE, which the speech recognition does not get)   // Cross: "at or above", "at", "at or below", "between" (Ft..Ft2) (Ft 0 = none)
     public Dictionary<string, Route> Routes = new();                           // Forum (Lt_Jaeger): named arrival chains (charts.jsonc "routes"), after the last point the CRP "to" = handover to Tower
     public Dictionary<string, Route> Departures = new();                       // Forum: named departure chains (charts.jsonc "departures"), after the last fix own navigation (To unused)
     /// Chart point written in capitals ("CRAIG", "GASS_PEAK") = named fix, said by its name ("Gass Peak"); otherwise "C R P north".
@@ -404,7 +404,7 @@ public class Airfield
                     if (!dep && rws.FirstOrDefault(rw => !(Entry.TryGetValue(rw, out var en) && en.Any(e => e.Crp == to))) is { } bad)
                         throw new FormatException($"{Name} route {r.Name}: \"to\": \"{to}\" is no entry of runway {bad}");
                     var say = rv.TryGetProperty("say", out var sy) ? (sy.ValueKind == JsonValueKind.Array ? sy.EnumerateArray().Select(v => v.GetString()!).ToArray() : new[] { sy.GetString()! }) : null;
-                    (dep ? Departures : Routes)[vi == 0 ? r.Name : $"{r.Name}#{vi}"] = new(r.Name, rws, to, pts, say);
+                    (dep ? Departures : Routes)[vi == 0 ? r.Name : $"{r.Name}#{vi}"] = new(r.Name, rws, to, pts, say, rv.TryGetProperty("ifr", out var ifr) && ifr.ValueKind is JsonValueKind.True or JsonValueKind.False ? ifr.GetBoolean() : null);
                 }
         if (a.TryGetProperty("ground", out var g) && g.TryGetProperty("holds", out var holds))
             foreach (var h in holds.EnumerateObject()) { var (x, z) = Pos(h.Value.GetProperty("pos")); Holds[h.Name] = (x, z, h.Value.GetProperty("rwy").EnumerateArray().Select(v => v.GetString()!).ToArray()); }

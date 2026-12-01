@@ -212,9 +212,11 @@ static partial class Program
                 w.Add(WantCallsign(pl));   // option off: unit name
                 Cfg.CallsignFromPlayer = true;
                 foreach (var n in new[] { "HOWLING PUPPIES 1-1 | RedButton", "GUARDIAN 1-1 | Christian", "Guardian 9-1", "GUARDIAN [TaktLwG66]" }) { pl.Name = n; w.Add(WantCallsign(pl)); }
+                foreach (var n in new[] { "WICHITA 5-1 | MONTY", "HOWLING PUPPIES 1-1 | RedButton" }) { pl.Name = Regex.Replace(n, @"[;|\r\n]", " "); w.Add(WantCallsign(pl)); }   // Issue #70: as the Lua clean() sends it (no "|" left)
+                pl.Name = "GUARDIAN [TaktLwG66]";
                 Cfg.CallsignFromUnit = false; w.Add(WantCallsign(pl));   // no callsign in the name, unit name off: slot
                 (Cfg.CallsignFromPlayer, Cfg.MyCallsign) = (cp, mc);
-                if (!w.SequenceEqual(new[] { "Viper 2-1", "Howling Puppies 1-1", "Guardian 1-1", "Guardian 9-1", "Viper 2-1", "Pontiac 1-1" }) || UnitCallsign("Aerial Target 1-1") != null)
+                if (!w.SequenceEqual(new[] { "Viper 2-1", "Howling Puppies 1-1", "Guardian 1-1", "Guardian 9-1", "Viper 2-1", "Wichita 5-1", "Howling Puppies 1-1", "Pontiac 1-1" }) || UnitCallsign("Aerial Target 1-1") != null)
                     throw new Exception("Rufzeichen aus dem Spielernamen: " + string.Join(" / ", w));
             }
             var before = Ops.RoleOf("sentry enfield 1 1 radio check");
@@ -833,12 +835,15 @@ static partial class Program
                 { "Banias": { "crp": { "TEST": [1, 2] }, "rwy": { "09": { "entry": { "TEST": { "via": "initial" } }, "exit": { "TEST": {} } } },
                   "routes": { "MINTT": { "rwy": ["09"], "to": "TEST", "pts": [ { "fix": "ALPHA", "pos": [5, 6], "above": 15000 }, { "fix": "BRAVO", "pos": [7, 8] } ] } },
                   "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "below": 5000 }, { "fix": "ECHO", "pos": [11, 12], "above": 5000, "below": 7000 } ] },
-                                  "MUTE": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "at": 3000 }, { "fix": "FOXTROT", "pos": [13, 14], "at": 6000, "silent": true } ] } } } }
-                """);
+                                  "MUTE": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "at": 3000 }, { "fix": "FOXTROT", "pos": [13, 14], "at": 6000, "silent": true } ] },
+                                  "VAR": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "ECHO", "pos": [11, 12] } ] }, { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "DELTA", "pos": [9, 10] } ] }, { "rwy": ["09"], "pts": [ { "fix": "ALPHA", "pos": [5, 6] } ] } ] } } }
+                """);   // forum Lt_Jaeger 2026-12-01: "ifr" per variant
             Airfield.OwnChart = OwnChart(ownF);
             var ed = Airfield.FromDcs("Banias", 22735.7, 5935.4, 8, rw).ApplyChart();
             if (Airfield.OwnChart == null || ed.Entry["09"][0] != ("TEST", "initial", null) || ed.Exit["09"][0] != "TEST" || ed.Routes["MINTT"].Pts.Length != 2 || ed.Routes["MINTT"].Pts[0].Cross != "at or above" || ed.Departures["FLEX"].Pts[0].Ft != 5000)
                 throw new Exception("Verfahrens-Editor: Eintrag der Seite wird nicht gelesen");
+            if (ed.Departures["VAR"].Ifr != true || ed.Departures["VAR#1"].Ifr != false || ed.Departures["VAR#2"].Ifr != null || ed.Departures["FLEX"].Ifr != null)
+                throw new Exception("charts.jsonc: \"ifr\" der Abflugvariante nicht gelesen");
             // #31 (LtJaeger): "above" + "below" on one fix = between: parsed, spoken, kneeboard row
             var bt = ed.Departures["FLEX"];
             if (bt.Pts[1] != ("ECHO", 11.0, 12.0, 5000.0, "between", 7000.0) || !Tower.CrossTxt(bt).EndsWith("Echo between 5000 and 7000") || !Kneeboard.RouteLines(new[] { ed }).Any(l => l.Contains("ECHO 5000-7000")))
@@ -958,6 +963,11 @@ static partial class Program
             || urgent[0].Standby != null || mayday[0].Standby != null || emgNoWord[0].Standby != null || RankOf(emgNoWord[0]) != 0 || RankOf(rep) != 3
             || atis[0].Standby?.Text != "Enfield one two, stand by." || infoOnly[0].Standby != null)
             throw new Exception("stand by: Rufzeichen/Reihenfolge/dringend");
+        // Issue #49 (log 2026-11-30): AI aspect update (prio 2) comes after a player's AWACS answer/"stand by" (rank 3), one key per flight; player-addressed call is no aspect update
+        var asp = new Tx("Springfield one, Focus, single group, flank north.", "AWACS", "Focus", 0, Prio: 2, MaxAge: 5);
+        var awAns = new Tx("Chevy three one, Focus, stand by.", "AWACS", "Focus", 7);
+        if (RankOf(asp) <= RankOf(awAns) || AspectKey(asp) != "aspect:Springfield one" || AspectKey(awAns) != null || AspectKey(asp with { Text = "Springfield one, Focus, north group, hot." }) != "aspect:Springfield one")
+            throw new Exception($"AWACS aspect: Rang {RankOf(asp)} vs Antwort {RankOf(awAns)}, Key {AspectKey(asp)}");
         string mig = "\"AWACS\": \"en_US-joe-medium@1.1|en_US-ljspeech-medium\", \"Carrier\": \"en_US-ryan-medium@0.97|en_US-joe-medium@1.02\", \"SpeechRate\": 1.0,", own = "\"AWACS\": \"en_US-joe-medium@0.9\", \"SpeechRate\": 1.1,", own2 = own;   // 1.1 = pace from the settings, stays
         foreach (var (o, n) in ConfigMigrations) { mig = mig.Replace(o, n); own2 = own2.Replace(o, n); }
         if (mig != "\"AWACS\": \"en_GB-alan-medium|en_US-ljspeech-medium\", \"Carrier\": \"en_US-ryan-medium@0.97|en_GB-alan-medium@1.02\", \"SpeechRate\": 0.85," || own2 != own || PickVoice("en_GB-gibtsnicht-medium", "X") != "en_US-ryan-medium"

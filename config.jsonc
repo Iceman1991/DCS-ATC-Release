@@ -36,7 +36,8 @@
   "Frequencies": { "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5,
                    "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "JTAC": 133.5 },
   "AwacsBullseye": true,     // AWACS-Picture und Lage-Updates an alle als Bullseye (Mission mit Bullseye); false = alles BRAA vom Spieler
-  "AwacsNewGroupNm": 200,    // AWACS meldet neue Gruppen von selbst bis zu dieser Entfernung (40-200 NM), auch Umkreis für "picture clean"
+  "AwacsBraaTypes": [],      // Flugzeugtypen (Anfang des DCS-Typnamens, z. B. ["F-4E", "F-5E"]), deren Pilot Picture und Antworten vom AWACS in BRAA statt Bullseye bekommt (z. B. Flugzeuge ohne Bullseye-Anzeige); Lage-Updates an alle bleiben Bullseye
+  "AwacsNewGroupNm": 200,   // AWACS meldet neue Gruppen von selbst bis zu dieser Entfernung (40-200 NM), auch Umkreis für "picture clean"
   "AwacsMissionFreq": true,  // false = DCS-ATC-AWACS bleibt auf "AWACS" unter Frequencies, egal welche Frequenz die AWACS-Gruppe in der Mission hat (DCS-eigene AWACS-Rufe bleiben auf der Missionsfrequenz)
   "Pronunciation": {},    // Aussprache einzelner Wörter nur für die Stimme, z. B. { "Ramstein": "Rahm-shtine", "Büchel": "Bue-shel" }; der Funktext bleibt wie geschrieben
   "CenterNames": {},      // Center-Name je Karte, z. B. { "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }; leer = eingebaute Namen (Caucasus: Tbilisi Control)

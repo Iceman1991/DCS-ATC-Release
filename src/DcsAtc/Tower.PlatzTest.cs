@@ -310,6 +310,20 @@ public partial class Tower
                 && rf.Any(m => m.Text.Contains("cleared to Alpha via the Fyttr departure, climb and maintain")) && wf.depRoute?.Name == "FYTTR"
                 && Hold().OnTranscript("Kutaisi Ground, Enfield 11, request clearance, zulu departure", G0(), none, 10).Any(m => m.Text.Contains("Zulu departure is for runway zero seven")),
                 "#40 Clearance mit Departure: " + J(rc) + " / " + J(rf));
+            {   // forum Lt_Jaeger 2026-12-01: same departure name, "ifr": false/true variants (IFR one listed first); clearance request = IFR variant, VFR taxi = VFR variant, no key = both, only-variant excluded = fallback
+                k.Departures["ROMEO#1"] = new("ROMEO", new[] { "25" }, "", new[] { ("BRAVO", pb.X, pb.Z, 0.0, "", 0.0) }, null, true);
+                k.Departures["ROMEO"] = new("ROMEO", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0) }, null, false);
+                k.Departures["SOLO"] = new("SOLO", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0) }, null, true);
+                var (vt, ic, it) = (Hold(), Hold(), Hold());
+                vt.OnTranscript("Kutaisi Ground, Enfield 11, request taxi, romeo departure", G0(), none, 10);
+                ic.OnTranscript("Kutaisi Ground, Enfield 11, request clearance, romeo departure", G0(), none, 10);
+                it.OnTranscript("Kutaisi Ground, Enfield 11, request clearance, romeo departure", G0(), none, 10);
+                it.OnTranscript("Kutaisi Ground, Enfield 11, request taxi, romeo departure", G0(), none, 30);
+                var vs = Hold(); vs.OnTranscript("Kutaisi Ground, Enfield 11, request taxi, solo departure", G0(), none, 10);
+                Chk(vt.depRoute?.Pts[0].Fix == "ALPHA" && ic.depRoute?.Pts[0].Fix == "BRAVO" && it.depRoute?.Pts[0].Fix == "BRAVO" && wf.depRoute?.Name == "FYTTR" && vs.depRoute?.Name == "SOLO",
+                    $"Lt_Jaeger ifr-Variante: {vt.depRoute?.Pts[0].Fix} / {ic.depRoute?.Pts[0].Fix} / {it.depRoute?.Pts[0].Fix} / {vs.depRoute?.Name}");
+                k.Departures.Remove("ROMEO"); k.Departures.Remove("ROMEO#1"); k.Departures.Remove("SOLO");
+            }
             // #54 (log Nellis: "ready for departure, Dream departure" -> "negative, no departure via Dream"): DREAM is a CRP and a departure; the departure name is no exit direction.
             // A real non-exit CRP without such a departure is still refused (K20)
             k.Crp["FYTTR"] = k.Crp["north"]; k.Crp["XRAY"] = k.Crp["north"];
