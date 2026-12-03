@@ -454,7 +454,7 @@ partial class Ops
     internal static double AwacsFreqOf(Traffic? a, Me? me = null, string? cur = null) => a == null ? (me != null && GciOf(me) is { } g ? g.Freq : me != null && Resp(me, cur) is { } rs ? rs.Freq : 0) : GroupFreq(AwacsFreq, a.Group);
     /// #15 (issue): GCI/CRC sector from config CenterSectors ("Gci": true) at the player's position (nearest center point inside its radius), null = none.
     /// It answers like the built-in GCI when no AWACS is up or when called on its frequency, and sees what the side's radars see.
-    internal static CenterSector? GciOf(Me me) => me.Tel is not { } t ? null
+    internal static CenterSector? GciOf(Me me) => me.Tel is not { } t || !Program.On("gci") ? null
         : Tower.CenterSectors.Where(s => s.Gci && s.Fits(me.Coalition) && Dist(t.X, t.Z, s.Pos.X, s.Pos.Z) < s.RadiusNm * NM).MinBy(s => Dist(t.X, t.Z, s.Pos.X, s.Pos.Z)) ?? CoastalGci(me, t);
     static double GroupFreq(Dictionary<string, double> d, string g) => d.TryGetValue(g, out var f) ? f
         : d.GetValueOrDefault(Regex.Replace(g, @"\s*#\d+$", ""));   // spawned later (MOOSE "Name#001", MIST "Name #1"): frequency of the template
@@ -952,7 +952,7 @@ partial class Ops
         return $"{old} split, 2 groups {(az ? "azimuth" : "range")} {Miles(az ? wide : deep)}, " + string.Join(", ", ord.Select((g, k) => With($"{names[k]} {Loc(g, t)}", Fill(g))));
     }
 
-    static bool AwacsUp(IReadOnlyList<Traffic> air, Me me) => AwacsOf(air, me) != null || Gci.Contains(me.Coalition) || GciOf(me) != null;
+    static bool AwacsUp(IReadOnlyList<Traffic> air, Me me) => AwacsOf(air, me) != null || Program.On("gci") && (Gci.Contains(me.Coalition) || GciOf(me) != null);   // module gci: ground radar / GCI sector / coastal radar
     /// Radio wheel top level (Program): AWACS only with own AWACS/GCI, tanker only with own tanker in the air (otherwise nobody answers).
     public static (bool Awacs, bool Tanker) WheelUp(IReadOnlyList<Traffic> air, Me me) => (AwacsUp(air, me), Tankers(air, me).Count > 0);
 

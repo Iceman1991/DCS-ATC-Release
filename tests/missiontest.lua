@@ -724,6 +724,27 @@ do
          "Center F10: an=" .. on .. " aus=" .. off .. " Normandy=" .. nrm)
   assert(menu("core,atc,center,m3", "Caucasus"):find("|Leaving frequency|", 1, true), "Center F10: Modul center mit m3")
 end
+-- Modules csar / checkride: marker m4 lists them; a list without m4 (older version) leaves them on, with m4 and without them their F10 entries are gone
+do
+  local function menu(mods)
+    local io0 = io.open
+    io.open = function(p, m) if p:find("DcsAtcModules%.txt$") then return { read = function() return mods end, close = function() end } end return io0(p, m) end
+    lfs.writedir = function() return tmp .. "\\" end
+    for i = #queue, 1, -1 do queue[i] = nil end
+    for i = #handlers, 1, -1 do handlers[i] = nil end
+    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+    dofile(arg[1])
+    run(T + 3)
+    io.open, lfs.writedir = io0, nil
+    local n = {} for _, m in ipairs(MENU) do n[#n + 1] = m.name end
+    return "|" .. table.concat(n, "|") .. "|"
+  end
+  local function has(s, x) return s:find(x, 1, true) ~= nil end
+  local old, off, on = menu("core,atc,m3"), menu("core,atc,m3,m4"), menu("core,atc,csar,checkride,m3,m4")
+  assert(has(old, "CSAR") and has(old, "fflug an/aus"), "Module csar/checkride: Liste ohne m4 = an: " .. old)
+  assert(not has(off, "CSAR") and not has(off, "fflug an/aus") and has(off, "Radio check"), "Module csar/checkride aus: " .. off)
+  assert(has(on, "CSAR") and has(on, "fflug an/aus"), "Module csar/checkride an: " .. on)
+end
 -- Warbirds (WWII) part 2: F10 of a warbird pilot (WWII map, warbird type, option "on") has the 1944 labels and no modern-only entries; F-16 on Caucasus and option "off" stay as before
 do
   local function menu(theatre, opt, ty, wc)

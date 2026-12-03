@@ -680,7 +680,7 @@ static partial class Program
         {
             var me = new Ops.Me("", new Telemetry(0, 0, 0, 0, x, z, 0, 0, 0), "", side);
             var a = Ops.AwacsOf(Ai, me);
-            if (a == null && !Ops.Gci.Contains(side) && Ops.GciOf(me) == null) return null;   // no AWACS, no ground radar: nobody acknowledges
+            if (a == null && !(On("gci") && Ops.Gci.Contains(side)) && Ops.GciOf(me) == null) return null;   // no AWACS, no ground radar: nobody acknowledges
             return (Ops.AwacsName(a, me), Ops.AwacsFreqOf(a, me) is > 0 and var f ? f : Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5));
         },
         Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5));

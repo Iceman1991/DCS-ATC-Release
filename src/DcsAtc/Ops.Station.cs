@@ -47,15 +47,15 @@ partial class Ops
     /// The station that sees the pilot and is nearest to him; the current one (cur) stays while it still sees him and is at most 5 NM farther (no flip-flop).
     internal static Station? StationOf(Me me, string? cur = null)
     {
-        if (me.Tel is not { } t || me.Id == 0 || Coastal(me) || !Stations.TryGetValue(me.Coalition, out var l)) return null;
+        if (me.Tel is not { } t || me.Id == 0 || Coastal(me) || !Program.On("gci") || !Stations.TryGetValue(me.Coalition, out var l)) return null;
         var seen = l.Where(s => s.Seen.Contains(me.Id)).ToList();
         if (seen.MinBy(s => Dist(t.X, t.Z, s.X, s.Z)) is not { } best) return null;
         return seen.FirstOrDefault(s => s.Name == cur) is { } c && Dist(t.X, t.Z, c.X, c.Z) <= Dist(t.X, t.Z, best.X, best.Z) + 5 * NM ? c : best;
     }
     /// Station that speaks for the pilot: the one that sees him, else the current one, else the nearest.
-    static Station? Resp(Me me, string? cur) => me.Tel is not { } t || Coastal(me) || Stations.GetValueOrDefault(me.Coalition) is not { Count: > 0 } l ? null
+    static Station? Resp(Me me, string? cur) => me.Tel is not { } t || Coastal(me) || !Program.On("gci") || Stations.GetValueOrDefault(me.Coalition) is not { Count: > 0 } l ? null
         : StationOf(me, cur) ?? l.FirstOrDefault(s => s.Name == cur) ?? l.MinBy(s => Dist(t.X, t.Z, s.X, s.Z));
-    static bool StationCalled(string n) => Stations.Values.Any(l => l.Any(s => Has(n, Regex.Escape((s.Name.EndsWith(" Radar") ? s.Name : s.Name.Split(' ')[0]).ToLowerInvariant()) + @"\b")));
+    static bool StationCalled(string n) => Program.On("gci") && Stations.Values.Any(l => l.Any(s => Has(n, Regex.Escape((s.Name.EndsWith(" Radar") ? s.Name : s.Name.Split(' ')[0]).ToLowerInvariant()) + @"\b")));
 
     /// Height of a contact that only 2D radars see: "low / medium / high altitude" instead of a figure.
     static string AltSay(Traffic a) => NoAlt.Contains(a.Id) ? (a.AltMsl / Ft < 10000 ? "low" : a.AltMsl / Ft < 25000 ? "medium" : "high") + " altitude" : Thousand(a.AltMsl);
@@ -135,6 +135,10 @@ partial class Ops
             rec.Seen.Add(uid);
             var ci2 = new Ops().OnTranscript("AWACS", "Darkstar, Enfield 1-1, checking in", me2, none, f, 0).Select(c => c.Text).ToList();
             check(ci is ["Enfield one one, Darkstar, no radar contact, climb angels 5 for contact."] && ci2.Count == 1 && ci2[0].Contains("radar contact") && !ci2[0].Contains("no radar contact"), "A2 Check-in ohne/mit Kontakt: " + string.Join(" | ", ci.Concat(ci2)));
+            Program.LoadModules("core,atc,awacs,m4");   // module gci off: the station does not answer (with the module on it answered above)
+            var ciOff = new Ops().OnTranscript("AWACS", "Darkstar, Enfield 1-1, checking in", me2, none, f, 0).Select(c => c.Text).ToList();
+            Program.LoadModules(null);
+            check(ciOff.Count == 0,"gci aus: Station antwortet nicht auf Check-in: " + string.Join(" | ", ciOff));
             // 2D radar only: no altitude figure
             var mig = new Traffic(77, "MiG-21Bis", 50 * NM, 0, 6096, 0, 250, "Red 77", "", true, 1);
             var me4 = me2 with { Tel = new Telemetry(6000, 6000, 200, 0, 0, 0, 0, 0, 0) };
@@ -154,6 +158,6 @@ partial class Ops
             check(Kneeboard.GciLines(new List<Station>()) == null && string.Join("\n", Kneeboard.GciLines(Stations[2].Append(A))!) is var kb && kb.Contains("Darkstar") && kb.Contains("262.100") && kb.Contains("Kingpin") && kb.Contains("FPS-117") && kb.Contains("request vectors home") && kb.Contains("checking in"), "A6 Kneeboard GCI");
             check(StationCalled("kingpin enfield 1 1 checking in") == false && (Stations = new() { [2] = new() { A } }) != null && StationCalled("kingpin enfield 1 1 checking in") && !StationCalled("kutaisi tower"), "A1 Stationsname als Anruf erkannt");
         }
-        finally { (Stations, NoAlt, Gci, ScanSec, Year) = (st0, na0, gci0, sec0, 0); Bulls.Clear(); }
+        finally { (Stations, NoAlt, Gci, ScanSec, Year) = (st0, na0, gci0, sec0, 0); Bulls.Clear(); Program.LoadModules(null); }
     }
 }

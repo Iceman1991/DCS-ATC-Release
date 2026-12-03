@@ -96,6 +96,16 @@ de.CompJtac=JTAC / FAC(A) (9-Liner, Zielmarkierung, Laser, BDA)
 en.CompJtac=JTAC / FAC(A) (9-line, target marking, laser, BDA)
 de.CompCenter=Center (Streckenkontrolle: Radar contact, Hoehenfreigaben, Uebergabe an Approach)
 en.CompCenter=Center (en-route control: radar contact, altitude clearances, handoff to approach)
+de.CompGci=GCI / Bodenradar (Radarstationen, GCI ohne AWACS, Fighter Control)
+en.CompGci=GCI / ground radar (radar stations, GCI without an AWACS, Fighter Control)
+de.CompCsar=CSAR (Rettung abgeschossener Piloten)
+en.CompCsar=CSAR (rescue of downed pilots)
+de.CompCheckride=Prüfflug / Fluglehrer
+en.CompCheckride=Checkride / instructor
+de.CompWingman=Wingman-Sprachbefehle
+en.CompWingman=Wingman voice orders
+de.CompMission=Missionsskripte (DCSATC.say, DCSATC_CONFIG)
+en.CompMission=Mission scripts (DCSATC.say, DCSATC_CONFIG)
 
 [Types]
 Name: "full"; Description: "{cm:TypeFull}"
@@ -113,6 +123,11 @@ Name: "ai"; Description: "{cm:CompAi}"; Types: full custom
 Name: "crew"; Description: "{cm:CompCrew}"; Types: full custom
 Name: "jtac"; Description: "{cm:CompJtac}"; Types: full custom
 Name: "center"; Description: "{cm:CompCenter}"; Types: full custom
+Name: "gci"; Description: "{cm:CompGci}"; Types: full custom
+Name: "csar"; Description: "{cm:CompCsar}"; Types: full custom
+Name: "checkride"; Description: "{cm:CompCheckride}"; Types: full custom
+Name: "wingman"; Description: "{cm:CompWingman}"; Types: full custom
+Name: "mission"; Description: "{cm:CompMission}"; Types: full custom
 
 [Files]
 Source: "{#Src}\tmp\sc\DcsAtc.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -291,8 +306,10 @@ begin
       { A list from before a module was introduced inherits its initial enabled default. }
       if Pos(',m2,', S) = 0 then S := S + 'jtac,';
       if Pos(',m3,', S) = 0 then S := S + 'center,';
+      if Pos(',m4,', S) = 0 then S := S + 'gci,csar,checkride,wingman,mission,';
       RestoreModule(S, 'atc'); RestoreModule(S, 'range'); RestoreModule(S, 'awacs'); RestoreModule(S, 'tanker');
       RestoreModule(S, 'carrier'); RestoreModule(S, 'ai'); RestoreModule(S, 'crew'); RestoreModule(S, 'jtac'); RestoreModule(S, 'center');
+      RestoreModule(S, 'gci'); RestoreModule(S, 'csar'); RestoreModule(S, 'checkride'); RestoreModule(S, 'wingman'); RestoreModule(S, 'mission');
     end;
   end;
   if (CurPageID = wpSelectTasks) and not TaskSet then begin
@@ -422,7 +439,7 @@ var Mods: String;
 begin
   if CurStep = ssInstall then CleanAddon();
   if CurStep = ssPostInstall then begin
-    Mods := WizardSelectedComponents(False) + ',m2,m3';   { m2 = list knows jtac, m3 = list knows center (see CurPageChanged) }
+    Mods := WizardSelectedComponents(False) + ',m2,m3,m4';   { m2 = list knows jtac, m3 = list knows center, m4 = list knows gci/csar/checkride/wingman/mission (see CurPageChanged) }
     if HasClient() then begin
       ForceDirectories(SavedGames('') + '\Scripts\DcsAtc');
       SaveStringToFile(SavedGames('') + '\Scripts\DcsAtc\DcsAtcPath.txt', ExpandConstant('{app}\DcsAtc.exe'), False);

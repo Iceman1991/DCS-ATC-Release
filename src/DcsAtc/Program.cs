@@ -1109,7 +1109,9 @@ static partial class Program
     {
         ("atc", "Flugsicherung", "Air traffic control"), ("range", "Schießplatz", "Range"), ("awacs", "AWACS", "AWACS"), ("tanker", "Tanker", "Tanker"),
         ("carrier", "Flugzeugträger", "Carrier"), ("ai", "KI-Funk", "AI radio"), ("crew", "Bodenpersonal", "Ground crew"), ("jtac", "JTAC / FAC(A)", "JTAC / FAC(A)"),
-        ("center", "Center (Streckenkontrolle)", "Center (en-route control)"),
+        ("center", "Center (Streckenkontrolle)", "Center (en-route control)"), ("gci", "GCI / Bodenradar", "GCI / ground radar"),
+        ("csar", "CSAR (Rettung)", "CSAR (rescue)"), ("checkride", "Prüfflug / Fluglehrer", "Checkride / instructor"),
+        ("wingman", "Wingman-Sprachbefehle", "Wingman voice orders"), ("mission", "Missionsskripte", "Mission scripts"),   // short labels: two columns in the settings page
     };
     static HashSet<string>? Mods;
     internal static bool On(string m) => Mods == null || Mods.Contains(m);
@@ -1124,10 +1126,15 @@ static partial class Program
     /// Radio wheel entry by its text: prefix = module, unprefixed = ATC (emergency, weather, ATIS); radio check, say again, debrief, settings always.
     internal static bool TextOn(string t) =>
         t.StartsWith("Range:") ? On("range") : t.StartsWith("AWACS:") ? On("awacs") && (t != "AWACS: vector to tanker" || On("tanker"))
+        : t.StartsWith("CSAR:") ? On("csar") : t == "checkride" ? On("checkride") : t.StartsWith("Flight:") ? On("wingman")
         : t.StartsWith("Tanker:") ? On("tanker") : t.StartsWith("Carrier:") ? On("carrier") : t.StartsWith("JTAC:") ? On("jtac") : t.StartsWith("Center:") ? On("center")
         : t is "radio check" or "say again" or "debrief" or "mark log" or "settings" || On("atc");
-    internal static void LoadModules(string? text) =>
+    /// A list without the marker m4 predates gci, csar, checkride, wingman and mission: they count as on (the installer and the settings window write m4).
+    internal static void LoadModules(string? text)
+    {
         Mods = text?.ToLowerInvariant().Split(new[] { ',', ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+        if (Mods != null && !Mods.Contains("m4")) Mods.UnionWith(new[] { "gci", "csar", "checkride", "wingman", "mission" });
+    }
 
     static string? LoadConfig()
     {

@@ -432,7 +432,7 @@ static partial class Program
     /// Range events of the mission: R;unit;waffe;abstand;uhr;ziel;flugzeit  H;unit;ziel (gun hit)  K;unit;ziel;koalition (destroyed)
     static void OnEvent(string line)
     {
-        if (line.StartsWith("CFG;")) { lock (TowerLock) ApplyMissionOpts(line[4..]); return; }   // B3: DCSATC_CONFIG of the mission (JSON, may contain ';')
+        if (line.StartsWith("CFG;")) { if (Off("mission", "DCSATC_CONFIG ignoriert")) return; lock (TowerLock) ApplyMissionOpts(line[4..]); return; }   // B3: DCSATC_CONFIG of the mission (JSON, may contain ';')
         var e = line.Split(';');
         if (e.Length < 2) return;
         if (e[0] == "WING")   // DcsAtcHook.lua: wingman command performed ("ok") or why not
@@ -443,7 +443,7 @@ static partial class Program
             lock (TowerLock) SayQueue.Add(new Tx(L($"Wingman: Befehl nicht gesendet ({e[1]}). Nimm das DCS-Funkmenü.", $"Wingman: command not sent ({e[1]}). Use the DCS radio menu."), "Info", "", Host()?.Gid ?? 0));
             return;
         }
-        if (e[0] == "SAY") { MissionSay(line); return; }   // DCSATC.say{} of a mission script (B1)
+        if (e[0] == "SAY") { if (!Off("mission", "DCSATC.say ignoriert")) MissionSay(line); return; }   // DCSATC.say{} of a mission script (B1)
         if (e[0] == "SESSION") { lock (TowerLock) DropMissionOpts(); Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsAtcMission.lua)
         if (e[0] == "X") { lock (TowerLock) try { Ops.OnEvent(e, Now()); foreach (var q in Pilots.Values) q.Ops.OnCasEvent(e, q.Unit, Now()); Flights.OnEvent(e, Now(), FlightWorld()); } catch (FormatException x) { Trace("FEHLER", $"Ereignis {line}: {x.Message}"); } return; }   // AI radio
         List<Ops.Call> calls = new();
@@ -562,10 +562,12 @@ static partial class Program
             if (fromMenu && spoken == "mark log") { SayQueue.Add(MarkReq(p)); return; }
             if (CrystalCall(p, spoken) is { } ct) { SayQueue.Add(ct); return; }   // Warbirds part 4: Ch B arrival, radio crystals card
             if (Regex.IsMatch(spoken, @"^\s*debrief", RegexOptions.IgnoreCase)) { SayQueue.Add(DebriefTx(p, false)); return; }
-            if (Regex.IsMatch(spoken, @"\bcheck ?ride\b|\bcheck flight\b", RegexOptions.IgnoreCase)) { SayQueue.Add(CheckrideReq(p, spoken)); return; }
-            if (CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
+            if (Regex.IsMatch(spoken, @"\bcheck ?ride\b|\bcheck flight\b", RegexOptions.IgnoreCase)) { if (!Off("checkride", text)) SayQueue.Add(CheckrideReq(p, spoken)); return; }
+            if (to == "CSAR" && Off("csar", text)) return;
+            if (On("csar") && CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
             if (Regex.IsMatch(spoken, @"\b(?:fox (?:one|two|three)|defensive|defending)\b", RegexOptions.IgnoreCase)) HotUntil = Clock.AddSeconds(5);   // LD3: radio pause for picture/replies
             bool fw = fromMenu && to == "Flight";   // Warbirds wheel "Flight / Wingman": the same order as spoken ("Flight: rejoin" = "flight, rejoin")
+            if (fw && Off("wingman", text)) return;
             if ((!fromMenu || fw) && p != Host() && MissionData && WingNative(p, spoken, fw)) return;   // every other player: the DCS hook sends the order from the server (no keys on this PC)
             if ((!fromMenu || fw) && p == Host() && WingCmd(Tower.Normalize(fw ? "flight " + spoken : spoken), p.Callsign) is { } wc)   // forum (jojojung): own AI wingmen, only on this PC (its DCS radio menu)
             {
@@ -845,8 +847,8 @@ static partial class Program
                         .Concat(Ops.TankerFreq.Values.Where(_ => RoleOn("Tanker")))   // TP7: mission tanker
                         .Concat(Ops.Ranges.Where(z => z.Freq > 0 && RoleOn("Range")).Select(z => z.Freq))   // #56: own range frequencies
                         .Concat(Ops.Leaders.Where(l => l.Freq > 0 && RoleOn("JTAC")).Select(l => l.Freq))   // J5: mission JTAC / FAC(A)
-                        .Concat(Ops.Stations.Values.SelectMany(l => l.Where(s => s.Freq > 0 && RoleOn("AWACS")).Select(s => s.Freq)))   // A1: ground radar stations with their own frequency
-                        .Concat(Tower.CenterSectors.Where(s => s.Freq > 0 && RoleOn(s.Gci ? "AWACS" : "Center")).Select(s => s.Freq));   // Center sectors, #15 GCI sectors
+                        .Concat(Ops.Stations.Values.SelectMany(l => l.Where(s => s.Freq > 0 && On("gci")).Select(s => s.Freq)))   // A1: ground radar stations with their own frequency
+                        .Concat(Tower.CenterSectors.Where(s => s.Freq > 0 && (s.Gci ? On("gci") : RoleOn("Center"))).Select(s => s.Freq));   // Center sectors, #15 GCI sectors
         // A22: order active airfields of all players, then taxiing, then neighboring airfields (SrsListener takes at most Max, duplicates count once)
         static IEnumerable<double> Fq(IEnumerable<Airfield> fs) => fs.SelectMany(f => f.FreqsOf("*") ?? Array.Empty<double>());   // UHF, VHF or own per controller
         var act = pilots.Where(p => p.Active != null && Served(p.Coalition, p.Active.F)).Select(p => p.Active!.F);   // N1: own and neutral airfields only
@@ -916,7 +918,7 @@ static partial class Program
     {
         var own = Regex.Match(Tower.Normalize(callsign), @"^[a-z]+ \d").Value;
         var m = Regex.Match(n, $@"^(?:{Regex.Escape(own)} )?([234]|flight)\b(.*)$");
-        if (!m.Success) return null;
+        if (!m.Success || !On("wingman")) return null;   // module wingman off: no order is sent, the flight frequency stays chatter
         var c = WingCmds.FirstOrDefault(w => Regex.IsMatch(m.Groups[2].Value, $@"\b(?:{w.Rx})\b"));
         return c.Msg == null ? null : (m.Groups[1].Value == "flight" ? 5 : m.Groups[1].Value[0] - '1', "wMsgLeader" + c.Msg);
     }
@@ -925,7 +927,7 @@ static partial class Program
     /// voices the wingmen), which no controller has, so nobody listened there. Monitored now, for wingman orders only; a controller frequency stays what it is (other).
     /// ponytail: AM except the FM bands via ModFor (30-88, 156-174 MHz, Srs.cs); an FM flight frequency outside them still needs the modulation from the mission.
     static double[] WingFq = Array.Empty<double>();
-    internal static double[] WingFreqs(Pilot? host, IReadOnlyCollection<double> other) => host is not { Gid: > 0 } h ? Array.Empty<double>()
+    internal static double[] WingFreqs(Pilot? host, IReadOnlyCollection<double> other) => host is not { Gid: > 0 } h || !On("wingman") ? Array.Empty<double>()
         : Flights.Units.Values.Where(u => u.Gid == h.Gid && u.Freq > 0).Select(u => u.Freq).Distinct().Where(f => !other.Any(o => Math.Abs(o - f) < 0.005)).ToArray();
     /// A call on the flight frequency that is no wingman order of the host: flight chatter, no controller answers.
     internal static bool WingChatter(double mhz, Pilot? p, string text) =>
@@ -1190,7 +1192,7 @@ static partial class Program
                 outq.AddRange(TransitNotes(p, tw, pilots));
             }
             Carrier.WireEvents = MissionData;   // R27: wire comes from the DCS event
-            outq.AddRange(CsarTick(ActivePilots().ToList()).ToList());   // FI6
+            if (On("csar")) outq.AddRange(CsarTick(ActivePilots().ToList()).ToList());   // FI6
             foreach (var p in ActivePilots())   // range, AWACS, tanker; debrief after shutdown
             {
                 var oc = p.Ops.Tick(MeOf(p), TrafficFor(p), Now(), awacs: p.Lead == null && On("awacs"), lead: p.Lead?.Ops).ToList();

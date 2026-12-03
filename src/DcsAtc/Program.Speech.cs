@@ -422,12 +422,15 @@ static partial class Program
         }
     }
 
+    /// Speaker of an AWACS-role transmission is a ground radar (module gci): station of the mission, GCI sector / Fighter Control, or Magic/Moscow while no AWACS of the side is up.
+    internal static bool GciVoice(Tx tx) => Ops.IsStation(tx.Station) || tx.Station == "Fighter Control" || Tower.CenterSectors.Any(s => s.Gci && s.Name == tx.Station)
+        || tx.Station is "Magic" or "Moscow" && Ops.AwacsOf(Ai, new Ops.Me("", null, "", tx.Side)) == null;
     static void SpeakLoop()
     {
         int n = 0;
         foreach (var tx in SayQueue.GetConsumingEnumerable())
         {
-            if (!RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) continue;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
+            if (tx.Role == "AWACS" && !tx.Pilot && GciVoice(tx) ? !On("gci") : !RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) continue;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
             bool busy = tx.Standby != null && Backlog(FreqOf(tx.Standby)) > StandbySec;   // Controller still has other things to send before the reply: first "stand by", reply afterwards
             if (busy && !tx.Pilot) Say(tx.Standby!);   // Voice request (no own call before): "stand by" before the reply
             Say(tx);

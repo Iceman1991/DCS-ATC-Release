@@ -77,6 +77,11 @@ Setup asks which parts of DCS-ATC you want. **Full** ticks everything. With **Cu
 | AI radio | AI traffic talking to the controllers, AI flight calls (fox, splash, bingo) |
 | JTAC / FAC(A) | Situation, 9-line, marking, laser, damage report |
 | Ground crew | Crew chief, fuel and ammo trucks, fire service |
+| GCI / ground radar | The mission's ground radar stations (handover, coverage calls, own voices, GCI kneeboard page), the GCI that answers without an AWACS, GCI sectors from the config, and Fighter Control on the WWII maps. An AWACS in the air belongs to "AWACS" |
+| CSAR | Downed pilots, "will pick up", smoke and flare |
+| Checkride / instructor | The checkride with the instructor on the intercom |
+| Wingman voice orders | "Two, go trail", "Flight, engage" and the Flight / Wingman wheel page |
+| Mission scripts | `DCSATC.say` and `DCSATC_CONFIG` of a mission; switched off, the app ignores them and logs one line each time |
 
 An unticked module stays silent, DCS-ATC doesn't listen on its frequency, and it is gone from the radio wheel and the F10 menu. Use this when a real player runs the AWACS or the tower, or if you only want tankers and AWACS. All files are installed either way. Radio check, say again and the debriefing are always there.
 
