@@ -437,6 +437,7 @@ static partial class Program
         void Say(Tx tx)
         {
             Heard(tx);   // Question to a player: radio wheel Enter suggests the answer
+            var wbPilot = WarbirdTx(tx);   // warbird pilot: SCR-522 sound, 1944 controller voices
             if (Warbirds.Rewrite(tx, TypeOf(tx)) is not { } wb) return;   // warbird pilot: 1944 wording after the controller logic, alerts without radar are not said
             tx = wb;
             bool info = tx.Role == "Info";
@@ -471,18 +472,22 @@ static partial class Program
             var mp3 = Path.Combine(Root, "tmp", $"say{++n}.mp3");   // unambiguous: do not overwrite waiting calls
             double sec;
             var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : VoiceFor(tx.Role, tx.Station));
+            if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
             var sw = Stopwatch.StartNew();
-            sec = Synth(tx.Text, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx));
+            sec = Synth(tx.Text, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot);
             airSec = sec;
             Trace("TTS", FormattableString.Invariant($"{Path.GetFileName(mp3)} {tx.Role}{tx.Station} {freq:0.0##}{(freq2 > 0 ? $"/{freq2:0.0##}" : "")} gid {tx.Gid} prio {PrioOf(tx)} Seite {tx.Side} Stimme {voice} Tempo {(tx.Pilot ? 1.0 : Cfg.SpeechRate) * (tx.Stress ? 0.85 : 1) * PaceOf(tx):0.00} {sec:0.0} s, Synth {sw.ElapsedMilliseconds} ms, Rückstau {Backlog(freq):0} s: {tx.Text}"));
             if (!Sendable(mp3, sec)) { Trace("FEHLER", $"{Path.GetFileName(mp3)}: keine Sprachdatei, nur Text"); Show(); return; }
             if (SayQueue.IsAddingCompleted) { Show(); Transmit(mp3, freq, tx.Station, freq2, tx.Side, mod); }   // --say: wait until sent
             else Play(mp3, freq, tx.Station, Show, freq2, PrioOf(tx), sec, tx.MaxAge > 0 ? tx.MaxAge : tx.Prio == 2 || tx.Role == "AWACS" ? 20 : 45, tx.Side, RankOf(tx),   // AI radio, picture: becomes outdated quickly
-                      tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx)) : -1, mod, AspectKey(tx));   // LD4: re-spoken if the BRAA has changed
+                      tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot) : -1, mod, AspectKey(tx));   // LD4: re-spoken if the BRAA has changed
         }
     }
 
     /// Aircraft type of the addressed pilot (own group, otherwise you); null = unknown.
+    /// Part 6: the transmission goes to / comes from a warbird pilot (SCR-522 sound, 1944 controller voices).
+    internal static bool WarbirdTx(Tx tx) => Warbirds.Is(TypeOf(tx));
+
     static string? TypeOf(Tx tx) { lock (TowerLock) return (tx.Gid > 0 ? Pilots.Values.FirstOrDefault(p => p.Gid == tx.Gid) : Host())?.Type; }
 
     static int PrioOf(Tx tx) => tx.Prio == 1 && (tx.Station == "Paddles" || Urgent.IsMatch(tx.Text)) ? 0 : tx.Prio;   // A19: LSO calls (not AI radio, prio 2) before everything else, without "stand by"
@@ -563,8 +568,9 @@ static partial class Program
     internal static string RadioStyle(string? s) => RadioStyles.FirstOrDefault(x => x.Equals(s?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "realistic";
 
     /// Radio effect graph by RadioFxStyle. A bad band (or ratio) falls back to the default so ffmpeg never gets nonsense. classic = clear band (RadioFxBand, ratio), pink hiss, quiet squelch tail; realistic = speech clipper (compressor, +10 dB, tanh) BEFORE the band, presence +4 dB at 1.3 kHz, white noise and squelch bursts at start and end, combat keeps its overdriven voice; strong/extreme (normal only, fixed settings) = harder clipping, noise ducked by the voice, extreme with grit, crackle and fading. Combat stays realistic for strong/extreme.
-    internal static string RadioGraph(string pre, bool stress)
+    internal static string RadioGraph(string pre, bool stress, bool warbird = false)
     {
+        if (warbird) return $"[0:a]{pre}" + Warbirds.Scr522;   // SCR-522 of a warbird pilot, whatever the style
         var style = RadioStyle(Cfg.RadioFxStyle);
         if (!stress && style == "strong")
             return $"[0:a]{pre}aresample=48000,highpass=f=200,acompressor=threshold=0.125:ratio=8:makeup=1.5,volume=16dB," + @"aeval=exprs='if(gt(val(0)\,0)\,tanh(1.5*val(0))\,0.8*tanh(2.5*val(0)))'" +
@@ -600,12 +606,16 @@ static partial class Program
                "[s0][m][s1]concat=n=3:v=0:a=1,alimiter=limit=0.5:level=disabled[out]";   // hard-limit peaks
     }
 
+    /// Filter graph of one transmission: the radio effect (SCR-522 for a warbird pilot) or, with RadioFx off, only the limiter.
+    internal static string GraphFor(string pre, bool stress, bool warbird) =>
+        Cfg.RadioFx ? RadioGraph(pre, stress, warbird) : $"[0:a]{pre}aresample=48000,alimiter=limit=0.5:level=disabled[out]";
+
     const string StrongBursts = "anoisesrc=r=48000:c=white:a=0.12:d=0.09,highpass=f=300,lowpass=f=3000,afade=t=out:st=0.03:d=0.06[s0];anoisesrc=r=48000:c=white:a=0.12:d=0.16,highpass=f=300,lowpass=f=3000,afade=t=out:st=0.04:d=0.12[s1];[s0][m][s1]concat=n=3:v=0:a=1,alimiter=limit=0.5:level=disabled[out]";
 
-    static double Synth(string text,string voice, string mp3, bool pilot = false, bool stress = false, double pace = 1)
+    static double Synth(string text,string voice, string mp3, bool pilot = false, bool stress = false, double pace = 1, bool warbird = false)
     {
         if (!voice.StartsWith("el:")) voice = SafeVoice(voice);   // every path ends here: no empty model for piper
-        var key = FormattableString.Invariant($"{text}|{voice}|{pilot}|{stress}|{pace}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
+        var key = FormattableString.Invariant($"{text}|{voice}|{pilot}|{stress}|{pace}|{warbird}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
         lock (SynthCache)
             if (SynthCache.TryGetValue(key, out var hit) && File.Exists(hit.Mp3))
                 try { File.Copy(hit.Mp3, mp3, true); return hit.Sec; } catch (IOException) { }
@@ -637,9 +647,7 @@ static partial class Program
         // ponytail: Piper medium models deliver 22050 Hz; other rate -> pitch slightly different
         var pre = Math.Abs(pitch - 1) > 0.01 ? FormattableString.Invariant($"asetrate={22050 * pitch:0},atempo={1 / pitch:0.###},") : "";
         if (el && Math.Abs(rest - 1) > 0.01) { pre += FormattableString.Invariant($"atempo={rest:0.###},"); sec /= rest; }   // beyond the API range 0.7-1.2; duration follows
-        var graph = Cfg.RadioFx
-            ? RadioGraph(pre, stress)
-            : $"[0:a]{pre}aresample=48000,alimiter=limit=0.5:level=disabled[out]";
+        var graph = GraphFor(pre, stress, warbird);
         if (Run(Ffmpeg, null, "-y", "-loglevel", "error", "-i", wav, "-filter_complex", graph, "-map", "[out]", "-ac", "1",
             "-codec:a", "libmp3lame", "-q:a", "3", mp3).exit != 0) return 0;
         if (text.Length <= 30 && !fell)   // remember short fixed phrases (LSO, "Roger ball."): no Piper/ffmpeg the next time

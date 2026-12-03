@@ -81,7 +81,7 @@ static partial class Program
         var dir = Path.Combine(SavedGamesDcs(), "Kneeboard");
         try
         {
-            var done = Cfg.KneeboardPages ? Kneeboard.Write(dir, Fields.Where(f => !f.Off).ToList(), Cfg) : new();
+            var done = Cfg.KneeboardPages ? Kneeboard.Write(dir, Fields.Where(f => !f.Off).ToList(), Cfg, Warbirds.Is(TypeOf(new Tx("", "", "", 0))) ? Path.Combine(Root, "kneeboard", "warbirds") : null) : new();
             boardDrop = Kneeboard.Owned(dir).Except(done, StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
             Kneeboard.Note(boardDrop);
         }

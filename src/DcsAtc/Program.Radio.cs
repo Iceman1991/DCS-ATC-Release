@@ -167,7 +167,7 @@ static partial class Program
     }
     static readonly HashSet<string> StationWords = new() { "tower", "ground", "approach", "departure", "radar", "control", "center", "centre", "marshal", "paddles", "strike", "red", "mother", "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "texaco", "shell", "arco", "tanker", "range", "jtac", "faca" };
 
-    static Ops.Me MeOf(Pilot p) => new(p.Callsign, p.Tel, p.Type, p.Coalition, p.FlightSize + (p.Gid == 0 ? 0 : Ai.Count(a => AiGid.GetValueOrDefault(a.Group) == p.Gid)), p.Fuel, Iff: Srs?.IffOf(p.Id), Modex: p.Modex);
+    static Ops.Me MeOf(Pilot p) => new(p.Callsign, p.Tel, p.Type, p.Coalition, p.FlightSize + (p.Gid == 0 ? 0 : Ai.Count(a => AiGid.GetValueOrDefault(a.Group) == p.Gid)), p.Fuel, Iff: Srs?.IffOf(p.Id), Modex: p.Modex, Landing: p.Active is { Phase: Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand or Phase.TaxiIn });   // Warbirds part 5: landing phase = no threat calls
     static Tx OpsTx(Pilot p, Ops.Call c)
     {
         if (c.To != null) lock (TowerLock) p = Pilots.Values.FirstOrDefault(x => x.Ops == c.To) ?? p;   // call to another player (tanker: the next one) goes to that player's group
@@ -213,11 +213,11 @@ static partial class Program
     /// If the model is missing (install without en_GB-alan), only those present apply, otherwise ryan: better another voice than a mute AWACS.
     static string PickVoice(string voices, string station)
     {
-        installed ??= Directory.Exists(Path.Combine(Root, "models")) ? Directory.GetFiles(Path.Combine(Root, "models"), "*.onnx").Select(m => Path.GetFileNameWithoutExtension(m)).ToArray() : Array.Empty<string>();
-        var v = VoicePool(voices, installed, Cfg.PilotVoice.Split('@')[0]);
+        var v = VoicePool(voices, Installed, Cfg.PilotVoice.Split('@')[0]);
         return v[(station.Sum(ch => ch) + (voices.Contains("random") ? VoiceSeed : 0)) % v.Length];
     }
     static string[]? installed;
+    static string[] Installed => installed ??= Directory.Exists(Path.Combine(Root, "models")) ? Directory.GetFiles(Path.Combine(Root, "models"), "*.onnx").Select(m => Path.GetFileNameWithoutExtension(m)).ToArray() : Array.Empty<string>();
     static readonly int VoiceSeed = Random.Shared.Next(1000);   // "random": another draw each start, fixed per station while the app runs
     /// "random" (also "random@0.95") stands for every installed voice except the pilot's, so controller and pilot stay apart.
     internal static string[] VoicePool(string voices, string[] installed, string pilot) =>

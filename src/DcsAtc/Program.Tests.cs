@@ -512,6 +512,38 @@ static partial class Program
                 throw new Exception($"Warbirds Kristalle: {rt} | {cc0} | {cb?.Text} | {p51.Arrival} | {cc1} | {cn?.Text} | {string.Join(" / ", wmt.Select(t => t.Text))}");
             Console.WriteLine("OK   Warbirds Kristalle: P-51 auf Ch A -> Heimat-Tower, Ch B -> Zielplatz (\"channel B Azeville\"), Ch C -> Fighter Control, Ch D -> Flight; F-16 auf denselben Frequenzen unveraendert; Karte; Mayday setzt Ch B");
         }
+        {   // Warbirds (WWII) part 6: SCR-522 sound for transmissions to a warbird pilot (not a jet, not with RadioFx off), 1944 voices, kneeboard pages
+            var (wmo0, wth0, wfx0, wpl0) = (Warbirds.Mode, Airfield.Theatre, Cfg.RadioFx, Pilots.ToDictionary(k => k.Key, k => k.Value));
+            try
+            {
+                (Warbirds.Mode, Airfield.Theatre, Cfg.RadioFx) = ("auto", "Caucasus", true);
+                Pilots.Clear(); Pilots["WB1"] = new Pilot { Unit = "WB1", Type = "P-51D", Gid = 7, Id = 3 }; Pilots["JET"] = new Pilot { Unit = "JET", Type = "F-16C", Gid = 8, Id = 4 };
+                bool WP(int gid) => WarbirdTx(new Tx("x", "Tower", "Kutaisi Tower", gid));
+                var wscr = GraphFor("", false, WP(7)); var wjet = GraphFor("", false, WP(8)); Cfg.RadioFx = false; var woff = GraphFor("", false, WP(7)); Cfg.RadioFx = true;
+                if (!WP(7) || WP(8) || !wscr.Contains("highpass=f=420,lowpass=f=2350") || !wscr.Contains("tremolo=f=6.5") || !wscr.Contains("afade") || wjet.Contains("tremolo=f=6.5") || woff.Contains("highpass"))
+                    throw new Exception($"Warbirds SCR-522: P-51 {WP(7)}, F-16 {WP(8)} | {wscr} | {woff}");
+                var winst = new[] { "en_GB-alan-medium", "en_US-ryan-medium", "en_US-bryce-medium" }; var wcv = new Config().Voices; var wown = new Dictionary<string, string>(wcv) { ["Tower"] = "en_US-joe-medium" };
+                var wtw = new[] { "Azeville Tower", "Cherbourg Tower" }.Select(s => Warbirds.Voice("Tower", s, wcv, winst)).ToList();
+                if (Warbirds.Voice("AWACS", "Fighter Control", wcv, winst) != "en_GB-alan-medium" || Warbirds.Voice("AWACS", "Fighter Control", wcv, new[] { "en_US-ryan-medium" }) != null
+                    || wtw.Any(v => v is not ("en_US-ryan-medium" or "en_US-bryce-medium")) || wtw.Distinct().Count() != 2 || Warbirds.Voice("Tower", "Azeville Tower", wown, winst) != null || Warbirds.Voice("Tanker", "x", wcv, winst) != null)
+                    throw new Exception("Warbirds Stimmen: " + string.Join(",", wtw));
+                var wkb = Directory.CreateTempSubdirectory("dcsatc-wbkb").FullName;
+                try
+                {
+                    var wsrc = Path.Combine(wkb, "wsrc"); Directory.CreateDirectory(wsrc); foreach (var (s, _) in Kneeboard.WarbirdPages) File.WriteAllBytes(Path.Combine(wsrc, s + ".png"), new byte[] { 1 });
+                    string[] K(string? ws) => Kneeboard.Write(Path.Combine(wkb, "out"), new(), new Config(), ws).Select(Path.GetFileName).ToArray()!;
+                    Airfield.Theatre = "Normandy";
+                    var wnorm = K(Warbirds.WwiiMap ? wsrc : null);
+                    Airfield.Theatre = "Caucasus";
+                    var wjetK = K(Warbirds.Is("F-16C") ? wsrc : null); var wwbK = K(Warbirds.Is("P-51D") ? wsrc : null);
+                    if (!wnorm.Contains("ATC-0a-Radio.png") || !wnorm.Contains("ATC-0c-Voice.png") || wjetK.Any(f => f.StartsWith("ATC-0")) || wwbK.Length != wjetK.Length + 3 || !Kneeboard.Names.Contains("ATC-0b-Flight"))
+                        throw new Exception("Warbirds Kneeboard: " + string.Join(" ", wnorm) + " | " + string.Join(" ", wjetK) + " | " + string.Join(" ", wwbK));
+                }
+                finally { Directory.Delete(wkb, true); }
+            }
+            finally { (Warbirds.Mode, Airfield.Theatre, Cfg.RadioFx) = (wmo0, wth0, wfx0); Pilots.Clear(); foreach (var kv in wpl0) Pilots[kv.Key] = kv.Value; }
+            Console.WriteLine("OK   Warbirds Ton: SCR-522-Filter (420-2350 Hz) fuer P-51-Tx, nicht fuer F-16, keiner bei RadioFx aus; Stimmen Fighter Control alan / Tower ryan oder bryce nur mit Modell und ohne eigene Stimme; Kneeboard-Seiten auf Normandy und fuer P-51, nicht fuer F-16 auf dem Kaukasus");
+        }
         // Debug log: format "HH:mm:ss.fff [KAT] Text", via TraceMax to .old.txt, off/tests (SimLog) without a line
         var (tp, tm, to, sl0) = (TracePath, TraceMax, TraceOn, SimLog);
         var dir = Directory.CreateTempSubdirectory("dcsatc-trace").FullName;

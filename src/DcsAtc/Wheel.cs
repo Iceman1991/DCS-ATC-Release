@@ -138,7 +138,8 @@ sealed class Wheel : Form
             .Concat(t.Where(i => i.Role is "Ground" or "Tower" or "Approach").SelectMany(i => i.Sub ?? Array.Empty<Item>())).ToArray(), "Tower");
         var flight = new Item("Flight / Wingman", null, new (string L, string T)[] { ("Rejoin Formation", "rejoin"), ("Cover Me", "cover me"), ("Engage Bandits", "engage bandits"), ("Attack My Target", "attack my target"),
             ("Attack Ground Targets", "engage ground targets"), ("Finger Four", "finger four"), ("Return to Base", "return to base") }.Select(f => new Item(f.L, "Flight: " + f.T)).ToArray());   // Program.WingCmd -> DCS wingman radio menu
-        return t.Where(i => i.Role is not ("Ground" or "Tower" or "Approach")).Select(i => i.Label == "General" ? i with { Sub = i.Sub!.Append(new Item("Show Radio Crystals", "check crystals")).ToArray() } : i).Prepend(flight).Prepend(tower).ToArray();
+        return t.Where(i => i.Role is not ("Ground" or "Tower" or "Approach")).Select(i => i.Label == "General" ? i with { Sub = i.Sub!.Append(new Item("Show Radio Crystals", "check crystals")).ToArray() }
+            : i.Label == "Fighter Control" ? i with { Sub = i.Sub!.SelectMany(x => x.Text == "AWACS: bogey dope" ? new[] { x, new Item("Ground Target Report", "AWACS: ground target report") } : new[] { x }).ToArray() } : i).Prepend(flight).Prepend(tower).ToArray();
     }
     static Item[]? top;
     /// Range or Carrier only if the mission has one, AWACS or Tanker only if one of the own side is present, controller only with a fitting entry (R307)
