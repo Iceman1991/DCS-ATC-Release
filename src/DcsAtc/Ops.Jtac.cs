@@ -17,6 +17,8 @@ partial class Ops
 
     // cas: 0 off, 1 checked in, 2 9-line given, 3 readback ok, 4 IN (continue), 5 cleared hot, 6 off / BDA
     readonly HashSet<string> casDead = new();   // victim units already counted for the BDA
+    readonly List<string> casBatch = new();   // victim units counted since the last BDA
+    readonly Dictionary<string, string> casTypes = new();   // victim unit -> its type from the kill line
     int cas, casType, casHoldAlt, casFmt, casKills, casTotal, casSide;   // casFmt: 0 by aircraft type, 1 MGRS, 2 lat/long
     string casL = "", casLcs = "", casCs = "", casG = "", casNoun = "", casEl4 = "", casLoc6 = "", casRb4 = "", casMarkTxt = "", casOrd = "";   // casOrd: ordnance from the check-in, "|"-separated
     bool casHold, casTally, casLaser, casDanger;
@@ -105,7 +107,7 @@ partial class Ops
     void CasEnd()
     {
         if (casLaser) Cmds.Add($"LASEOFF;{casL}");
-        casAll.Remove(this); casDead.Clear();
+        casAll.Remove(this); casDead.Clear(); casBatch.Clear(); casTypes.Clear();
         (cas, casL, casLcs, casG, casHold, casTally, casLaser, casKills, casTotal, casMarkAt, casGone, casFmt, casOffAt, casPlay) = (0, "", "", "", false, false, false, 0, 0, 0, -1, 0, 0, 0);
     }
 
@@ -257,7 +259,7 @@ partial class Ops
 
     List<Call> CheckIn(Leader l, Me me, string n, double now)
     {
-        casAll.Remove(this); casDead.Clear();
+        casAll.Remove(this); casDead.Clear(); casBatch.Clear(); casTypes.Clear();
         (cas, casL, casLcs, casSide, casAt, casG, casTally, casKills, casTotal, casLaser) = (1, l.Id, l.Cs, me.Coalition, now, "", false, 0, 0, false);
         var pt = PlayOf(n);   // check-in: "4 GBU-12, 2 Mavericks, playtime 30" -> the JTAC confirms, picks the weapon in the 9-line, watches the playtime
         (casOrd, casPlay) = (OrdOf(n), pt > 0 ? now + pt * 60 : 0);
@@ -384,8 +386,10 @@ partial class Ops
     string Bda(Trg? cur, bool asked = false)   // asked: pilot asks again after the report, kills are already counted
     {
         var k = casKills; casTotal += k; casKills = 0;
+        var bt = casBatch.Select(u => casTypes.GetValueOrDefault(u, "")).Distinct().ToList(); casBatch.Clear();   // Issue #68: all kills of this report of one type -> that type, else the group wording
+        var noun = k > 0 && bt.Count == 1 && bt[0] != "" ? TypeSay(bt[0]) : casNoun;
         var left = cur?.Count ?? 0;
-        var what = casNoun == "" ? "targets" : (k > 0 ? k : casTotal) == 1 ? Regex.Replace(casNoun, @"(?<=[A-Za-z])s$", "") : casNoun;   // "tanks" -> "tank" for one
+        var what = noun == "" ? "targets" : (k > 0 ? k : casTotal) == 1 ? Regex.Replace(noun, @"(?<=[A-Za-z])s$", "") : noun;   // "tanks" -> "tank" for one
         return k > 0 ? $"{OneOf("good hits", "good effects")}, {Cnt(k)} {what} destroyed" + (left > 0 ? $", {Cnt(left)} remaining. {OneOf("Advise ready for re-attack", "Advise when ready for re-attack")}" : ". Advise ready for the next 9-line")
                      : asked && casTotal > 0 ? $"no new damage, {Cnt(casTotal)} {what} destroyed so far" + (left > 0 ? $", {Cnt(left)} remaining" : "")
                      : cur != null ? "no damage observed, target still active. Advise ready for re-attack" : "target no longer observed. Advise ready for the next 9-line";
@@ -426,6 +430,7 @@ partial class Ops
         }
         if (e[1] is not ("kill" or "hit") || e.Length < 6 || cas < 4) return;
         bool friendly = e.Length > 8 && e[8] == casSide.ToString() || Leaders.Any(x => x.Id == e[5] && x.Side == casSide);
+        if (e[1] == "kill" && e.Length > 6 && !friendly) casTypes[e[4]] = e[6];
         if (friendly && e[2] == unit)
         {
             (cas, casKills) = (3, 0);
@@ -434,7 +439,7 @@ partial class Ops
         else if (!friendly && e[5] == casG && (e[1] == "kill" ? e.Length > 7 && e[7] != "1"
                  // Own log 2026-11-27 (JTAC test): DCS may send only "hit" for a kill; hit life (index 7) <= 0 = destroyed
                  : e.Length > 7 && double.TryParse(e[7], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var life) && life <= 0)
-                 && casDead.Add(e[4])) { casKills++; casKillAt = now; }   // each victim unit counts once (hit then kill)
+                 && casDead.Add(e[4])) { casKills++; casKillAt = now; casBatch.Add(e[4]); }   // each victim unit counts once (hit then kill)
     }
 
     /// Every second: hold release, waiting target, BDA after kills, mark splash, leader lost (J10).
@@ -715,6 +720,23 @@ partial class Ops
             var o2a = Bd(1200, l1752); var inA = Say(o2a, mS, "JTAC: Axeman, in.", 1220);
             var o2b = Bd(1300, l1752); var inB = Say(o2b, mS, "JTAC: In.", 1320);
             check(inA.Contains("re-attack approved") && inB.Contains("re-attack approved") && o2a.Cas == 3 && o2b.Cas == 3, "Issue #68: in nach dem BDA = Re-attack (Log 21:42:10 / 21:42:21) -> " + inA + " / " + inB);
+            // log 2026-12-01 (0.90.1, Trini86): group 2P25 / 1S91 / 2P25 / Ural; BDA named the first living unit of the rest (launcher for the radar kill and the reverse); "laser on", "Tally", "Moonbeam, in." after the BDA -> "say again"
+            var tV = tK with { Mix = "Kub 2P25 ln|Kub 1S91 str|Ural-375" };
+            Targets = new() { tV with { Type = "Kub 1S91 str", Count = 3 } };
+            var oV = Nw(); Cleared(oV, mS, 2000);
+            foreach (var h in new[] { "X;hit;Pilot #001;Player;Target-1;Target;AGM_65F;-145.23", "X;kill;Pilot #001;Player;Target-1;;Kub 2P25 ln;0;1", "X;hit;Pilot #001;Player;1.3;Target;AGM_65F;0.97" }) oV.OnCasEvent(Ev(h), "U", 2010);   // 21:54:31
+            var bV1 = string.Join(" | ", oV.JtacTick(mS, 2011).Concat(oV.JtacTick(mS, 2017)).Select(c => c.Text));
+            var (vLaser, vTally, vIn) = (Say(oV, mS, "JTAC: Moonbeam, laser on.", 2100), Say(oV, mS, "JTAC: Moonbeam, Tally.", 2110), Say(oV, mS, "JTAC: Moonbeam, in.", 2120));
+            var oV2 = Nw(); Cleared(oV2, mS, 2200);
+            Targets = new() { tV with { Type = "Kub 1S91 str", Count = 3 } };
+            foreach (var h in new[] { "X;hit;Pilot #001;Player;Target-1;Target;AGM_65F;-145.23", "X;kill;Pilot #001;Player;Target-1;;Kub 2P25 ln;0;1" }) oV2.OnCasEvent(Ev(h), "U", 2210);
+            oV2.JtacTick(mS, 2211); oV2.JtacTick(mS, 2217);
+            Targets = new() { tV with { Type = "Kub 2P25 ln", Count = 2 } };
+            oV2.OnCasEvent(Ev("X;hit;Pilot #001;Player;1.1;Target;AGM_65F;-157.35"), "U", 2230); oV2.OnCasEvent(Ev("X;kill;Pilot #001;Player;1.1;;Kub 1S91 str;0;1"), "U", 2230);   // 21:57:32
+            var bV2 = string.Join(" | ", oV2.JtacTick(mS, 2231).Concat(oV2.JtacTick(mS, 2237)).Select(c => c.Text));
+            check(bV1.Contains("one Kub 2P 25 ln destroyed") && bV2.Contains("one Kub 1S 91 str destroyed"),
+                  "Issue #68: BDA nennt den Typ des getoeteten Fahrzeugs, nicht den des ersten Ueberlebenden (Log 21:54:38 / 21:57:39) -> " + bV1 + " / " + bV2);
+            check(vIn.Contains("re-attack approved") && !vIn.Contains("say again") && oV.Cas == 3, "Issue #68: laser on, Tally, in nach dem BDA (Log 22:00:36) -> " + vLaser + " / " + vTally + " / " + vIn);
             // 3: weak recognition of the one word the state expects (Program: ExpConf) is not asked back; "telly" = tally
             var oE = Nw(); Cleared(oE, mS, 1400);
             var (exOff, exOff2, exBad) = (oE.CasExpects(Normalize("Moonbeam, off."), mS), oE.CasExpects(Normalize("Uzi 6-1, Axeman, off."), mS), oE.CasExpects(Normalize("Axeman, off north, two hits"), mS));
