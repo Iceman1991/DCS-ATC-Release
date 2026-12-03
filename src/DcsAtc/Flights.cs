@@ -469,7 +469,7 @@ static class Flights
             double rs = afterSplash ? 7 : 0;
             if (text == "") continue;
             SayAwacs(now, off + rs + 0.5, commit ? "commit" : "abm", lead.Side, aw.Name, text, tac, 2, 0, e.Kind == "aspect" ? 5 : 15);   // Issue #49: an aspect update waiting over 5 s on the frequency is outdated, dropped
-            if (e.Kind == "reset") foreach (var u in Units.Values.Where(u => u.Group == lead.Group)) tgt.Remove(u.Name);   // no target anymore (say status)
+            if (e.Kind is "reset" or "cancel") foreach (var u in Units.Values.Where(u => u.Group == lead.Group)) tgt.Remove(u.Name);   // no target anymore (say status); #49 cancel sends nothing to DCS
             // LD1: tasking and flight fit together – commit: AttackGroup on the group, skip it/reset: away from it (maintain CAP: stays as it is)
             if (Follow && commit && g.Lead != null) Cmd?.Invoke($"ENGAGE;{lead.Group};{g.Key}");
             else if (Follow && e.Kind is "skip" or "reset") Cmd?.Invoke($"DISENGAGE;{lead.Group}");
@@ -571,7 +571,8 @@ static class Flights
             if (!told.ContainsKey("bingo:" + grp) && !told.ContainsKey("rtb:" + grp))
             {
                 var fl3 = Units.Values.Where(u => u.Group == grp && u.InAir && u.Ammo.Length >= 3).ToList();
-                Abm.Update(lead.Side, new Abm.Fighter(fl, lead.X, lead.Z, fl3.Min(u => u.Fuel), fl3.Sum(u => u.Ammo[0] + u.Ammo[1]), fl3.Sum(u => u.Ammo[2]), station.ContainsKey(grp)), now);
+                bool busy = fired || Units.Values.Any(u => u.Group == grp && now - told.GetValueOrDefault("def:" + u.Name, -1e9) < 120);   // #49: after a shot or defending the heading says nothing
+                Abm.Update(lead.Side, new Abm.Fighter(fl, lead.X, lead.Z, fl3.Min(u => u.Fuel), fl3.Sum(u => u.Ammo[0] + u.Ammo[1]), fl3.Sum(u => u.Ammo[2]), station.ContainsKey(grp), busy ? double.NaN : lead.Hdg), now);
             }
         }
         else if (CommitOn(now, grp, lead, fired) is { Count: > 0 } fresh)   // without AWACS, LD1 mode funk (AiFollowAwacs off): the flight commits itself, the AWACS gets to know it
@@ -1047,6 +1048,30 @@ static class Flights
         var longs = seq.Where(s => s.Split(' ').Length > (s.Contains("picture") ? 30 : 18)).ToList();
         check(miss.Count == 0 && busy.Count == 0 && longs.Count == 0 && seq.Count(s => s.Contains("fox three")) == 2 && seq.Count(s => s.Contains("splash one")) >= 2 && seq.Count(s => s.Contains("defending")) == 1 && seq.Count(s => s.Contains("picture clean")) == 2,
               $"LD13 Drehbuch: fehlt {string.Join(", ", miss)} | voll {string.Join(", ", busy)} | lang {string.Join(" / ", longs)} || {string.Join(" | ", dz.Select(x => $"{x.T - 9000:0}:{x.C.Freq:0.0}:{x.C.Text}"))}");
+        // Issue #49 (Lt_Jaeger's Tacview 2026-11-30): Springfield gets the commit 59 NM from the Su-25 pair at FL390 and keeps its CAP heading 130 (group southwest, closing on its own),
+        // turns to 310 after 170 s. AWACS drops the tasking once, before the wrong "targeted" at commit + 220 s; no "targeted" afterwards, no new commit, the group goes to Dodge
+        Reset();
+        (station["Springfield"], station["Dodge"]) = ((0, 0), (5 * NM, 0));
+        double Rad(double d) => d * Math.PI / 180;
+        var s49 = new List<(double T, string Text)>();
+        (double X, double Z) sp = (0, 0), su = (59 * NM * Math.Cos(Rad(215)), 59 * NM * Math.Sin(Rad(215)));
+        string? held49 = null;
+        for (double t = 9500; t <= 9900; t += 2)
+        {
+            double sh = Rad(t < 9670 ? 130 : 310);
+            Units = new() { ["S11"] = new Unit("S11", "Springfield", "F-15C", "Springfield11", 2, sp.X, sp.Z, 39000 * ft, true, 0.8, 141, full, Hdg: sh),
+                            ["D11"] = new Unit("D11", "Dodge", "F-16C_50", "Dodge11", 2, 5 * NM, 0, 25000 * ft, true, 0.8, 141, full, Hdg: Rad(215)),
+                            ["R1"] = R("R1", "Red", su.X, su.Z) with { Type = "Su-25", Hdg = Rad(35) }, ["R2"] = R("R2", "Red", su.X, su.Z + 500) with { Type = "Su-25", Hdg = Rad(35) } };
+            s49.AddRange(Run(t).Select(c => (t, c.Text)));
+            if (t == 9720) held49 = Abm.TargetedBy(2, "R1".GetHashCode());
+            sp = (sp.X + 0.25 * NM * Math.Cos(sh), sp.Z + 0.25 * NM * Math.Sin(sh));   // 450 kt
+            su = (su.X + 0.19 * NM * Math.Cos(Rad(35)), su.Z + 0.19 * NM * Math.Sin(Rad(35)));   // 340 kt
+        }
+        int cx49 = s49.FindIndex(x => x.Text == "Springfield one, Overlord, commit cancelled, resume.");
+        check(s49.Count(x => x.Text.StartsWith("Springfield one, Overlord, commit group")) == 1 && cx49 >= 0 && s49[cx49].T < 9720 && s49.Count(x => x.Text.Contains("commit cancelled")) == 1 &&
+              !s49.Skip(cx49 + 1).Any(x => x.Text.StartsWith("Springfield one, targeted") || x.Text.Contains("Springfield one, Overlord, recommit")) && held49 != "Springfield one" &&
+              Abm.TargetedBy(2, "R1".GetHashCode()) == "Dodge one" && s49.Any(x => x.Text.StartsWith("Dodge one, Overlord, commit group")),
+              $"#49 KI-Flug committet, verfolgt aber nicht -> commit cancelled, Gruppe an Dodge ({held49}): " + string.Join(" | ", s49.Select(x => $"{x.T - 9500:0}:{x.Text}")));
         Tower.All = all0;
         Console.WriteLine("OK   KI-Funk: Fox/Maddog/Splash/Defending/Ausstieg/Guard/Bingo/Winchester, On station/Commit/Targeted/RTB, Budget, Reichweite");
         (Ops.Bulls, Rnd, Mode, LabelOf) = (bulls, rnd, mode, lbl);

@@ -1867,7 +1867,7 @@ static partial class Program
         // R28: ball call of the pilot voice with type and fuel, without station in front; station only at check-in
         var bcs = CarrierCall("Paddles", "Enfield 1-1", BallCall(new Pilot { Type = "FA-18C_hornet", Fuel = 0.48 }, "ball")) + " | " + CarrierCall("Marshal", "Enfield 1-1", "checking in, angels 18")
                   + " | " + BallCall(new Pilot { Type = "F-16C_50" }, "Clara");
-        if (bcs != "Enfield 1 1, Hornet ball, 5.2. | Marshal, Enfield 1 1, checking in, angels 18. | F-16C Clara") throw new Exception("Ball-Call Pilotenstimme: " + bcs);
+        if (bcs != "Enfield 1 1, Hornet ball, 5.2. | Marshal, Enfield 1 1, checking in, angels 18. | F-16C Clara, 7.2") throw new Exception("Ball-Call Pilotenstimme: " + bcs);
         Console.WriteLine("OK   R28 Ball-Call: " + bcs);
         // Save session: holding at the airfield, carrier stack, AWACS, debriefing -> new app takes over; 5 NM away (mission restart) not
         var (sf, sp) = (SessionFile, new Pilot { Unit = "U1", Callsign = "Ford 5-1", Tel = new Telemetry(1500, 1500, 100, 0, 1000, 2000, 0, 0, 0) });
