@@ -1587,7 +1587,17 @@ Was sich für einen Warbird-Piloten ändert (Teil 1 des Modus, nur Funk):
 - **Erkennung:** „finals“, „tallyho“, „dispersal“, „injun“ und „request bandit dope“ werden verstanden (für alle).
 - **Charts:** `charts\charts-warbirds.jsonc` (90 Plätze Normandy und Channel von boatmpls) wird wie deine eigenen `charts*.jsonc` geladen.
 
-Funkrad, F10-Menü, Leuchtsignale, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
+Teil 2, Funkrad und F10-Menü eines Warbird-Piloten:
+
+- **1944-Beschriftungen:** „Request Engine Start“, „Request Taxi“, „Ready for Takeoff“, „Going Around“, „Request Tactical Picture“, „Request Bandit Dope“, „Mayday / Emergency“, „Altimeter & Weather“ und so weiter. Die Sprüche dahinter sind dieselben.
+- **Nichts Modernes:** keine Einträge für IFR-Clearance, Progressive Taxi, ILS / Geradeausanflug, Platzrundenmeldungen (Initial, Overhead, Base), Tanker, Center, PAN PAN, ATIS und Prüfflug.
+- **Ein „Tower“-Menü:** Ground, Tower und Approach sind zusammengelegt. In der Luft beginnt es mit **Inbound**, **Request Permission to Land** und **Clear of Traffic**; am Boden siehst du Start-up, Taxi und Ready for Takeoff. Die drei senden die vorhandenen Anrufe Inbound, Landeanfrage und „leaving the pattern“.
+- **Flight / Wingman:** Rejoin Formation, Cover Me, Engage Bandits, Attack My Target, Attack Ground Targets, Finger Four und Return to Base gehen wie die gesprochenen Befehle an deine KI-Rottenflieger (nur auf diesem PC, derselbe Weg über das DCS-Funkmenü).
+- **Fighter Control:** der AWACS-Eintrag, mit den 1944-Namen und ohne Sort-, Tanker- und Gefechtsmeldungen.
+- **F10-Menü:** gleiche Beschriftungen und dieselben ausgeblendeten Einträge, je Spieler beim Aufbau des Menüs entschieden (WWII-Karte oder Warbird-Typ). Das F10-Menü kennt die Einstellung `"Warbirds"` der config.jsonc nicht; um es dort zu erzwingen, setze `warbirds = "on"` oder `"off"` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua`.
+- Andere Flugzeuge behalten das normale Funkrad.
+
+Das Crew-Chief-Menü, Leuchtsignale, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
 
 ## Carrier-Betrieb
 

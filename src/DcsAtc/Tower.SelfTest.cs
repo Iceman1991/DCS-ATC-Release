@@ -3694,6 +3694,11 @@ public partial class Tower
                 Airfield.OwnChart = null;
                 Directory.Delete(cd, true);
                 Check(root != null && oc != null && cf.PatternFt > 0 && cf.Entry.Count > 0 && cBem, $"Warbirds Charts laden: Platz {cf.PatternFt} ft, {cf.Entry.Count} Bahnen, Bembridge {cBem}");
+
+                // part 2: the new 1944 Tower entries (wheel texts) are existing calls: landing request = inbound, "leaving the pattern" = cancel approach
+                string Int(Phase ph, string say, int nm) { var wi = new Tower("Enfield 1-1") { AcType = "P-51D" }; var tl = At(CX + nm * NM, CZ, 600, 270, 200); wi.Tick(tl, none, 0); wi.Phase = ph; var ri = wi.OnTranscript(say, tl, none, 1); return wi.lastIntent + "/" + (ri.Count > 0 && !ri[0].Text.Contains("say again")); }   // within 4 NM the Tower answers a landing request itself, further out it refers to Approach (existing behaviour)
+                var wbi = new[] { Int(Phase.Away, "Kutaisi Tower, Enfield 11, request landing", 3), Int(Phase.Away, "Kutaisi Approach, Enfield 11, inbound for landing", 6), Int(Phase.Pattern, "Kutaisi Tower, Enfield 11, leaving the pattern", 6) };
+                Check(wbi.SequenceEqual(new[] { "inbound/True", "inbound/True", "cancelapproach/True" }), "Warbirds Tower-Eintraege (Landeanfrage, Inbound, Clear of Traffic) = vorhandene Anrufe: " + string.Join(" | ", wbi));
             }
             finally { Warbirds.Mode = wm0; Airfield.Theatre = wth0; ForceIfr = false; Airfield.OwnChart = null; }
         }

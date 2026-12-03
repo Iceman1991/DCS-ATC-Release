@@ -9,7 +9,8 @@ namespace DcsAtc;
 /// Controllers like the F10 menu of the mission (DcsAtcMission.lua), plus Range, AWACS, Tanker, Debriefing.
 sealed class Wheel : Form
 {
-    internal record Item(string Label, string? Text = null, Item[]? Sub = null);
+    /// Role: the stock label when the shown Label is renamed (1944 wheel), for the controller frequency and the suggestion.
+    internal record Item(string Label, string? Text = null, Item[]? Sub = null, string? Role = null) { public string Id => Role ?? Label; }
 
     /// Each level at most 9 entries (keyboard 1–9, R17): "Platz wählen" and "Say again" in Allgemein, end FF via Enter (Tower.Suggest).
     /// R307: only what fits the situation is shown (Fits, Vis); entries behind the ninth only if enough before it are hidden.
@@ -119,16 +120,35 @@ sealed class Wheel : Form
         ("Gefechtsschaden", "Battle damage", "battle damage"), ("Medizinisch", "Medical", "medical emergency"), ("Vogelschlag", "Bird strike", "bird strike"),
     }.Where(k => k.Say != "emergency fuel" || sig.StartsWith("mayday"))
      .Select(k => new Item(L(k.De, k.En), $"{(k.Say == "emergency fuel" ? sig + " fuel" : sig)}, {k.Say}, request {land} landing")).ToArray();
+    /// Warbirds (WWII) mode part 2: the wheel of a warbird pilot (Program sets it from the host's type): 1944 labels, no modern-only entries,
+    /// Ground + Tower + Approach as one "Tower" (Inbound, Request Permission to Land, Clear of Traffic first), "Flight / Wingman", AWACS as "Fighter Control".
+    public static Func<bool> Wb = () => false;
+    static Item[] Cur => Wb() ? WbAll : All;
+    static string Rl(string role) => Wb() && role is "Ground" or "Approach" ? "Tower" : role;   // suggested role -> top level entry
+    internal static readonly Lazy<Item[]> wbAll = new(() => Warbird(All));
+    internal static Item[] WbAll => wbAll.Value;
+    static Item[] Warbird(Item[] xs)
+    {
+        static Item[] Tr(Item[] a) => a.Where(i => i.Text == null || !Warbirds.IsHidden(i.Text))
+            .Select(i => (i, Sub: i.Sub is { Length: > 0 } s ? Tr(s) : i.Sub)).Where(x => x.Sub is not { Length: 0 } || x.i.Sub!.Length == 0)   // a submenu that lost all its entries goes too (the airfield picker, empty from the start, stays)
+            .Select(x => x.i with { Label = Warbirds.Labels.GetValueOrDefault(x.i.Label, x.i.Label), Sub = x.Sub, Role = x.i.Role ?? x.i.Label }).ToArray();
+        var t = Tr(xs);
+        var tower = new Item("Tower", null, new Item[] { new("Inbound", "Approach: inbound for landing"), new("Request Permission to Land", "Tower: request landing"), new("Clear of Traffic", "Tower: leaving the pattern") }   // existing calls: inbound, landing request (reads as "inbound, landing"), leaving the pattern
+            .Concat(t.Where(i => i.Role is "Ground" or "Tower" or "Approach").SelectMany(i => i.Sub ?? Array.Empty<Item>())).ToArray(), "Tower");
+        var flight = new Item("Flight / Wingman", null, new (string L, string T)[] { ("Rejoin Formation", "rejoin"), ("Cover Me", "cover me"), ("Engage Bandits", "engage bandits"), ("Attack My Target", "attack my target"),
+            ("Attack Ground Targets", "engage ground targets"), ("Finger Four", "finger four"), ("Return to Base", "return to base") }.Select(f => new Item(f.L, "Flight: " + f.T)).ToArray());   // Program.WingCmd -> DCS wingman radio menu
+        return t.Where(i => i.Role is not ("Ground" or "Tower" or "Approach")).Prepend(flight).Prepend(tower).ToArray();
+    }
     static Item[]? top;
     /// Range or Carrier only if the mission has one, AWACS or Tanker only if one of the own side is present, controller only with a fitting entry (R307)
     /// (same array as long as this does not change; with the wheel open the last built applies: items == top)
-    static Item[] Top
+    internal static Item[] Top
     {
         get
         {
             var (aw, tk) = Up();
             var fix = Program.Cfg.WheelFixed;   // #52: fixed numbers, only the module selection removes entries (no presence or phase filter)
-            var t = Vis(Mod(All.Where(i => fix || i.Label switch { "Range" => Ops.Range != null, "Carrier" => Cv(), "AWACS" => aw, "Tanker" => tk, "JTAC" => Jtac(), "Center" => Cen(), _ => true })), fix ? _ => true : Fits(), 2);
+            var t = Vis(Mod(Cur.Where(i => fix || i.Id switch { "Range" => Ops.Range != null, "Carrier" => Cv(), "AWACS" => aw, "Tanker" => tk, "JTAC" => Jtac(), "Center" => Cen(), _ => true })), fix ? _ => true : Fits(), 2);
             if (top == null || !t.SequenceEqual(top)) top = t;
             return top;
         }
@@ -359,7 +379,7 @@ sealed class Wheel : Form
     void Open()
     {
         items = Top; sug = suggest(); title = Field;
-        mark = sug == null ? 0 : Math.Max(0, Array.FindIndex(items, i => i.Label == sug.Value.Role));
+        mark = sug == null ? 0 : Math.Max(0, Array.FindIndex(items, i => i.Id == Rl(sug.Value.Role)));
         Place();
         Show();
         Render();
@@ -476,7 +496,7 @@ sealed class Wheel : Form
     void Back()
     {
         if (items == top) { Close2("Zurück (Backspace) auf oberster Ebene"); return; }
-        var up = All.FirstOrDefault(p => p.Sub?.Any(s => s.Sub != null && s.Label == title) == true);   // Platz wählen -> Allgemein, otherwise top level
+        var up = Cur.FirstOrDefault(p => p.Sub?.Any(s => s.Sub != null && s.Label == title) == true);   // Platz wählen -> Allgemein, otherwise top level
         var ps = up != null ? Vis(Mod(up.Sub!), Fits()) : null;   // R307: as when entering
         (items, title, mark) = ps != null ? (ps, up!.Label, Math.Max(0, Array.FindIndex(ps, s => s.Label == title))) : (Top, Field, 0);
         Render();
@@ -525,10 +545,10 @@ sealed class Wheel : Form
         bool atTop = items == top;   // not Top: AWACS/Tanker come or go with the wheel open, the shown top level stays until closing
         return items.Select((it, i) =>
         {
-            double? f = atTop ? FreqOf(it.Label) ?? (cfg.Mode != "client" && cfg.Frequencies.TryGetValue(it.Label, out var cf) ? cf : null) : null;   // Fellow players: frequencies (map, frequencies.jsonc) known only to the host, show no own config values
-            bool off = f is { } x && Untuned(it.Label, x);   // Radio not on this frequency: red with ✗
+            double? f = atTop ? FreqOf(it.Id) ?? (cfg.Mode != "client" && cfg.Frequencies.TryGetValue(it.Id, out var cf) ? cf : null) : null;   // Fellow players: frequencies (map, frequencies.jsonc) known only to the host, show no own config values
+            bool off = f is { } x && Untuned(it.Id, x);   // Radio not on this frequency: red with ✗
             return new Slot((i + 1).ToString(), it.Label, f?.ToString("0.0##", System.Globalization.CultureInfo.InvariantCulture) is { } fs ? fs + (off ? " ✗" : "") : null,
-                            i == mark, sug != null && (atTop ? it.Label == sug.Value.Role : it.Text?.EndsWith(sug.Value.Text) == true), off);
+                            i == mark, sug != null && (atTop ? it.Id == Rl(sug.Value.Role) : it.Text?.EndsWith(sug.Value.Text) == true), off);
         }).ToArray();
     }
 

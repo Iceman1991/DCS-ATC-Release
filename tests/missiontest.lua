@@ -88,7 +88,7 @@ local function unit(name, x, z, player, side)
   function u:isExist() return true end
   function u:isActive() return true end
   function u:getCallsign() return name end
-  function u:getTypeName() return "FA-18C_hornet" end
+  function u:getTypeName() return WBTYPE or "FA-18C_hornet" end
   function u:getID() return 1 end
   function u:getGroup() return { getName = function() return u.group end, getID = function() return 1 end, getController = function() return groups[u.group]:getController() end } end
   function u:getCategory() return 1 end
@@ -688,6 +688,30 @@ do
   assert(on:find("|Request altitude|", 1, true) and on:find("|Leaving frequency|", 1, true) and not off:find("|Leaving frequency|", 1, true) and not nrm:find("|Leaving frequency|", 1, true),
          "Center F10: an=" .. on .. " aus=" .. off .. " Normandy=" .. nrm)
   assert(menu("core,atc,center,m3", "Caucasus"):find("|Leaving frequency|", 1, true), "Center F10: Modul center mit m3")
+end
+-- Warbirds (WWII) part 2: F10 of a warbird pilot (WWII map, warbird type, option "on") has the 1944 labels and no modern-only entries; F-16 on Caucasus and option "off" stay as before
+do
+  local function menu(theatre, opt, ty)
+    local th = env.mission.theatre
+    env.mission.theatre, lfs.writedir, WBTYPE = theatre, function() return tmp .. "\\" end, ty
+    for i = #queue, 1, -1 do queue[i] = nil end
+    for i = #handlers, 1, -1 do handlers[i] = nil end
+    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true, warbirds = opt }, {}
+    dofile(arg[1])
+    run(T + 3)
+    env.mission.theatre, lfs.writedir, WBTYPE = th, nil, nil
+    local n = {} for _, m in ipairs(MENU) do n[#n + 1] = m.name end
+    return "|" .. table.concat(n, "|") .. "|"
+  end
+  local function has(s, ...) for _, x in ipairs({ ... }) do if not s:find("|" .. x .. "|", 1, true) then return false end end return true end
+  local mod, wwii = menu("Caucasus", nil, nil), menu("Normandy", nil, nil)
+  assert(has(mod, "Request startup", "Ready for departure", "Request ILS / straight in", "Picture", "Senaki") and not has(mod, "Inbound"), "F10 F-16 Kaukasus unveraendert: " .. mod)
+  assert(has(wwii, "Request Engine Start", "Ready for Takeoff", "Inbound", "Request Permission to Land", "Clear of Traffic", "Request Tactical Picture", "Request Bandit Dope", "Altimeter & Weather", "Engine Failure"), "F10 Warbird Normandy 1944-Namen: " .. wwii)
+  for _, gone in ipairs({ "Request startup", "Request ILS / straight in", "Senaki", "Progressive taxi", "Request higher", "Picture", "Request rejoin", "Pre-contact", "PAN PAN", "Request direct" }) do
+    assert(not has(wwii, gone), "F10 Warbird Normandy ohne " .. gone .. ": " .. wwii)
+  end
+  assert(has(menu("Caucasus", nil, "P-51D"), "Request Engine Start", "Inbound"), "F10 Warbird-Typ auf dem Kaukasus")
+  assert(has(menu("Caucasus", "on", nil), "Request Engine Start") and has(menu("Normandy", "off", nil), "Request startup") and not has(menu("Normandy", "off", nil), "Inbound"), "F10 Option warbirds on/off")
 end
 do   -- fog off in the ME (fog2.mode 1 / older missions without enable_fog): leftover fog values do not count; TP7: tanker radio as F line with "t"
   local pl, w = env.mission.coalition.blue.country[1].plane.group, env.mission.weather

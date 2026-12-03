@@ -273,6 +273,7 @@ static partial class Program
             throw new Exception("Funkrad-Vorschlag (Erwartung): " + all);
         Console.WriteLine("OK   Funkrad Enter: say airspeed -> IAS (Approach versteht es als Fahrtmeldung), call the ball -> Hornet ball mit Sprit, report initial (nach contact Tower) -> Tower initial, nach contact Departure bzw. von Departure -> Departure: … auf der Departure-Frequenz, say again -> letzte Anfrage, sonst/abgelaufen Ablauf; Meldepflicht: contact Departure now -> Departure: airborne, going around confirm -> going around, report base/final/low key -> mit gear down, overhead, C R P, high key, four miles final, leaving the control zone, clear of the zone, commencing (angels, state), see you at ten, see me, update state -> state, call the ball, off, IP -> IP inbound, in inside 10 miles -> in hot (R284), visual; jeder Vorschlag vom Lotsen verstanden");
         WheelFitsTest();
+        WarbirdWheelTest();
         ModulesTest();
         F10ParityTest();
         JtacProgramTest();
@@ -306,8 +307,68 @@ static partial class Program
             else if (!omitted.Contains(w.Text) && !f10.Contains(w)) err.Add($"Funkrad '{w.Label}' -> '{w.Text}' fehlt im F10");
         }
         if (f10.Count < 70) err.Add("F10-Einträge nicht gelesen: " + f10.Count);
+        // Warbirds (WWII) part 2: F10 (Lua WB) and radio wheel (Warbirds.cs) use the same labels, hidden entries, maps and types
+        var wb = src[src.IndexOf("local WB = {", StringComparison.Ordinal)..src.IndexOf("local function isWarbird", StringComparison.Ordinal)];
+        string[] Lst(string k) => Regex.Matches(Regex.Match(wb, k + @" = \{([^}]*)\}").Groups[1].Value, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
+        var wl = Regex.Matches(wb, "\\[\"([^\"]+)\"\\] = \"([^\"]+)\"").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        var wh = Regex.Matches(wb, "\\[\"([^\"]+)\"\\] = true").Select(m => m.Groups[1].Value).ToHashSet();
+        if (wl.Count != Warbirds.Labels.Count || wl.Any(kv => !Warbirds.Labels.TryGetValue(kv.Key, out var v) || v != kv.Value)) err.Add("Warbirds-Labels Lua != C#");
+        if (!wh.SetEquals(Warbirds.Hidden) || wh.Count < 40) err.Add("Warbirds-Hidden Lua != C#: " + wh.Count);
+        if (!Lst("prefixes").SequenceEqual(Warbirds.HiddenPrefixes) || !Lst("maps").SequenceEqual(Warbirds.Maps.Select(x => x.ToLowerInvariant())) || !Lst("types").SequenceEqual(Warbirds.TypePrefixes.Select(x => x.ToLowerInvariant()))) err.Add("Warbirds-Karten/Typen/Praefixe Lua != C#");
+        foreach (var f in Wheel.WbAll[0].Sub!.Take(3)) if (!wb.Contains($"{{ \"{f.Label}\", \"{f.Text}\" }}")) err.Add($"Warbirds Tower-Eintrag '{f.Label}' fehlt im Lua");
         if (err.Count > 0) throw new Exception("R390 F10-Menü: " + string.Join(" | ", err));
         Console.WriteLine($"OK   R390 F10-Menü wie Funkrad: {f10.Count} Einträge mit gleichem Namen und Text, nur Einstellungen (eigenes F10-Menü) und Platz wählen ausgelassen");
+    }
+
+    /// Selftest Warbirds (WWII) part 2: radio wheel of a P-51 pilot (1944 labels, no modern-only entries, one Tower slice, Flight / Wingman, Fighter Control), the F-16 keeps the stock wheel.
+    static void WarbirdWheelTest()
+    {
+        var kd = Airfield.Kutaisi();
+        Telemetry gnd = new(kd.Elev, 0, 0, 0, kd.X, kd.Z, 0, 0, 0), air = new(kd.Elev + 900, 900, 130, 0, kd.X + 5 * NM, kd.Z, 0, 0, 0);
+        var p = new Pilot { Unit = "WB1", Callsign = "Colt 3-2", Gid = 9, Tel = gnd, Type = "P-51D" };
+        Pilots[p.Unit] = p;
+        p.Active = new Tower(kd, "Colt 3-2");
+        void Ph(Phase ph, Telemetry t) { p.Tel = t; p.Active.Load(p.Active.Save() with { Phase = ph }, t, Now()); }
+        var (wb0, fits0, mode0) = (Wheel.Wb, Wheel.Fits, Warbirds.Mode);
+        try
+        {
+            Warbirds.Mode = "auto";
+            Wheel.Wb = () => Warbirds.Is(p.Type, "Caucasus");
+            Wheel.Fits = () => WheelFits(p);
+            string[] Top() => Wheel.Top.Select(i => i.Label).ToArray();
+            Wheel.Item[] Sub(string id) => Wheel.Vis(Wheel.Mod(Wheel.Top.First(i => i.Id == id).Sub!), WheelFits(p));
+            var err = new List<string>();
+            void Want(bool ok, string what, IEnumerable<string> got) { if (!ok) err.Add($"{what}: {string.Join(",", got)}"); }
+            // on the ground: Tower slice with start-up/taxi/ready (renamed), no Inbound/landing/leaving; Flight / Wingman there, no Ground/Approach/Center/Tanker
+            Ph(Phase.Parked, gnd);
+            Want(Top() is var t1 && t1[0] == "Tower" && t1.Contains("Flight / Wingman") && !t1.Intersect(new[] { "Ground", "Approach", "Control", "Center", "Tanker" }).Any(), "geparkt Oberebene", t1);
+            Want(Sub("Tower").Select(i => i.Label).ToArray() is var s1 && s1.Contains("Request Engine Start") && s1.Contains("Request Taxi") && s1.Contains("Ready for Takeoff")
+                 && !s1.Contains("Inbound") && !s1.Contains("Request Permission to Land") && !s1.Contains("Clear of Traffic"), "geparkt Tower", s1);
+            // airborne: Inbound, Request Permission to Land, Clear of Traffic first, no Ground items, no modern pattern/radar calls
+            Ph(Phase.Away, air);
+            Want(Sub("Tower").Select(i => i.Label).ToArray() is var s2 && s2.Take(3).SequenceEqual(new[] { "Inbound", "Request Permission to Land", "Clear of Traffic" }) && !s2.Contains("Request Engine Start"), "Flug Tower", s2);
+            Want(Top() is var t2 && t2.Contains("Fighter Control") && !t2.Contains("AWACS"), "Flug Oberebene", t2);
+            Want(Sub("AWACS").Select(i => i.Label).ToArray() is var f2 && f2.Contains("Request Tactical Picture") && f2.Contains("Request Bandit Dope") && !f2.Any(x => x.Contains("Tanker") || x == "Picture" || x == "Bogey dope"), "Fighter Control", f2);
+            // the whole 1944 tree: nothing hidden, no tanker/center/IFR/progressive taxi/ILS, MAYDAY only (no PAN PAN)
+            var all = new List<Wheel.Item>();
+            void Walk(IEnumerable<Wheel.Item> xs) { foreach (var i in xs) { all.Add(i); if (i.Sub != null) Walk(i.Sub); } }
+            Walk(Wheel.WbAll);
+            var bad = all.Where(i => i.Text != null && i.Label != "Inbound" && Warbirds.IsHidden(i.Text) || i.Label is "IFR clearance" or "Progressive taxi" or "Request ILS / straight in" or "Tanker" or "Center" or "PAN PAN" or "Approach" or "Ground").Select(i => i.Label);
+            Want(!bad.Any() && all.Any(i => i.Label == "Mayday / Emergency") && all.Any(i => i.Label == "Altimeter & Weather"), "1944-Baum", bad);
+            // Flight / Wingman: each entry is an existing wingman order (WingCmd)
+            var wing = Wheel.WbAll.First(i => i.Label == "Flight / Wingman").Sub!.Select(i => WingCmd(Tower.Normalize("flight " + i.Text![8..]), p.Callsign)?.Msg ?? "-").ToArray();
+            Want(wing.SequenceEqual(new[] { "wMsgLeaderJoinUp", "wMsgLeaderCoverMe", "wMsgLeaderEngageBandits", "wMsgLeaderEngageMyTarget", "wMsgLeaderEngageGroundTargets", "wMsgLeaderFingerFour", "wMsgLeaderReturnToBase" }), "Wingman-Befehle", wing);
+            // F-16: stock wheel as before (Ground/Tower/Approach apart, pattern calls, no Flight / Wingman, no 1944 labels)
+            p.Type = "F-16C";
+            Ph(Phase.Parked, gnd);
+            Want(Top() is var t3 && t3.Contains("Ground") && t3.Contains("Tower") && !t3.Contains("Flight / Wingman") && !t3.Contains("Fighter Control"), "F-16 Oberebene", t3);
+            Ph(Phase.Away, air);
+            Want(Sub("Tower").Select(i => i.Text ?? i.Label).ToArray() is var s3 && s3.Contains("Tower: initial") && !s3.Contains("Tower: request landing"), "F-16 Tower", s3);
+            Want(Sub("AWACS").Select(i => i.Label).ToArray() is var f3 && f3.Contains("Picture") && f3.Contains("Bogey dope"), "F-16 AWACS", f3);
+            if (err.Count > 0) throw new Exception("Warbirds Funkrad: " + string.Join(" | ", err));
+            Console.WriteLine("OK   Warbirds Funkrad: P-51 ein Tower-Menue (Inbound, Request Permission to Land, Clear of Traffic nur in der Luft), 1944-Namen, ohne IFR/Progressive Taxi/Tanker/Center/PAN PAN, Flight / Wingman = vorhandene Wingman-Befehle, Fighter Control; F-16 unveraendert");
+        }
+        finally { (Wheel.Wb, Wheel.Fits, Warbirds.Mode) = (wb0, fits0, mode0); Pilots.Remove(p.Unit); }
     }
 
     /// Selftest R307: radio wheel shows only matching entries (Wheel.Vis with WheelFits), each level at most 9.

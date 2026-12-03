@@ -348,6 +348,7 @@ static partial class Program
             lock (TowerLock) { var h = Host(); return h == null ? (false, false) : Ops.WheelUp(TrafficFor(h), MeOf(h)); }
         };
         Wheel.Cv = () => Carrier.Boats.Count > 0;
+        Wheel.Wb = () => { lock (TowerLock) return Host() is { } h && Warbirds.Is(h.Type); };   // Warbirds (WWII): 1944 wheel for this pilot
         Wheel.Cen = () => { lock (TowerLock) { var h = Host(); return h != null && Tower.CenterName(h.Coalition) != null; } };   // Center: the map has one for the own side (module on)
         Wheel.Jtac = () => { lock (TowerLock) { var h = Host(); return h != null && Ops.Leaders.Any(l => l.Alive && l.Side == h.Coalition); } };   // J11
         Wheel.Jtacs = () => { lock (TowerLock) { var h = Host(); return h == null ? Array.Empty<(string, double)>() : Ops.JtacList(h.Coalition, h.Tel); } };   // several JTAC / FAC(A): check in picks one

@@ -480,7 +480,8 @@ static partial class Program
             if (Regex.IsMatch(spoken, @"\bcheck ?ride\b|\bcheck flight\b", RegexOptions.IgnoreCase)) { SayQueue.Add(CheckrideReq(p, spoken)); return; }
             if (CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
             if (Regex.IsMatch(spoken, @"\b(?:fox (?:one|two|three)|defensive|defending)\b", RegexOptions.IgnoreCase)) HotUntil = Clock.AddSeconds(5);   // LD3: radio pause for picture/replies
-            if (!fromMenu && p == Host() && WingCmd(Tower.Normalize(spoken), p.Callsign) is { } wc)   // forum (jojojung): own AI wingmen, only on this PC (its DCS radio menu)
+            bool fw = fromMenu && to == "Flight";   // Warbirds wheel "Flight / Wingman": the same order as spoken ("Flight: rejoin" = "flight, rejoin")
+            if ((!fromMenu || fw) && p == Host() && WingCmd(Tower.Normalize(fw ? "flight " + spoken : spoken), p.Callsign) is { } wc)   // forum (jojojung): own AI wingmen, only on this PC (its DCS radio menu)
             {
                 Log($"[DCS] Wingman {(wc.Par == 5 ? "Flight" : (wc.Par + 1).ToString())}: {wc.Msg}");
                 try
@@ -789,7 +790,7 @@ static partial class Program
         (@"engage (?:ships?|naval|boats?)", "EngageNavalTargets"), (@"engage (?:bandits?|air|fighters?)", "EngageBandits"),
         (@"cover me", "CoverMe"), (@"rejoin|re join|join up|form up", "JoinUp"),
         (@"line abreast", "LineAbreast"), (@"trail", "GoTrail"), (@"wedge", "Wedge"), (@"echelon left", "EchelonLeft"), (@"echelon(?: right)?", "EchelonRight"),
-        (@"finger four", "FingerFour"), (@"spread four", "SpreadFour"), (@"close (?:formation|up)|tighten up", "CloseFormation"), (@"open (?:formation|up)|loosen up|spread out", "OpenFormation"),
+        (@"finger (?:four|4)", "FingerFour"), (@"spread (?:four|4)", "SpreadFour"), (@"close (?:formation|up)|tighten up", "CloseFormation"), (@"open (?:formation|up)|loosen up|spread out", "OpenFormation"),
         (@"rtb|r t b|return to base|go home", "ReturnToBase"), (@"(?:resume|fly) (?:route|mission)|continue mission", "FlyRoute"), (@"hold position|anchor here|orbit here|hold here", "AnchorHere"),
         (@"(?:go|fly) to (?:the )?tanker|go refuel", "GoRefueling"), (@"(?:radar|music) on", "RadarOn"), (@"(?:radar|music) off", "RadarOff"),
         (@"(?:ecm|jammer|jamming) on", "DisturberOn"), (@"(?:ecm|jammer|jamming) off", "DisturberOff"), (@"smoke on", "SmokeOn"), (@"smoke off", "SmokeOff"),

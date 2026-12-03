@@ -278,6 +278,71 @@ local function start()
     end
   end
   prune(MENU)
+  -- Warbirds (WWII, 1944): labels and hidden entries like the radio wheel (Warbirds.cs: Labels, Hidden, HiddenPrefixes, TypePrefixes, Maps; a C# self-test compares both lists).
+  -- Per player: WWII map or warbird type; OPT.warbirds "auto" (default), "on", "off" (DcsAtcOptions.lua or DCSATC_OPTIONS; the app's "Warbirds" setting is not known here).
+  local WB = {
+    maps = { "normandy", "thechannel", "marianaswwii", "marianaislandswwii" },
+    types = { "p-51", "tf-51", "p-47", "f4u", "bf-109", "fw-190", "spitfire", "i-16", "mosquito", "c-47", "a-20", "b-17", "ju-88" },
+    prefixes = { "Tanker:", "Center:", "pan pan" },
+    labels = {
+      ["Approach"] = "Control", ["AWACS"] = "Fighter Control", ["Emergency"] = "Mayday / Emergency", ["Notfall"] = "Mayday / Emergency",
+      ["Request startup"] = "Request Engine Start", ["Request taxi"] = "Request Taxi", ["Vacated, taxi to parking"] = "Clear of Runway, Taxi to Parking",
+      ["Ready for departure"] = "Ready for Takeoff", ["Going around"] = "Going Around",
+      ["Traffic"] = "Nearby Aircraft", ["Verkehr"] = "Nearby Aircraft", ["Traffic in sight"] = "Aircraft in Sight", ["Negative contact"] = "No Visual on Aircraft",
+      ["Picture"] = "Request Tactical Picture", ["Bogey dope"] = "Request Bandit Dope", ["Vector nearest airfield"] = "Heading to Nearest Field", ["Vektor nächster Platz"] = "Heading to Nearest Field",
+      ["Engine failure"] = "Engine Failure", ["Triebwerksausfall"] = "Engine Failure", ["Fuel"] = "Fuel Emergency", ["Treibstoff"] = "Fuel Emergency",
+      ["Hydraulic failure"] = "Hydraulic Failure", ["Hydraulik"] = "Hydraulic Failure", ["Battle damage"] = "Battle Damage", ["Gefechtsschaden"] = "Battle Damage",
+      ["Medical"] = "Medical Emergency", ["Medizinisch"] = "Medical Emergency", ["Bird strike"] = "Bird Strike", ["Vogelschlag"] = "Bird Strike",
+      ["Flameout, high key"] = "Engine Out - High Key", ["Cancel emergency"] = "Cancel Emergency", ["Notfall beenden"] = "Cancel Emergency",
+      ["Allgemein"] = "General", ["Select airfield"] = "Select Airfield", ["Platz wählen"] = "Select Airfield", ["QNH / weather"] = "Altimeter & Weather",
+      ["Einstellungen"] = "Settings",
+    },
+    hide = {
+      ["Ground: request IFR clearance"] = true, ["Ground: request progressive taxi"] = true, ["Ground: say again taxi route"] = true, ["Ground: hot brakes"] = true,
+      ["Approach: airborne, climbing"] = true, ["Approach: inbound for landing"] = true, ["Approach: inbound for pattern work, touch and go"] = true, ["Approach: request straight in"] = true,
+      ["Approach: request flight following"] = true, ["Approach: cancel approach"] = true, ["Approach: C R P"] = true, ["Approach: report airspeed"] = true, ["Approach: say again"] = true,
+      ["Approach: request higher"] = true, ["Approach: leaving the control zone"] = true, ["Approach: request zone transit"] = true, ["Approach: hung ordnance"] = true,
+      ["Tower: ready for departure, closed pattern"] = true, ["Tower: ready for departure, practice approach"] = true, ["Tower: ready for departure, request unrestricted climb"] = true,
+      ["Tower: ready for departure, request tactical departure"] = true, ["Tower: initial"] = true, ["Tower: overhead"] = true, ["Tower: base, gear down"] = true,
+      ["Tower: base, gear down, full stop"] = true, ["Tower: final, gear down, full stop"] = true, ["Tower: base, gear down, touch and go"] = true, ["Tower: request closed traffic"] = true,
+      ["Tower: request departure"] = true, ["Tower: request S F O"] = true, ["Tower: high key"] = true, ["Tower: low key, gear down"] = true,
+      ["AWACS: request sort"] = true, ["AWACS: vector to tanker"] = true, ["AWACS: committing"] = true, ["AWACS: fox three"] = true, ["AWACS: splash one"] = true,
+      ["AWACS: missile, defending"] = true, ["AWACS: request support"] = true, ["AWACS: unable"] = true, ["AWACS: winchester"] = true, ["AWACS: bingo, RTB"] = true, ["AWACS: say again"] = true,
+      ["minimum fuel"] = true, ["CSAR: will pick up"] = true, ["CSAR: pop smoke"] = true, ["atis"] = true, ["checkride"] = true,
+    },
+    first = { { "Inbound", "Approach: inbound for landing" }, { "Request Permission to Land", "Tower: request landing" }, { "Clear of Traffic", "Tower: leaving the pattern" } },   -- at the top of "Tower" (like the wheel)
+  }
+  local function isWarbird(u)
+    local m = OPT.warbirds or "auto"
+    if m == "off" then return false end
+    if m == "on" then return true end
+    local th, ty = tostring(env.mission.theatre or ""):lower(), (u and u:getTypeName() or ""):lower()
+    for _, x in ipairs(WB.maps) do if th == x then return true end end
+    for _, x in ipairs(WB.types) do if ty:sub(1, #x) == x then return true end end
+    return false
+  end
+  local function wbItems(items)   -- copy of the menu: 1944 labels, modern-only entries gone (and groups that became empty)
+    local o = {}
+    for _, c in ipairs(items) do
+      local t, hide = c[2], false
+      for _, p in ipairs(WB.prefixes) do if t and t:sub(1, #p) == p then hide = true end end
+      if not (t and (WB.hide[t] or hide)) then
+        local n = {}
+        for k, v in pairs(c) do n[k] = v end
+        n[1], n.wb = WB.labels[c[1]] or c[1], true
+        if c[3] then n[3] = wbItems(c[3]) end
+        if not (c[3] and #c[3] > 0 and #n[3] == 0) then o[#o + 1] = n end
+      end
+    end
+    return o
+  end
+  local function wbMenu()
+    local m = wbItems(MENU)
+    for _, c in ipairs(m) do
+      if c[1] == "Tower" and c[3] then for i = #WB.first, 1, -1 do table.insert(c[3], 1, { WB.first[i][1], WB.first[i][2] }) end end
+    end
+    return m
+  end
   -- R297: like Wheel.Kinds; fuel only as MAYDAY ("mayday mayday mayday fuel, emergency fuel", R245), never as PAN
   local KINDS = { { L("Triebwerksausfall", "Engine failure"), "engine failure" }, { L("Treibstoff", "Fuel"), "emergency fuel" },
     { L("Hydraulik", "Hydraulic failure"), "hydraulic failure" }, { L("Gefechtsschaden", "Battle damage"), "battle damage" },
@@ -327,7 +392,7 @@ local function start()
         for _, x in ipairs(KINDS) do
           local fuel = x[2] == "emergency fuel"
           if not fuel or c[4] == "immediate" then
-            missionCommands.addCommandForGroup(gid, x[1], k, send, { gid = gid, gname = gname, unit = unit, text = c[2] .. (fuel and " fuel" or "") .. ", " .. x[2] .. ", request " .. c[4] .. " landing" })
+            missionCommands.addCommandForGroup(gid, c.wb and WB.labels[x[1]] or x[1], k, send, { gid = gid, gname = gname, unit = unit, text = c[2] .. (fuel and " fuel" or "") .. ", " .. x[2] .. ", request " .. c[4] .. " landing" })
           end
         end
       elseif c.ifr then   -- R8: en-route clearance with destination: own/neutral airfields by distance from spawn, first without destination (app: nearest in departure direction)
@@ -347,7 +412,7 @@ local function start()
     end
   end
   local function addMenu(gid, parent, gname, unit, u)
-    addItems(gid, parent, MENU, gname, unit, u)
+    addItems(gid, parent, isWarbird(u) and wbMenu() or MENU, gname, unit, u)
     if not unit and on("crew") then optMenu(gid, parent) end
   end
   local function buildMenu(g, u)
