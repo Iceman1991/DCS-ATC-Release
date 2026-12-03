@@ -16,6 +16,11 @@ partial class Ops
     public static HashSet<int> NoAlt = new();
     /// Frequency of a station without its own one (config "AWACS", like the GCI before).
     public static double GciFreq = 251.5;
+    /// A6: year of the mission date (Y line, 0 = unknown). Before 1970: tube radio sound for the stations and "pigeons" wording.
+    public static int Year;
+    internal static bool Early => Year is > 0 and < 1970;
+    /// A6: the speaker is a ground radar station of the mission (not an AWACS in the air).
+    internal static bool IsStation(string name) => Stations.Values.Any(l => l.Any(s => s.Name == name));
 
     internal static (int Side, Station S) StationLine(string[] p) => (int.Parse(p[1]), new(p[2], p[3], double.Parse(p[4], CultureInfo.InvariantCulture), double.Parse(p[5], CultureInfo.InvariantCulture),
         p[6] == "3", double.Parse(p[7], CultureInfo.InvariantCulture), (p.Length > 8 ? p[8].Split('|', StringSplitOptions.RemoveEmptyEntries) : []).Select(n => n.GetHashCode()).ToHashSet()));
@@ -140,8 +145,15 @@ partial class Ops
             var noAlt = Pic();
             Detected.Clear(); Bulls.Clear();
             check(withAlt.Contains("20 thousand") && !noAlt.Contains("thousand") && noAlt.Contains("medium altitude"), $"A2 2D-Radar: keine Höhenzahl -> {withAlt} | {noAlt}");
+            // A6: way home before 1970 as "pigeons", later unchanged
+            Stations = new() { [2] = new() { rec } };
+            string Home(int year) { Year = year; var o5 = new Ops(); o5.OnTranscript("AWACS", "Darkstar, Enfield 1-1, checking in", me4, none, f, 0); return string.Join(" ", o5.OnTranscript("AWACS", "Darkstar, Enfield 1-1, request vectors home", me4, none, f, 0).Select(c => c.Text)); }
+            string h62 = Home(1962), h91 = Home(1991), h0 = Home(0);
+            Year = 0;
+            check(h62.Contains("Darkstar, pigeons Kutaisi ") && !h62.Contains("bears") && h91.Contains("Darkstar, Kutaisi bears ") && !h91.Contains("pigeons") && h0 == h91, $"A6 pigeons vor 1970: {h62} | {h91}");
+            check(Kneeboard.GciLines(new List<Station>()) == null && string.Join("\n", Kneeboard.GciLines(Stations[2].Append(A))!) is var kb && kb.Contains("Darkstar") && kb.Contains("262.100") && kb.Contains("Kingpin") && kb.Contains("FPS-117") && kb.Contains("request vectors home") && kb.Contains("checking in"), "A6 Kneeboard GCI");
             check(StationCalled("kingpin enfield 1 1 checking in") == false && (Stations = new() { [2] = new() { A } }) != null && StationCalled("kingpin enfield 1 1 checking in") && !StationCalled("kutaisi tower"), "A1 Stationsname als Anruf erkannt");
         }
-        finally { (Stations, NoAlt, Gci, ScanSec) = (st0, na0, gci0, sec0); Bulls.Clear(); }
+        finally { (Stations, NoAlt, Gci, ScanSec, Year) = (st0, na0, gci0, sec0, 0); Bulls.Clear(); }
     }
 }

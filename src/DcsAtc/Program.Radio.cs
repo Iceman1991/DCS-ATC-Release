@@ -1089,7 +1089,7 @@ static partial class Program
         if (p.FlightSize > 1) tw.SetCallsign(p.Callsign);
         tw.CallsignFixed = MissionData || Cfg.MyCallsign != "";   // call sign from the slot or the settings: not from numbers in the radio call
         tw.AtisLetter = Atis.TryGetValue(tw.F.Name, out var a) && a.Text != "" ? a.Letter.ToString() : "";
-        if (tw.Phase is Phase.Departing or Phase.Away) tw.AwacsContact = Ops.AwacsContact(TrafficFor(p), MeOf(p), Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5), Tower.CenterName(p.Coalition) != null ? Tower.CenterAwacsNm : 0);   // sign-off after departure; with a Center only an AWACS in range
+        if (tw.Phase is Phase.Departing or Phase.Away) tw.AwacsContact = Warbirds.Center && Warbirds.Is(p.Type) ? null : Ops.AwacsContact(TrafficFor(p), MeOf(p), Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5), Tower.CenterName(p.Coalition) != null ? Tower.CenterAwacsNm : 0);   // sign-off after departure; with a Center only an AWACS in range
         // N2: guard per DCS group (formation = one aircraft, FAA JO 7110.65 2-1-13): silent after controller contact under 5 min, with flight following, while another sequence is running
         // (Tbilisi/Vaziani overlap), for helicopters; checked in with the AWACS only traffic pattern and runway; the 60 s after liftoff belong to the player, not the tower (reset per airfield change)
         var g = p.Gid > 0 ? Pilots.Values.Where(o => o.Gid == p.Gid && o.Tel != null).Append(p).Distinct().ToList() : new() { p };

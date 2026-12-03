@@ -105,6 +105,7 @@
   "AsrApiUrl": "",   // Spracherkennung über einen OpenAI-kompatiblen Dienst statt lokal (Server ohne Grafikkarte), z. B. "https://api.openai.com/v1/audio/transcriptions" oder ein Whisper-Server im Netz; "" = lokal. Alles Gesprochene auf den abgehörten Frequenzen geht an diesen Dienst; bei Fehlern lokal
   "AsrApiKey": "",   // Schlüssel für AsrApiUrl, leer = ohne
   "AsrApiModel": "whisper-1",   // Modell bei AsrApiUrl, z. B. "whisper-1" oder "gpt-4o-mini-transcribe"
+  "WarbirdCenter": false,   // WWII-Karten (Normandy, The Channel, Marianas WWII): false = nur Fighter Control; true = zusätzlich ein Streckenlotse "<Sektor> Control" (Neptune/Channel/Forager Control, oder dein CenterSectors-Eintrag ohne "Gci") für Flight Following und die Übergabe an den Tower, im 1944-Funk. F10-Menü: warbirdCenter = true in DcsAtcOptions.lua
   "DebugLog": true,   // ausführliches Protokoll atc-debug.txt für Fehlerberichte (Spracherkennung, Platzwahl, Phasen, Telemetrie alle 10 s), höchstens 2 × 20 MB; false = aus
   "UpdateCheck": true,   // beim Start einmal bei GitHub nach einer neueren Version fragen (nur Hinweis im Log und im Einstellungsfenster, geladen wird erst auf Knopfdruck); false = keine Anfrage (Dedicated Server, PC ohne Internet)
   "KneeboardPages": true,   // Kneeboard-Seiten (Funk, Plätze, Platzrunden, Routen, Navigation, AWACS) bei Missionsstart nach Saved Games\DCS\Kneeboard, in jedem Flugzeug sichtbar (jede Karte, Sprache der Oberfläche); false = keine

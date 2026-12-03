@@ -8,7 +8,7 @@ namespace DcsAtc;
 static class Warbirds
 {
     /// Config "Warbirds": auto (WWII map or warbird type), on, off.
-    public static string Mode = "auto";
+    public static string Mode = "auto"; public static bool Center;   // Center: config WarbirdCenter, an en-route controller on the WWII maps (Tower.CenterName); its "Center:" wheel/F10 entries then stay
     internal static readonly string[] Maps = { "Normandy", "TheChannel", "MarianasWWII", "MarianaIslandsWWII" };
     internal static readonly string[] TypePrefixes = { "P-51", "TF-51", "P-47", "F4U", "Bf-109", "FW-190", "Spitfire", "I-16", "Mosquito", "C-47", "A-20", "B-17", "Ju-88" };   // DcsAtcMission.lua WB.types is the same list (test)
     static readonly Regex Types = new("^(?:" + string.Join("|", TypePrefixes) + ")", RegexOptions.IgnoreCase);
@@ -44,7 +44,7 @@ static class Warbirds
         "AWACS: unable", "AWACS: winchester", "AWACS: bingo, RTB", "AWACS: say again",
         "minimum fuel", "CSAR: will pick up", "CSAR: pop smoke", "atis", "checkride",
     };
-    internal static bool IsHidden(string text) => Hidden.Contains(text) || HiddenPrefixes.Any(text.StartsWith);
+    internal static bool IsHidden(string text) => Hidden.Contains(text) || HiddenPrefixes.Any(p => text.StartsWith(p) && !(Center && p == "Center:"));
 
     /// type: aircraft type of the pilot ("" = unknown, e.g. ATIS: only the map counts); theatre: default the current map.
     public static bool Is(string? type, string? theatre = null) =>

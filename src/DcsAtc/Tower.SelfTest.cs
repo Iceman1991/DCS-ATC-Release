@@ -962,6 +962,17 @@ public partial class Tower
                   && !IsCenterCall("contact Tbilisi Control") && !IsCenterCall("Kutaisi Tower, Enfield 1-1, request taxi") && CenterName(2) == "Tbilisi Control" && CenterName(1) == "Rostov Control", "Center A5: Namen Caucasus");
             Airfield.Theatre = "Normandy";
             Check(CenterName(2) == null && CenterFor(2, CX, CZ) == null, "Center A5: Normandy ohne Center");
+            Warbirds.Center = true;   // config WarbirdCenter: "<sector> Control" for the warbird pilot, 1944 wording, handover to the tower
+            Check(CenterName(2) == "Neptune Control" && CenterName(1) == "Neptune Control" && IsCenterCall("Neptune Control, Enfield 1-1, checking in"), "WarbirdCenter: Name Normandy");
+            var wbC = IfrC();
+            var wbR = wbC.OnTranscript("Neptune Control, Enfield 11, checking in, flight level 250", posC, none, 30).Concat(wbC.Tick(posC, none, 40)).ToList();
+            var wbT = wbR.Select(m => Warbirds.Rewrite(new Tx(m.Text, m.Role, wbC.StationOf(m.Role), 1), "P-51D")?.Text ?? "").ToList();
+            Check(wbC.Center && wbC.StationOf("Center") == "Neptune Control" && wbR.All(m => m.Role == "Center") && wbT.Any(t => t.Contains("receiving you")) && !wbT.Any(t => t.Contains("radar contact")), "WarbirdCenter: Check-in 1944: " + string.Join(" | ", wbT));
+            var wbB = All[1]; double wbx = CX - wbB.X, wbz = CZ - wbB.Z, wbl = Math.Sqrt(wbx * wbx + wbz * wbz);
+            var wbH = wbC.Tick(At(wbB.X + wbx / wbl * 39 * NM, wbB.Z + wbz / wbl * 39 * NM, 25000, 220, 300), none, 55).Select(m => Warbirds.Rewrite(new Tx(m.Text, m.Role, wbC.StationOf(m.Role), 1), "P-51D")?.Text ?? "").ToList();
+            Check(wbH.Count == 1 && wbH[0].Contains("contact Batumi Tower") && !wbC.Center, "WarbirdCenter: Übergabe an den Tower: " + string.Join(" | ", wbH));
+            Warbirds.Center = false;
+            Check(CenterName(2) == null, "WarbirdCenter: aus = kein Center auf Normandy");
             Airfield.Theatre = "Nevada";
             Check(CenterName(2) == "Los Angeles Center" && CenterName(1) == "Los Angeles Center", "Center A5: Nevada rot fällt auf blau zurück");
             Airfield.Theatre = "Nowhere";

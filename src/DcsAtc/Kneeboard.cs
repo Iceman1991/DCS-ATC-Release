@@ -15,7 +15,7 @@ static class Kneeboard
     /// All file names DCS-ATC may write (Program.WriteKneeboard: the ones not written get a note and go when the mission ends). DCS shows the pages in
     /// name order: a table continues on "ATC-3a2-…", "ATC-3a3-…", which sort between "ATC-3-" and "ATC-3b-".
     public static readonly string[] Names = WarbirdPages.Select(p => p.Dst).Append("ATC-1-Funk").Concat(PageNames("ATC-3-Plaetze", FieldPages)).Append("ATC-3b-Platzrunden").Append("ATC-3c-Routen")
-        .Concat(PageNames("ATC-4-Navigation", NavPages)).Append("ATC-5-AWACS").Append("ATC-5b-Funksprueche").Append("ATC-5c-Funksprueche").Append("ATC-6-Hinweise").ToArray();
+        .Concat(PageNames("ATC-4-Navigation", NavPages)).Append("ATC-5-AWACS").Append("ATC-5b-Funksprueche").Append("ATC-5c-Funksprueche").Append("ATC-5d-GCI").Append("ATC-6-Hinweise").ToArray();
     /// Airfield pages "ATC-2-<airfield>[_2|_3]" depend on the map and are not in Names: everything of ours in dir that this mission does not write again
     /// (Program.WriteKneeboard) gets the note and goes when the mission ends.
     public static List<string> Owned(string dir) => Names.Select(p => Path.Combine(dir, p + ".png"))
@@ -282,6 +282,23 @@ static class Kneeboard
         "  heavy | hot, flank, beam, drag + " + L("Himmelsrichtung", "compass direction"),
     };
 
+    /// A6: page "GCI" (the mission's ground radar stations of the pilot's side); null = none, no page. The mission data arrive after the page list is
+    /// fixed, so Program.WriteGciPage replaces the note on "ATC-5d-GCI" once the stations are known.
+    internal static string[]? GciLines(IEnumerable<Ops.Station> stations) => stations.ToList() is not { Count: > 0 } l ? null : new[] { L("STATIONEN (AM)", "STATIONS (AM)") }
+        .Concat(l.Select(s => $"  {Trim(s.Name, 18),-18} {(s.Freq > 0 ? s.Freq : Ops.GciFreq).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)}  {Trim(s.Type, 16)}"))
+        .Concat(new[]
+        {
+            "",
+            L("ANRUFE", "CALLS"),
+            "  \"<station>, Enfield 1-1, checking in\"",
+            "  picture                 " + L("Gruppen, Bullseye/BRAA", "groups, bullseye/BRAA"),
+            "  bogey dope              " + L("nächste Gruppe, BRAA", "nearest group, BRAA"),
+            "  request vectors home    " + L("Kurs zum nächsten Platz", "heading to the nearest field"),
+            "  checking out",
+            "",
+            L("Übergabe: \"contact <Station> <Frequenz>\"", "Handover: \"contact <station> <frequency>\""),
+        }).ToArray();
+
     /// Phrases of tanker, carrier, wingmen (page 1) and JTAC, range (page 2); the words are those of docs/MANUAL.md (Ops.OnTranscript, Carrier, WingCmds).
     internal static string[] PhraseLines(int page) => page == 1 ? new[]
     {
@@ -521,6 +538,8 @@ static class Kneeboard
         }
         Console.WriteLine("OK   Kneeboard: Rollwege aus Airfield.Ramps, NDB in NavText, AWACS-Seite mit Config-Frequenz, Hinweisseite, Hinweis statt alter Seite; andere Karte ohne Kutaisi, Routen-Seite, Plätze auf 3 Seiten, englisch; Platzseite je Platz mit Karte (Kutaisi und eigene Karte, 2. und 3. Seite, Breite, alte Seite wird ersetzt)");
     }
+
+    internal static void GciPage(string file, string[] lines) => Page(file, "GCI", lines, true);
 
     /// Pages DCS already listed that this mission does not use (another map, pages switched off): a note in place of the old content.
     public static void Note(IEnumerable<string> files)

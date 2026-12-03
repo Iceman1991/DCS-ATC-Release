@@ -112,6 +112,23 @@ static partial class Program
     }
     static List<string> boardDrop = new();
 
+    /// A6: "GCI" kneeboard page once the mission data name the stations of the pilot's side (the page was listed with a note at the mission start).
+    static string gciShown = "";
+    static void WriteGciPage()
+    {
+        if (TestRun || Dedicated || !Cfg.KneeboardPages || Host() is not { } h || Kneeboard.GciLines(Ops.Stations.GetValueOrDefault(h.Coalition) ?? new()) is not { } lines) return;
+        var text = string.Join("\n", lines);
+        if (text == gciShown) return;   // the mission data come every second: only a change is written
+        try
+        {
+            var file = Path.Combine(SavedGamesDcs(), "Kneeboard", "ATC-5d-GCI.png");
+            Kneeboard.GciPage(file, lines);
+            gciShown = text;
+            if (!boardDrop.Contains(file, StringComparer.OrdinalIgnoreCase)) boardDrop.Add(file);   // goes with the others when the mission ends
+        }
+        catch (Exception e) { Log(L($"[Kneeboard] GCI-Seite nicht geschrieben: {e.Message}", $"[Kneeboard] GCI page not written: {e.Message}")); }
+    }
+
     static void DeleteBoardPages()
     {
         try { foreach (var p in boardDrop) File.Delete(p); }

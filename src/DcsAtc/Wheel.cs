@@ -126,8 +126,8 @@ sealed class Wheel : Form
     public static Func<bool> Crystals = () => false;   // part 4: this warbird slot has radio crystals (Program sets it): the airfield picker then sets Ch B instead of switching
     static Item[] Cur => Wb() ? WbAll : All;
     static string Rl(string role) => Wb() && role is "Ground" or "Approach" ? "Tower" : role;   // suggested role -> top level entry
-    internal static readonly Lazy<Item[]> wbAll = new(() => Warbird(All));
-    internal static Item[] WbAll => wbAll.Value;
+    static Item[]? wbAll; static bool wbCenter;   // rebuilt when WarbirdCenter changes (Center entries hidden or not)
+    internal static Item[] WbAll { get { if (wbAll == null || wbCenter != Warbirds.Center) (wbAll, wbCenter) = (Warbird(All), Warbirds.Center); return wbAll; } }
     static Item[] Warbird(Item[] xs)
     {
         static Item[] Tr(Item[] a) => a.Where(i => i.Text == null || !Warbirds.IsHidden(i.Text))

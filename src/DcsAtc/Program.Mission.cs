@@ -171,7 +171,7 @@ static partial class Program
                     case "C" when p.Length >= 12:   // C;unit;group;type;x;z;hdg;speed;side;freq;tacan;icls;wx;wz;pa;noTurn (carrier)
                         boats.Add(new(p[1], p[2], p[3], D(4), D(5), D(6), D(7), int.Parse(p[8]), D(9), p[10], p[11], p.Length > 13 ? D(12) : 0, p.Length > 13 ? D(13) : 0, p.Length > 14 ? D(14) : 0, p.Length > 15 && p[15] == "1"));
                         break;
-                    case "Y" when p.Length >= 2: Carrier.Clock = D(1); Carrier.Skew = Carrier.Clock - Now(); Carrier.Sun = p.Length >= 3 && p[2] != "" ? D(2) : double.NaN; break;   // Mission clock[;sun elevation at the carrier]
+                    case "Y" when p.Length >= 2: Carrier.Clock = D(1); Carrier.Skew = Carrier.Clock - Now(); Carrier.Sun = p.Length >= 3 && p[2] != "" ? D(2) : double.NaN; Ops.Year = p.Length >= 4 ? (int)D(3) : 0; break;   // Mission clock[;sun elevation at the carrier]
                     case "R" when p.Length >= 8: radars.Add(new(p[1], p[2], p[3], D(4), D(5), int.Parse(p[6]), D(7))); break;   // R;unit;group;type;x;z;side;freq (Red Crown ship, Carrier.RadarShips); the GCI line below has two fields
                     case "R" when p.Length >= 2: gci.Add((int)D(1)); break;                    // Side with ground radar (GCI, V19)
                     case "D" when p.Length >= 2:                                                 // D;side[;unit;type known]
@@ -230,6 +230,7 @@ static partial class Program
         Warbirds.Ground = gnd;
         foreach (var (es, el) in stn) Ops.NameStations(el, es, Tower.All);
         (Ops.Stations, Ops.NoAlt) = (stn, noAlt);
+        WriteGciPage();
         Ops.Detected = det;
         Ops.Gci = gci;
         Ops.Ranges = rz;
