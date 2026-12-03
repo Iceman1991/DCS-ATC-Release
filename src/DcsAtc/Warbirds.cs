@@ -53,6 +53,21 @@ static class Warbirds
     /// The current map is a WWII map (mode not off): airfield defaults like the 1000 ft pattern.
     public static bool WwiiMap => Mode != "off" && Maps.Contains(Airfield.Theatre, StringComparer.OrdinalIgnoreCase);
 
+    /// Part 6: SCR-522 sound (tube radio, carbon mic: 420-2350 Hz, soft clip, 6.5 Hz tremolo, light pink noise, squelch click at the end) after "[0:a]<pre>" (filter by boatmpls).
+    internal const string Scr522 =
+        "aresample=48000,volume=8dB,asoftclip=type=tanh,highpass=f=420,lowpass=f=2350,tremolo=f=6.5:d=0.28,acompressor=threshold=0.125:ratio=3.5:makeup=1.4,volume=-3dB[v];" +
+        "anoisesrc=r=48000:c=pink:a=0.022,highpass=f=420,lowpass=f=2350[n];[v][n]amix=inputs=2:duration=first:normalize=0[m];" +
+        "anoisesrc=r=48000:c=pink:a=0.055:d=0.12,highpass=f=500,lowpass=f=2500,afade=t=out:d=0.12[sq];[m][sq]concat=n=2:v=0:a=1,alimiter=limit=0.5:level=disabled[out]";
+
+    /// Part 6: controller voice for a warbird pilot: Fighter Control (AWACS) alan, one Tower per field ryan or bryce; null = keep the configured voice
+    /// (voice model not installed, or the user set a voice for that role).
+    internal static string? Voice(string role, string station, Dictionary<string, string> voices, string[] installed)
+    {
+        var pick = role == "AWACS" ? "en_GB-alan-medium" : role is "Tower" or "Ground" or "Approach" or "Departure" ? (station.Sum(ch => ch) % 2 == 0 ? "en_US-ryan-medium" : "en_US-bryce-medium") : null;
+        var dflt = new Config().Voices;
+        return pick != null && installed.Contains(pick) && voices.GetValueOrDefault(role) == dflt.GetValueOrDefault(role == "Departure" ? "Approach" : role) ? pick : null;
+    }
+
     /// Part 4: the SCR-522 crystals of one player aircraft (mission line X;unit;type;home;dest;A;B;C;D, MHz): Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control, Ch D own flight.
     /// Only warbird slots get one (DcsAtcMission.lua), so a jet on the same frequency keeps the normal routing. ponytail: A = B on one frequency goes to Ch A; no shift of clashing stock frequencies.
     internal record Crystals(string Home, string Dest, double[] Ch);
@@ -109,7 +124,26 @@ static class Warbirds
         (R(@"\breport initial for overhead break\b"), "report initial for the overhead break"),
         (R(@"\bpossible pilot deviation\b"), "watch your pattern discipline"),
     };
-    static readonly (Regex, string)[] Awacs = { (R(@"\bbogey\b"), "bandit"), (R(@"\bgroup(s?)\b"), "formation$1") };
+    const string Fill = @"(?:, (?:very fast|fast|high|low))*(?:, [A-Za-z][\w ]*)?(?=[.,]|$)";   // speed, altitude band and type after the count: a 1944 scope shows none of them
+    static readonly (Regex, string)[] Awacs = { (R(@"\bbogey\b"), "bandit"), (R(@"\bgroup(s?)\b"), "formation$1"),
+        (R(@"\b(?:bandit|hostile), single" + Fill), "single bandit"), (R(@"\b(?:bandit|hostile), (?:heavy, )?(two|\d+) contacts" + Fill), "$1 bandits") };   // part 5: "bandit, 2 contacts, Bf 109" -> "2 bandits"
+
+    /// Part 5: enemy ground and ship groups from the mission (H line: group side, main kind, units, moving, position, heading in degrees true).
+    internal record Gnd(int Side, string Cat, int Count, bool Moving, double X, double Z, double Hdg);
+    internal static List<Gnd> Ground = new();
+    internal static readonly Regex GroundRx = R(@"\bground (?:targets?|report|forces|picture|intel|movement)\b|\btank movement\b|\benemy (?:tanks?|armou?r|convoys?|vehicles|flak|artillery|troops|ships|ground)\b|\bany ground\b");
+    static readonly Dictionary<string, string> Kinds = new() { ["tanks"] = "enemy tanks", ["armor"] = "enemy armor", ["convoy"] = "an enemy truck convoy", ["flak"] = "an enemy flak battery",
+        ["artillery"] = "enemy artillery", ["ships"] = "enemy ships", ["infantry"] = "enemy troops" };
+
+    /// Fighter Control's answer to a ground target report request: the nearest enemy ground or ship group within 60 NM, clock-style from the pilot, heading only if it moves.
+    internal static string GroundReport(Telemetry? t, int side)
+    {
+        var g = t == null ? null : Ground.Where(x => x.Side != side && Tower.Dist(t.X, t.Z, x.X, x.Z) <= 60 * 1852).MinBy(x => Tower.Dist(t.X, t.Z, x.X, x.Z));
+        if (g == null || t == null) return "no ground target reports in your sector";
+        double rel = (Tower.Bearing(t.X, t.Z, g.X, g.Z) - t.Hdg * 180 / Math.PI + 540) % 360 - 180;
+        var dir = Math.Abs(rel) <= 35 ? "ahead" : Math.Abs(rel) >= 145 ? "behind you" : rel > 0 ? "to your right" : "to your left";
+        return $"we have a report of {Kinds.GetValueOrDefault(g.Cat, "enemy ground forces")} {Tower.MilesTxt(Tower.Dist(t.X, t.Z, g.X, g.Z))} {dir}{(g.Moving ? ", heading " + Ops.Brg(g.Hdg) : "")}";
+    }
 
     /// Knots in miles per hour (factor 1.15078): under 50 whole, above to 5.
     static string Mph(double kt) { var m = kt * 1.15078; return $"{(m < 50 ? Math.Round(m) : Math.Round(m / 5) * 5):0} miles per hour"; }

@@ -448,6 +448,7 @@ local function start()
   local fewSct = { Preset1 = true, Preset2 = true, Preset3 = true, Preset4 = true, Preset5 = true }
   local ceil = cl.preset and (fewSct[cl.preset] and 0 or 1) or (((cl.density or 0) >= 5) and 1 or 0)
   local beacons = {}
+  local wbSlot = false   -- a warbird slot exists: the app gets the enemy ground groups (H lines) for the Fighter Control ground report
   local function scan(t, gname)
     for _, v in pairs(t) do
       if type(v) == "table" then
@@ -492,7 +493,7 @@ local function start()
         for _, u in ipairs(g.units or {}) do
           local ty = tostring(u.type or ""):lower()
           if (u.skill == "Client" or u.skill == "Player") and u.name then
-            for _, x in ipairs(WB.types) do if ty:sub(1, #x) == x then beacons[#beacons + 1] = crystalLine(u, g) break end end
+            for _, x in ipairs(WB.types) do if ty:sub(1, #x) == x then beacons[#beacons + 1] = crystalLine(u, g) wbSlot = true break end end
           end
         end
         scan(g.route or {}, g.name)
@@ -789,6 +790,35 @@ local function start()
   end
 
   local G, W, wTime, LL = "G;0;0;80000", {}, -100, nil
+  -- Warbirds part 5: ground and ship groups of both sides, every 30 s: H;side;kind;units;moving;x;z;heading (kind = main unit: tanks, armor, flak, artillery, convoy, infantry, ships, ground)
+  local hLines, hTime = {}, -100
+  local HKIND = { { "Tanks", "tanks" }, { "HeavyArmoredUnits", "tanks" }, { "IFV", "armor" }, { "APC", "armor" }, { "Armored vehicles", "armor" }, { "Air Defence", "flak" }, { "AAA", "flak" },
+    { "Artillery", "artillery" }, { "MLRS", "artillery" }, { "Trucks", "convoy" }, { "Unarmed vehicles", "convoy" }, { "Infantry", "infantry" } }   -- order = priority
+  local function hRank(u)
+    local at = (u:getDesc() or {}).attributes or {}
+    for i, k in ipairs(HKIND) do if at[k[1]] then return i, k[2] end end
+    return #HKIND + 1, "ground"
+  end
+  local function groundIntel()
+    hLines, hTime = {}, timer.getTime()
+    for side = 1, 2 do
+      for _, cat in ipairs({ Group.Category.GROUND, Group.Category.SHIP }) do
+        for _, g in ipairs(coalition.getGroups(side, cat) or {}) do
+          local n, sx, sz, vx, vz, rank, kind = 0, 0, 0, 0, 0, 99, cat == Group.Category.SHIP and "ships" or "ground"
+          for _, u in ipairs(g:getUnits() or {}) do
+            if u:isExist() and u:getLife() >= 1 then
+              local p, v = u:getPoint(), u:getVelocity()
+              n, sx, sz, vx, vz = n + 1, sx + p.x, sz + p.z, vx + v.x, vz + v.z
+              if cat == Group.Category.GROUND then local r, k = hRank(u) if r < rank then rank, kind = r, k end end
+            end
+          end
+          if n > 0 then
+            hLines[#hLines + 1] = string.format("H;%d;%s;%d;%d;%.0f;%.0f;%.0f", side, kind, n, (vx * vx + vz * vz) / (n * n) > 0.64 and 1 or 0, sx / n, sz / n, (math.deg(math.atan2(vz, vx)) + 360) % 360)
+          end
+        end
+      end
+    end
+  end
   local function weather()
     local v = (wx.visibility and wx.visibility.distance) or 80000
     local f2 = wx.fog2 and wx.fog2.mode   -- fog off in the ME: leftover fog values in the miz do not count
@@ -824,6 +854,10 @@ local function start()
       end
     end
     for _, l in ipairs(LL) do W[#W + 1] = l end
+    if wbSlot then
+      if timer.getTime() - hTime > 30 then pcall(groundIntel) end
+      for _, l in ipairs(hLines) do W[#W + 1] = l end
+    end
   end
 
   -- Create groups ------------------------------------------------------------------------------------

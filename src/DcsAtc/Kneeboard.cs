@@ -10,9 +10,11 @@ static class Kneeboard
     const int FieldMax = 10, FieldSheets = 3, SheetLines = 40, Cols = 56;   // airfield pages: at most 10 airfields per map, 3 pages each (rest is cut), 40 lines/56 characters per page
     const int FieldPages = 5, NavPages = 3, TableRows = 40;   // ponytail: a table longer than its pages is cut (5 × 40 airfield rows); more pages = raise the count
 
+    /// Warbirds part 6: the three finished pages by boatmpls (kneeboard\warbirds\<Src>.png in the app folder), shown first ("ATC-0…" sorts before "ATC-1-").
+    internal static readonly (string Src, string Dst)[] WarbirdPages = { ("ATC-1-Radio", "ATC-0a-Radio"), ("ATC-2-Flight", "ATC-0b-Flight"), ("ATC-3-Voice", "ATC-0c-Voice") };
     /// All file names DCS-ATC may write (Program.WriteKneeboard: the ones not written get a note and go when the mission ends). DCS shows the pages in
     /// name order: a table continues on "ATC-3a2-…", "ATC-3a3-…", which sort between "ATC-3-" and "ATC-3b-".
-    public static readonly string[] Names = new[] { "ATC-1-Funk" }.Concat(PageNames("ATC-3-Plaetze", FieldPages)).Append("ATC-3b-Platzrunden").Append("ATC-3c-Routen")
+    public static readonly string[] Names = WarbirdPages.Select(p => p.Dst).Append("ATC-1-Funk").Concat(PageNames("ATC-3-Plaetze", FieldPages)).Append("ATC-3b-Platzrunden").Append("ATC-3c-Routen")
         .Concat(PageNames("ATC-4-Navigation", NavPages)).Append("ATC-5-AWACS").Append("ATC-5b-Funksprueche").Append("ATC-5c-Funksprueche").Append("ATC-6-Hinweise").ToArray();
     /// Airfield pages "ATC-2-<airfield>[_2|_3]" depend on the map and are not in Names: everything of ours in dir that this mission does not write again
     /// (Program.WriteKneeboard) gets the note and goes when the mission ends.
@@ -22,12 +24,15 @@ static class Kneeboard
 
     /// Writes the pages of this map and returns their files: radio, airfields (frequencies of the mission), one page per charted airfield (ATC-2-*, built in or charts*.jsonc),
     /// patterns/CRPs and named routes of the charted airfields, navaids, AWACS/tanker. The VAD chart notes only on the Caucasus (elsewhere Kutaisi is the placeholder of Airfield.Load).
-    public static List<string> Write(string dir, List<Airfield> fields, Config cfg)
+    /// warbirdSrc: folder with the warbird pages (WWII map or warbird player), null = not written (then they are noted and removed like any unused page).
+    public static List<string> Write(string dir, List<Airfield> fields, Config cfg, string? warbirdSrc = null)
     {
         Directory.CreateDirectory(dir);
         bool cauc = Airfield.Theatre == "Caucasus";
         fields = fields.Where(x => x.OnMap).ToList();
         var done = new List<string>();
+        foreach (var (src, dst) in WarbirdPages)
+            if (warbirdSrc != null && File.Exists(Path.Combine(warbirdSrc, src + ".png"))) { File.Copy(Path.Combine(warbirdSrc, src + ".png"), Path.Combine(dir, dst + ".png"), true); done.Add(Path.Combine(dir, dst + ".png")); }
         void One(string name, string title, string[] lines, bool mono = false) => done.Add(Page(Path.Combine(dir, name + ".png"), title, lines, mono));
         void Table(string name, int n, string title, string[] head, List<string> rows)   // head repeated on every page
         {

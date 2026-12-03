@@ -1612,7 +1612,23 @@ Part 4, radio crystals (SCR-522, channels A to D):
 - **Show Radio Crystals** (wheel entry in General, or *"check crystals"*, *"radio card"*): *"Radio crystals: Channel A Kutaisi Tower, Channel B Senaki Tower, Channel C Fighter Control, Channel D Flight."* It is spoken and shown as text in the game.
 - **Mayday** sets Channel B to the nearest friendly field it names.
 
-The Crew Chief menu and Fighter Control changes of the addon follow in later parts.
+Part 5, Fighter Control (GCI):
+
+- **Coastal radar:** on the WWII maps both sides have a radar controller without any config entry, 250 NM around you. Only aircraft above about 90 m (300 ft) AGL show on it, so a fighter on the deck can sneak under. Fighter Control then reports bandits like the AWACS does, but the config `CenterSectors` entry is not needed. Call it on Channel C.
+- **Shorter calls:** *"two bandits"* instead of the type and fill-ins, *"single bandit"*, *"N formations"*. The picture names the nearest 2 formations (a third one only within 45 NM) and counts the rest: *"2 additional formations further out"*.
+- **Fewer calls:** unsolicited alerts come at most every 10 seconds when the bandit is within 8 NM or merged, otherwise every 25 seconds. A held-back alert is dropped. Answers to your own requests are never held back. No threat or merged calls while you are on the ground or in the landing phase.
+- **Ground Target Report** (wheel entry in Fighter Control, or *"ground target report"*, *"any ground targets"*, *"enemy armor"*, *"enemy tanks"*): the nearest enemy ground or ship group within 60 NM, by its main kind (tanks, armor, flak, artillery, convoy, troops, ships), with direction from your heading (ahead, to your left, to your right, behind you), distance and, if it moves, its heading: *"Mustang one one, Fighter Control, we have a report of enemy tanks 4 miles to your left, heading two seven zero."* The mission script sends the groups every 30 seconds (only if the mission has a warbird slot with radio crystals). The F10 menu has no entry for it.
+
+Part 6, sound, voices and handbook:
+
+- **SCR-522 sound:** every transmission to or from a warbird pilot gets the tube radio sound (band 420 to 2350 Hz, soft clipping, light flutter, noise and a squelch click at the end) instead of the normal radio effect. It is off when `"RadioFx"` is `false`.
+- **Voices:** Fighter Control speaks with en_GB-alan-medium, each field's Tower with en_US-ryan-medium or en_US-bryce-medium (one voice per field), if the model is installed and you did not set your own voice for that role in `"Voices"`.
+- **Kneeboard:** on a WWII map or when you fly a warbird, three illustrated pages by boatmpls (radio and wheel, sequence of flight, voice and brevity) are the first kneeboard pages. They are copied from `kneeboard\warbirds` in the app folder; only DCS-ATC's own files in the kneeboard folder are touched.
+- **Handbook:** [Warbirds Pilot Manual 1944](warbirds/Warbirds_Pilot_Manual_1944.html) (printable, by boatmpls), also in `docs\warbirds` in the app folder.
+
+Coming from the DCS-ATC-WWII addon: you do not need to uninstall it. The installer and the update from the app remove its leftovers by exact name: `DcsAtcWarbirds.dll`, `FfmpegWarbirds.exe`, `DcsAtc.exe.bak` and the old `charts-warbirds.jsonc` in the app folder (it would be read before `charts\charts-warbirds.jsonc`), `warbirds-kneeboard`, the addon's installer scripts, its `DcsAtcWarbirds.lua`, `DcsAtcWarbirdsWing.lua` and `.bak` files in `Scripts\DcsAtc` and `Scripts\Hooks`, its kneeboard pages `ATC-1-Radio.png`, `ATC-2-Flight.png` and `ATC-3-Voice.png`, and its temp files. The stock `ffmpeg.exe` is put back from `ffmpeg-stock.exe`. Your settings stay as they are (`config.jsonc`, `DcsAtcOptions.lua`). The addon may have added two `CenterSectors` entries named "Fighter Control" (130.0 MHz, `"Gci": true`) to config.jsonc; they take precedence over the built-in coastal radar (fixed on 130.0 MHz), so delete them to use the built-in Fighter Control.
+
+The Crew Chief menu of the addon follows in a later part.
 
 ## Carrier operations
 

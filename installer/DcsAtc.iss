@@ -122,6 +122,8 @@ Source: "{#Src}\installer\README.txt"; DestDir: "{app}"; Languages: en; Flags: i
 Source: "{#Src}\installer\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\charts\caucasus.jsonc"; DestDir: "{app}\charts"; Flags: ignoreversion
 Source: "{#Src}\charts\charts-warbirds.jsonc"; DestDir: "{app}\charts"; Flags: ignoreversion
+Source: "{#Src}\kneeboard\warbirds\*.png"; DestDir: "{app}\kneeboard\warbirds"; Flags: ignoreversion
+Source: "{#Src}\docs\warbirds\*"; DestDir: "{app}\docs\warbirds"; Flags: ignoreversion recursesubdirs
 Source: "{#Src}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Src}\mod\DcsAtc-Patch.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\airfields.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -361,10 +363,64 @@ begin
   end;
 end;
 
+{ Warbirds (WWII) stage 7: leftovers of the community addon DCS-ATC-WWII (boatmpls), exact names only. Runs before the files are copied (the full setup brings its own ffmpeg.exe, the update setup does not).
+  The addon patched DcsAtc.exe (replaced by this setup), wrapped ffmpeg (stock copy restored), and its root charts-warbirds.jsonc would win over charts\charts-warbirds.jsonc (root is read first). Settings (config.jsonc, DcsAtcOptions.lua) stay. }
+procedure CleanAddonSaved(Dir: String);
+begin
+  if FileExists(Dir + '\Scripts\DcsAtc\DcsAtcWarbirds.lua') then begin   { the .bak files are the addon's backups only if its script is there }
+    DeleteFile(Dir + '\Scripts\DcsAtc\DcsAtcMission.lua.bak');
+    DeleteFile(Dir + '\Scripts\DcsAtc\DcsAtcWing.lua.bak');
+    DeleteFile(Dir + '\Scripts\Hooks\DcsAtcHook.lua.bak');
+  end;
+  DeleteFile(Dir + '\Scripts\DcsAtc\DcsAtcWarbirds.lua');
+  DeleteFile(Dir + '\Scripts\DcsAtc\DcsAtcWarbirdsWing.lua');
+  DeleteFile(Dir + '\Kneeboard\ATC-1-Radio.png');
+  DeleteFile(Dir + '\Kneeboard\ATC-2-Flight.png');
+  DeleteFile(Dir + '\Kneeboard\ATC-3-Voice.png');
+end;
+
+procedure CleanAddonTemp(Dir: String);
+begin
+  DeleteFile(Dir + '\DcsAtc-WwiiAudio.flag');
+  DeleteFile(Dir + '\DcsAtc-WarbirdsBanner.txt');
+  DeleteFile(Dir + '\DcsAtc-WarbirdsCrew.txt');
+  DeleteFile(Dir + '\DcsAtc-WarbirdsCrystals.txt');
+  DeleteFile(Dir + '\DcsAtc-WarbirdsGround.txt');
+end;
+
+procedure CleanAddon();
+var App, Ff, T: String;
+begin
+  App := ExpandConstant('{app}');
+  if FileExists(App + '\DcsAtcWarbirds.dll') or FileExists(App + '\Install-WarbirdsMod.ps1') then begin   { Install.bat, Uninstall.bat and manual-art are generic names: only with the addon next to them }
+    DeleteFile(App + '\Install.bat');
+    DeleteFile(App + '\Uninstall.bat');
+    DelTree(App + '\manual-art', True, True, True);
+  end;
+  DeleteFile(App + '\Install-WarbirdsMod.ps1');
+  DeleteFile(App + '\DcsAtcWarbirds.dll');
+  DeleteFile(App + '\FfmpegWarbirds.exe');
+  DeleteFile(App + '\DcsAtc.exe.bak');
+  DeleteFile(App + '\charts-warbirds.jsonc');
+  DeleteFile(App + '\Warbirds_Pilot_Manual_1944.html');
+  DelTree(App + '\warbirds-kneeboard', True, True, True);
+  Ff := App + '\tools\ffmpeg';
+  if FileExists(Ff + '\ffmpeg-stock.exe') and FileCopy(Ff + '\ffmpeg-stock.exe', Ff + '\ffmpeg.exe', False) then DeleteFile(Ff + '\ffmpeg-stock.exe');
+  if DirExists(SavedGames('')) then CleanAddonSaved(SavedGames(''));
+  if DirExists(ServerSaved('')) then CleanAddonSaved(ServerSaved(''));
+  T := GetEnv('TEMP');
+  if T <> '' then begin
+    CleanAddonTemp(T);
+    CleanAddonTemp(T + '\DCS');
+    CleanAddonTemp(T + '\DCS.openbeta');
+  end;
+end;
+
 { App path for the DCS hook (starts DcsAtc.exe with every mission); language and modules for the app (lang.txt, modules.txt) and F10 menu (DcsAtcLang.txt, DcsAtcModules.txt) }
 procedure CurStepChanged(CurStep: TSetupStep);
 var Mods: String;
 begin
+  if CurStep = ssInstall then CleanAddon();
   if CurStep = ssPostInstall then begin
     Mods := WizardSelectedComponents(False) + ',m2,m3';   { m2 = list knows jtac, m3 = list knows center (see CurPageChanged) }
     if HasClient() then begin

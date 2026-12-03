@@ -1614,7 +1614,23 @@ Teil 4, Funkkristalle (SCR-522, Kanäle A bis D):
 - **Show Radio Crystals** (Funkrad-Eintrag in Allgemein, oder *„check crystals“*, *„radio card“*): *„Radio crystals: Channel A Kutaisi Tower, Channel B Senaki Tower, Channel C Fighter Control, Channel D Flight.“* Es wird gesprochen und als Text im Spiel angezeigt.
 - **Mayday** setzt Kanal B auf den genannten nächsten eigenen Platz.
 
-Das Crew-Chief-Menü und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
+Teil 5, Fighter Control (GCI):
+
+- **Küstenradar:** auf den WWII-Karten haben beide Seiten ohne Config-Eintrag einen Radarlotsen, 250 NM um dich herum. Nur Flugzeuge über etwa 90 m (300 ft) AGL erscheinen darauf, ein Jäger dicht über dem Boden fliegt also darunter durch. Fighter Control meldet dann Bandits wie das AWACS, der `CenterSectors`-Eintrag in der Config ist nicht nötig. Rufe ihn auf Kanal C.
+- **Kürzere Meldungen:** *„two bandits“* statt Typ und Zusatzangaben, *„single bandit“*, *„N formations“*. Das Bild nennt die nächsten 2 Formationen (eine dritte nur innerhalb von 45 NM) und zählt den Rest: *„2 additional formations further out“*.
+- **Weniger Meldungen:** ungefragte Warnungen kommen höchstens alle 10 Sekunden, wenn der Bandit innerhalb von 8 NM oder merged ist, sonst alle 25 Sekunden. Eine zurückgehaltene Warnung entfällt. Antworten auf deine eigenen Anfragen werden nie zurückgehalten. Am Boden und in der Landephase gibt es keine Threat- und Merged-Meldungen.
+- **Ground Target Report** (Funkrad-Eintrag in Fighter Control, oder *„ground target report“*, *„any ground targets“*, *„enemy armor“*, *„enemy tanks“*): die nächste gegnerische Boden- oder Schiffsgruppe innerhalb von 60 NM, nach Hauptart (tanks, armor, flak, artillery, convoy, troops, ships), mit Richtung relativ zu deinem Kurs (ahead, to your left, to your right, behind you), Entfernung und, wenn sie sich bewegt, ihrem Kurs: *„Mustang one one, Fighter Control, we have a report of enemy tanks 4 miles to your left, heading two seven zero.“* Das Missionsskript schickt die Gruppen alle 30 Sekunden (nur wenn die Mission einen Warbird-Slot mit Funkkristallen hat). Im F10-Menü gibt es dafür keinen Eintrag.
+
+Teil 6, Ton, Stimmen und Handbuch:
+
+- **SCR-522-Klang:** jeder Funkspruch an oder von einem Warbird-Piloten bekommt den Röhrenfunk-Klang (Band 420 bis 2350 Hz, weiches Clipping, leichtes Flattern, Rauschen und ein Squelch-Klick am Ende) statt des normalen Funkeffekts. Er entfällt bei `"RadioFx": false`.
+- **Stimmen:** Fighter Control spricht mit en_GB-alan-medium, der Tower jedes Platzes mit en_US-ryan-medium oder en_US-bryce-medium (eine Stimme je Platz), wenn das Modell installiert ist und du für die Rolle in `"Voices"` keine eigene Stimme gesetzt hast.
+- **Kneeboard:** auf einer WWII-Karte oder wenn du einen Warbird fliegst, sind drei bebilderte Seiten von boatmpls (Funk und Rad, Flugablauf, Sprache und Brevity) die ersten Kneeboard-Seiten. Sie werden aus `kneeboard\warbirds` im Programmordner kopiert; angefasst werden nur Dateien, die DCS-ATC selbst schreibt.
+- **Handbuch:** [Warbirds Pilot Manual 1944](warbirds/Warbirds_Pilot_Manual_1944.html) (druckbar, von boatmpls, englisch), auch in `docs\warbirds` im Programmordner.
+
+Umstieg vom Addon DCS-ATC-WWII: das Addon muss nicht deinstalliert werden. Der Installer und das Update aus der App räumen seine Reste nach exakten Namen weg: `DcsAtcWarbirds.dll`, `FfmpegWarbirds.exe`, `DcsAtc.exe.bak` und die alte `charts-warbirds.jsonc` im Programmordner (sie würde vor `charts\charts-warbirds.jsonc` gelesen), `warbirds-kneeboard`, die Installer-Skripte des Addons, sein `DcsAtcWarbirds.lua`, `DcsAtcWarbirdsWing.lua` und die `.bak`-Dateien in `Scripts\DcsAtc` und `Scripts\Hooks`, seine Kneeboard-Seiten `ATC-1-Radio.png`, `ATC-2-Flight.png` und `ATC-3-Voice.png` sowie seine Temp-Dateien. Das normale `ffmpeg.exe` kommt aus `ffmpeg-stock.exe` zurück. Deine Einstellungen bleiben (`config.jsonc`, `DcsAtcOptions.lua`). Das Addon hat möglicherweise zwei `CenterSectors`-Einträge „Fighter Control“ (130.0 MHz, `"Gci": true`) in die config.jsonc geschrieben; sie haben Vorrang vor dem eingebauten Küstenradar (fest auf 130.0 MHz), lösche sie also, um die eingebaute Fighter Control zu nutzen.
+
+Das Crew-Chief-Menü des Addons folgt in einem späteren Teil.
 
 ## Carrier-Betrieb
 

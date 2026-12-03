@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RESTRICTED — 1944 USAAF Pilot's Radio &amp; ATC Handbook (DCS-ATC Warbirds)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Oswald:wght@500;700&family=Yellowtail&family=Libre+Baskerville:ital,wght@0,400;0,700&display=swap');
+
+  :root {
+    --paper: #f3ebd3;
+    --paper-edge: #e5d8b5;
+    --ink: #22201c;
+    --ink-soft: #433e34;
+    --usaaf-blue: #3f7ca6;
+    --usaaf-blue-dark: #285678;
+    --usaaf-red: #c93728;
+    --usaaf-olive: #4a5a3a;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 28px 16px 60px;
+    background: #2b2924;
+    font-family: 'Libre Baskerville', Georgia, serif;
+    color: var(--ink);
+    line-height: 1.48;
+  }
+
+  .toolbar {
+    max-width: 850px;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1d1b18;
+    color: #e9dfc2;
+    padding: 12px 20px;
+    border-radius: 6px;
+    border: 1px solid #4a4438;
+    font-family: 'Oswald', sans-serif;
+    letter-spacing: 0.05em;
+  }
+
+  .toolbar button {
+    background: var(--usaaf-red);
+    color: #fff8e8;
+    border: none;
+    padding: 8px 18px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .toolbar button:hover { background: #a72a1d; }
+
+  .page {
+    position: relative;
+    width: 850px;
+    max-width: 100%;
+    min-height: 1090px;
+    margin: 0 auto 36px;
+    padding: 40px 52px 52px 84px;
+    background:
+      radial-gradient(ellipse at top left, rgba(255,250,235,0.6), transparent 65%),
+      radial-gradient(ellipse at bottom right, rgba(168,142,96,0.22), transparent 65%),
+      var(--paper);
+    box-shadow: 0 14px 40px rgba(0,0,0,0.55), inset 0 0 60px rgba(130,104,58,0.16);
+    border: 1px solid #cbb98d;
+    overflow: hidden;
+  }
+
+  .punches {
+    position: absolute;
+    left: 22px;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 130px 0;
+    pointer-events: none;
+  }
+  .punch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2b2924;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,0.75), 0 0 0 1px rgba(120,100,65,0.45);
+  }
+
+  .top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+    font-family: 'Oswald', sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .restricted {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--ink);
+  }
+
+  .section-tag {
+    font-family: 'Oswald', sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--usaaf-blue);
+    letter-spacing: 0.12em;
+  }
+
+  .brush-banner {
+    background: linear-gradient(92deg, #3c79a4 0%, #4a89b5 48%, #356e96 100%);
+    color: #faf5e6;
+    padding: 12px 24px;
+    margin: 6px 0 18px;
+    box-shadow: 2px 3px 0 rgba(34,32,28,0.18);
+    border-top: 2px dashed rgba(243,235,211,0.45);
+    border-bottom: 2px dashed rgba(243,235,211,0.45);
+  }
+  .brush-banner h1, .brush-banner h2 {
+    margin: 0;
+    font-family: 'Yellowtail', cursive;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.05;
+    text-shadow: 1px 2px 0 rgba(0,0,0,0.22);
+  }
+  .brush-banner .sub {
+    font-family: 'Oswald', sans-serif;
+    font-size: 12.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.94;
+    margin-top: 3px;
+  }
+
+  .art-frame { text-align: center; margin: 8px 0 14px; }
+  .art-frame img {
+    max-width: 100%;
+    max-height: 370px;
+    border: 2px solid rgba(55,48,36,0.28);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+    mix-blend-mode: multiply;
+  }
+  .art-frame.wide img {
+    max-height: 270px;
+    width: 100%;
+    object-fit: contain;
+  }
+
+  .poem-box {
+    max-width: 490px;
+    margin: 0 auto 18px;
+    text-align: left;
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    font-size: 14.5px;
+    line-height: 1.5;
+    padding: 12px 20px;
+    border-top: 1px solid rgba(34,32,28,0.28);
+    border-bottom: 1px solid rgba(34,32,28,0.28);
+  }
+  .poem-title {
+    text-align: center;
+    font-family: 'Oswald', sans-serif;
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    margin-bottom: 6px;
+    color: var(--usaaf-red);
+  }
+
+  h3 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 19px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    margin: 14px 0 8px;
+    border-bottom: 2px solid var(--usaaf-blue);
+    padding-bottom: 3px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    font-size: 13px;
+    text-align: justify;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px;
+    margin: 10px 0;
+  }
+
+  .btn-card {
+    background: rgba(255,251,238,0.72);
+    border: 2px solid var(--ink);
+    padding: 9px 12px;
+    font-size: 12.5px;
+  }
+  .btn-badge {
+    display: inline-block;
+    background: var(--usaaf-red);
+    color: #fff8e8;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 2px 8px;
+    margin-right: 6px;
+    letter-spacing: 0.08em;
+    border-radius: 2px;
+  }
+  .btn-badge.blue { background: var(--usaaf-blue-dark); }
+  .btn-badge.olive { background: var(--usaaf-olive); }
+
+  .say-line {
+    font-weight: 700;
+    color: #161410;
+  }
+  .wheel-sub {
+    display: block;
+    font-family: 'Courier Prime', monospace;
+    font-size: 11.8px;
+    color: var(--usaaf-blue-dark);
+    margin-top: 2px;
+  }
+
+  .step-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .step-list li {
+    display: flex;
+    gap: 11px;
+    margin-bottom: 9px;
+    font-size: 12.7px;
+    align-items: flex-start;
+  }
+  .step-num {
+    flex: 0 0 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--usaaf-red);
+    color: #fff8e8;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  .callout-box {
+    background: rgba(63,124,166,0.11);
+    border-left: 5px solid var(--usaaf-blue);
+    padding: 10px 14px;
+    margin: 12px 0;
+    font-size: 12.5px;
+  }
+  .callout-box.warn {
+    background: rgba(201,55,40,0.10);
+    border-left-color: var(--usaaf-red);
+  }
+
+  .example-box {
+    background: rgba(255,251,238,0.78);
+    border: 1.5px solid rgba(34,32,28,0.45);
+    padding: 9px 13px;
+    margin-top: 10px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .example-box .ex-head {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13.5px;
+    letter-spacing: 0.1em;
+    color: var(--usaaf-red);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  code {
+    font-family: 'Courier Prime', monospace;
+    background: rgba(34,32,28,0.09);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  table.wheel-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.4px;
+    margin-top: 6px;
+  }
+  table.wheel-tbl th, table.wheel-tbl td {
+    border: 1px solid rgba(34,32,28,0.35);
+    padding: 5px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  table.wheel-tbl th {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Oswald', sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .footer-meta {
+    position: absolute;
+    left: 84px;
+    right: 52px;
+    bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    border-top: 1px solid rgba(34,32,28,0.35);
+    padding-top: 6px;
+    color: var(--ink-soft);
+  }
+
+  @media print {
+    body { background: none; padding: 0; }
+    .toolbar { display: none; }
+    .page {
+      margin: 0;
+      box-shadow: none;
+      border: none;
+      width: 100%;
+      min-height: 100vh;
+      page-break-after: always;
+    }
+    .page:last-child { page-break-after: auto; }
+    .punch { background: #ffffff; box-shadow: inset 0 0 0 1px #aaa; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span>DCS-ATC WARBIRDS — 1944 USAAF ILLUSTRATED PILOT'S HANDBOOK (5 PAGES)</span>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<!-- ======================= PAGE 1: COVER & INSTALL ======================= -->
+<section class="page">
+  <div class="punches"><div class="punch"></div><div class="punch"></div><div class="punch"></div></div>
+
+  <div class="top-meta">
+    <span class="restricted">RESTRICTED — PILOTS' INFORMATION FILE</span>
+    <span class="section-tag">AAF MANUAL 1944</span>
+  </div>
+
+  <div class="brush-banner">
+    <h1>Warbirds Radio &amp; ATC Handbook</h1>
+    <div class="sub">DCS-ATC 1944 USAAF Edition &bull; Normandy 2.0 &bull; The Channel &bull; Marianas WWII</div>
+  </div>
+
+  <div class="art-frame">
+    <img src="manual-art/manual_cover_pilot.jpg" alt="1944 USAAF Pilot pressing SCR-522 radio buttons">
+  </div>
+
+  <div class="poem-box">
+    <div class="poem-title">"STATIC" STAN</div>
+    Pilot Stan is brave and bold,<br>
+    A hotter stick was never sold.<br>
+    Yet Stan forgets which knob to click,<br>
+    And yells at clouds when flak gets thick!<br>
+    He'll save his neck and win the war,<br>
+    If he just reads these pages o'er!
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3>What This Mod Does</h3>
+      <p>Turns <strong>DCS-ATC</strong> into an authentic <strong>1944 USAAF</strong> radio experience for WWII warbirds: an ultra-lean <strong>5-Slice WWII Radial Wheel</strong>, altimeter in inches of mercury, MPH winds, 2-step <strong>Inbound &amp; Pattern Traffic</strong> calls, twin green Very flares (plus automatic short-final confirming flares), scratchy SCR-522 tube radio audio, <strong>Wingman</strong> orders, and ground-radar <strong>Fighter Control (GCI)</strong>.</p>
+      <p>It works per pilot: modern jets stay <strong>100% stock</strong>, even next to a warbird.</p>
+    </div>
+    <div>
+      <h3>Getting Started</h3>
+      <p><strong>1.</strong> Install DCS-ATC with its setup program (the Warbirds mode is part of it).<br>
+         <strong>2.</strong> Launch <code>DcsAtc.exe</code> and connect SRS.<br>
+         <strong>3.</strong> Climb into your warbird &mdash; on a WWII map or in a P-51, P-47, Spitfire and friends the 1944 mode starts by itself.</p>
+      <div class="callout-box">
+        <strong>Switching it off?</strong> Set <code>"Warbirds": "off"</code> in <code>config.jsonc</code> (<code>"on"</code> forces it, <code>"auto"</code> is the default).
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-meta">
+    <span>RESTRICTED</span>
+    <span>DCS-ATC WARBIRDS &bull; MANUAL AND ART BY BOATMPLS (GPL-3.0)</span>
+    <span>1 &mdash; 1</span>
+  </div>
+</section>
+
+<!-- ======================= PAGE 2: SCR-522 & WHEEL ======================= -->
+<section class="page">
+  <div class="punches"><div class="punch"></div><div class="punch"></div><div class="punch"></div></div>
+
+  <div class="top-meta">
+    <span class="restricted">RESTRICTED</span>
+    <span class="section-tag">SECTION 1</span>
+  </div>
+
+  <div class="brush-banner">
+    <h2>Your 4-Button SCR-522 Radio</h2>
+    <div class="sub">Zero Mission Editor Spoilers &bull; Zero SRS Frequency Dialing</div>
+  </div>
+
+  <div class="art-frame">
+    <img src="manual-art/manual_radio_pillow.jpg" alt="Two 1944 USAAF airmen admiring the SCR-522 radio box on a velvet pillow" style="max-height: 215px;">
+  </div>
+
+  <p style="font-size: 13px; margin: 0 0 8px;">Real 1944 fighter pilots never spun frequency dials in combat &mdash; they just pushed buttons <strong>A, B, C, or D</strong>. When you spawn into any mission, <strong>1944 Crystal-Sync</strong> reads your cockpit crystals automatically. Forgot what's on each channel? Key PTT and say <strong>"Check crystals"</strong> <span style="font-family:'Courier Prime',monospace;font-size:11.5px;color:#285678;">(Wheel: General &rarr; Show Radio Crystals)</span>!</p>
+
+  <div class="card-grid">
+    <div class="btn-card">
+      <span class="btn-badge">CHANNEL A</span><strong>Takeoff / Home Tower</strong>
+      <p style="margin:5px 0 0;"><strong>Automatic!</strong> Locks onto your spawn airfield on mission start. Dedicated strictly to ATC Tower calls.</p>
+    </div>
+    <div class="btn-card">
+      <span class="btn-badge blue">CHANNEL B</span><strong>Arrival / Landing Tower</strong>
+      <p style="margin:5px 0 0;"><span class="say-line">Say: "Channel B Azeville"</span><span class="wheel-sub">Wheel: General &rarr; Set Arrival (Ch B)</span>Auto-locks to nearest field on <strong>Mayday</strong>!</p>
+    </div>
+    <div class="btn-card">
+      <span class="btn-badge olive">CHANNEL C</span><strong>Fighter Control + Wingmen</strong>
+      <p style="margin:5px 0 0;"><strong>Automatic!</strong> Ground radar GCI for Picture &amp; Bandit Dope &mdash; also accepts <em>"Two / Flight"</em> wingman voice calls mid-fight!</p>
+    </div>
+    <div class="btn-card">
+      <span class="btn-badge" style="background:#5c5344;">CHANNEL D</span><strong>Dedicated Flight / Wingmen</strong>
+      <p style="margin:5px 0 0;">Quiet flight channel strictly for <em>"Two, ..."</em> and <em>"Flight, ..."</em> voice orders &mdash; zero Tower or GCI interruption!</p>
+    </div>
+  </div>
+
+  <h3>The 5-Slice Radial Wheel (Voice Backup Anytime)</h3>
+  <table class="wheel-tbl">
+    <thead>
+      <tr><th style="width:27%;">Wheel Slice</th><th>What You'll Find Inside</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Tower</strong></td><td><strong>All airfield ops in one place!</strong> Auto-filters by phase: <strong>4 Ground</strong> (Start, Taxi, Takeoff, Clear of Runway / Taxi to Parking) &bull; <strong>5 Airborne</strong> (Clear of Traffic, Inbound, Request Permission to Land, Going Around, Nearby Aircraft).</td></tr>
+      <tr><td><strong>Flight / Wingman</strong></td><td>Rejoin Formation, Cover Me, Engage Bandits, Attack My Target, Attack Ground Targets, Finger Four, Return to Base (works on any channel).</td></tr>
+      <tr><td><strong>Fighter Control</strong></td><td>Check In, Request Tactical Picture, Request Bandit Dope, Ground Target Report, Heading to Nearest Field, Leaving Frequency (Ch C).</td></tr>
+      <tr><td><strong>Mayday / Emergency</strong></td><td>MAYDAY (Engine Failure, Fuel, Hydraulic, Battle Damage, Medical, Bird Strike), Engine Out &mdash; High Key, Cancel Emergency.</td></tr>
+      <tr><td><strong>General</strong></td><td><strong>Set Arrival (Ch B)</strong> (all map airfields A&ndash;Z), <strong>Show Radio Crystals</strong> (spoken + text), Radio Check, Say Again, Altimeter &amp; Weather, Debriefing, Settings.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footer-meta">
+    <span>RESTRICTED</span>
+    <span>SECTION 1 &bull; RADIO &amp; RADIAL WHEEL</span>
+    <span>2 &mdash; 1</span>
+  </div>
+</section>
+
+<!-- ======================= PAGE 3: SEQUENCE OF FLIGHT ======================= -->
+<section class="page">
+  <div class="punches"><div class="punch"></div><div class="punch"></div><div class="punch"></div></div>
+
+  <div class="top-meta">
+    <span class="restricted">RESTRICTED</span>
+    <span class="section-tag">SECTION 2</span>
+  </div>
+
+  <div class="brush-banner">
+    <h2>Sequence of Flight (Voice-First)</h2>
+    <div class="sub">From Ramp to Parking &bull; Speak Naturally Over SRS PTT (or Use the Wheel)</div>
+  </div>
+
+  <div class="art-frame wide">
+    <img src="manual-art/manual_flight_sequence.jpg" alt="1944 USAAF Sequence of Flight 1-5 diagram">
+  </div>
+
+  <ul class="step-list">
+    <li>
+      <div class="step-num">1</div>
+      <div><strong>RAMP &amp; TAKEOFF (Channel A):</strong> Lock your arrival field first &mdash; <span class="say-line">Say: "Channel B Azeville"</span>. Then call Tower: <span class="say-line">"Cardonville Tower, [Callsign], request startup"</span> &rarr; <span class="say-line">"Request taxi"</span> &rarr; <span class="say-line">"Ready for takeoff"</span>. Watch beside the strip for <strong>2 green Very flares</strong>!
+      <span class="wheel-sub">Wheel: General &rarr; Set Arrival (Ch B) | Tower &rarr; Request Engine Start / Request Taxi / Ready for Takeoff</span></div>
+    </li>
+    <li>
+      <div class="step-num">2</div>
+      <div><strong>CLIMB-OUT &amp; DEPARTURE (Channel A):</strong> Once airborne and clear of the pattern, <span class="say-line">Say: "Tower, [Callsign], clear of traffic"</span> <em>(alternates: "clear of the field", "airborne", "leaving frequency", "leaving the zone", "runway clear")</em>. Tower signs you off to Fighter Control on Channel C.
+      <span class="wheel-sub">Wheel: Tower &rarr; Clear of Traffic</span></div>
+    </li>
+    <li>
+      <div class="step-num">3</div>
+      <div><strong>COMBAT, GCI &amp; GROUND RECON (Channel C / D):</strong> Press <strong>Channel C</strong> and <span class="say-line">Say: "Fighter Control, [Callsign], checking in"</span> (auto bandit alerts!), <span class="say-line">"Bogey dope"</span>, or <span class="say-line">"Ground target report"</span>. Wingmen (<strong>Ch C or D</strong>): <span class="say-line">"Two, cover me"</span> / <span class="say-line">"Flight, engage bandits"</span>.
+      <span class="wheel-sub">Wheel: Fighter Control &rarr; Check In / Picture / Bandit Dope / Ground Target Report | Flight / Wingman</span></div>
+    </li>
+    <li>
+      <div class="step-num">4</div>
+      <div><strong>INBOUND &amp; LANDING CLEARANCE (Channel B):</strong> Press <strong>Channel B</strong>.<br>
+      &bull; <em>Further out (&gt; 4 NM):</em> <span class="say-line">Say: "Azeville Tower, [Callsign], inbound"</span> <em>(alternates: "returning to base", "coming home")</em> for heading, distance, runway, 1,100 ft pattern, MPH wind, altimeter &amp; <strong>live local pattern traffic</strong>!<br>
+      &bull; <em>In sight / final (or 1-call shortcut):</em> <span class="say-line">Say: "Request permission to land"</span> <em>(alternates: "request landing", "field in sight", "runway in sight", "coming in for final", "straight in")</em> for clearance + <strong>2 green Very flares</strong> (plus <strong>auto confirming green flares on short final</strong> if flying the break!).
+      <span class="wheel-sub">Wheel: Tower &rarr; Inbound | Tower &rarr; Request Permission to Land</span></div>
+    </li>
+    <li>
+      <div class="step-num">5</div>
+      <div><strong>ROLLOUT &amp; PARKING (Channel B):</strong> Touch down, exit the active runway, and <span class="say-line">Say: "Tower, [Callsign], clear of the runway"</span> <em>(alternates: "clear of the active", "off the runway", "runway clear")</em> for taxi to parking.
+      <span class="wheel-sub">Wheel: Tower &rarr; Clear of Runway, Taxi to Parking</span></div>
+    </li>
+  </ul>
+
+  <div class="example-box">
+    <div class="ex-head">Typical 1944 Radio Exchange Example (Cardonville &rarr; Azeville)</div>
+    <strong>YOU (Ch A, airborne):</strong> "Cardonville Tower, Mustang 1-1, clear of traffic."<br>
+    <strong>TOWER:</strong> "Mustang 1-1, Cardonville Tower, roger, clear of traffic. Switch to Fighter Control on Channel C. Good luck up there."<br>
+    <strong>YOU (Ch B, 10 NM out):</strong> "Azeville Tower, Mustang 1-1, inbound."<br>
+    <strong>TOWER:</strong> "Mustang 1-1, Azeville Tower, roger inbound. Field is 10 miles, heading 202. Runway 07 in use, left hand pattern at 1,100 feet, wind 320 at 5 mph, altimeter 29.92. Caution, one aircraft in the pattern, 2 miles north of the field. Call for landing when in sight."<br>
+    <strong>YOU (Ch B, 3 NM out):</strong> "Azeville Tower, Mustang 1-1, field in sight, request permission to land."<br>
+    <strong>TOWER:</strong> "Mustang 1-1, Azeville Tower, cleared to land runway 07, wind 320 at 5 mph, green flare." <em>(2 green flares fire + confirming green flares on short final!)</em>
+  </div>
+
+  <div class="footer-meta">
+    <span>RESTRICTED</span>
+    <span>SECTION 2 &bull; SEQUENCE OF FLIGHT</span>
+    <span>3 &mdash; 1</span>
+  </div>
+</section>
+
+<!-- ======================= PAGE 4: FIGHTER CONTROL & MAYDAY ======================= -->
+<section class="page">
+  <div class="punches"><div class="punch"></div><div class="punch"></div><div class="punch"></div></div>
+
+  <div class="top-meta">
+    <span class="restricted">RESTRICTED</span>
+    <span class="section-tag">SECTION 3</span>
+  </div>
+
+  <div class="brush-banner">
+    <h2>Fighter Control (GCI) &amp; Mayday</h2>
+    <div class="sub">1944 Ground Radar Chain (Channel C) &bull; Instant Emergency Redirect</div>
+  </div>
+
+  <p style="font-size: 13px; margin: 0 0 10px;">In 1944 there were no AWACS planes &mdash; Allied ground radar stations tracked the skies from the coast. Our <strong>250 NM GCI radar net</strong> runs automatically on <strong>Channel C</strong> (no AWACS unit needed in the mission). It tracks all <strong>airborne hostile aircraft</strong> (fighters &amp; bombers); if no enemy planes are airborne, it reports <em>"Picture clean."</em></p>
+
+  <table class="wheel-tbl">
+    <thead>
+      <tr><th style="width:36%;">Say on Channel C (Wheel Path Below)</th><th>What Fighter Control Does</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="say-line">"Fighter Control, [Callsign], checking in"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Check In</span></td>
+        <td>Logs you onto the radar net, gives an immediate picture, and activates <strong>automatic threat &amp; merged warnings</strong>!</td>
+      </tr>
+      <tr>
+        <td><span class="say-line">"Fighter Control, request picture"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Request Tactical Picture</span></td>
+        <td>Lists all hostile air formations in radar range (Bearing, Range, Angels, Aspect from your nose).</td>
+      </tr>
+      <tr>
+        <td><span class="say-line">"Fighter Control, bogey dope"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Request Bandit Dope</span></td>
+        <td>Instant vector straight to the <strong>single closest enemy formation</strong> right now.</td>
+      </tr>
+      <tr>
+        <td><span class="say-line">"Fighter Control, ground target report" / "Any ground targets?"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Ground Target Report</span></td>
+        <td>On-demand recon report of the nearest enemy <strong>tank movement, armor, convoy, flak, artillery, or shipping</strong> with distance, relative position, and heading.</td>
+      </tr>
+      <tr>
+        <td><span class="say-line">"Vector nearest airfield" / "Bingo, RTB"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Heading to Nearest Field</span></td>
+        <td>Immediate compass heading &amp; distance to the closest friendly strip when lost, damaged, or low on fuel.</td>
+      </tr>
+      <tr>
+        <td><span class="say-line">"Fighter Control, checking out"</span><span class="wheel-sub">Wheel: Fighter Control &rarr; Leaving Frequency</span></td>
+        <td>Signs you off GCI alerts when switching to Channel B for landing.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="example-box">
+    <div class="ex-head">Sample GCI Intercept Call (Channel C)</div>
+    <strong>YOU (Ch C):</strong> "Fighter Control, Mustang 1-1, bogey dope."<br>
+    <strong>FIGHTER CONTROL:</strong> "Mustang 1-1, Fighter Control, bandit 045 for 18 miles, angels 12, hot, two contacts."
+  </div>
+
+  <h3>1944 Brevity Quick Decoder</h3>
+  <div class="two-col" style="font-size: 12.4px;">
+    <div>
+      &bull; <strong>ANGELS:</strong> Altitude in thousands of feet (<em>Angels 12</em> = 12,000 ft)<br>
+      &bull; <strong>BRAA:</strong> Bearing, Range (NM), Altitude, Aspect from you<br>
+      &bull; <strong>BANDIT / BOGEY:</strong> Confirmed enemy / Unidentified aircraft
+    </div>
+    <div>
+      &bull; <strong>HOT / FLANK / BEAM / DRAG:</strong> Head-on / Angled / Crossing / Running<br>
+      &bull; <strong>TALLY / NO JOY:</strong> Bandit in sight / No visual contact<br>
+      &bull; <strong>BINGO / WINCHESTER:</strong> Min fuel to return / Out of ammo
+    </div>
+  </div>
+
+  <div class="callout-box warn" style="margin-top: 12px;">
+    <strong>MAYDAY AUTO-EMERGENCY REDIRECT (WORKS ON ANY CHANNEL A, B, C, OR D!)</strong><br>
+    <span class="say-line">Say: "Mayday, Mayday, Mayday, [Callsign], engine failure!"</span> <span style="font-family:'Courier Prime',monospace;font-size:11.5px;color:#285678;">(Wheel: Mayday / Emergency &rarr; MAYDAY)</span><br>
+    Instantly locks <strong>Channel B</strong> to the <strong>nearest friendly airfield</strong>, pops <strong>3 Red Very flares &amp; Orange Smoke</strong> on the field, and reads the heading &amp; distance in your headset. Just tap <strong>Channel B</strong> and fly straight in for priority landing!
+  </div>
+
+  <div class="footer-meta">
+    <span>RESTRICTED</span>
+    <span>SECTION 3 &bull; FIGHTER CONTROL &amp; MAYDAY</span>
+    <span>4 &mdash; 1</span>
+  </div>
+</section>
+
+<!-- ======================= PAGE 5: CREW CHIEF, WINGMEN & TIPS ======================= -->
+<section class="page">
+  <div class="punches"><div class="punch"></div><div class="punch"></div><div class="punch"></div></div>
+
+  <div class="top-meta">
+    <span class="restricted">RESTRICTED</span>
+    <span class="section-tag">SECTION 4</span>
+  </div>
+
+  <div class="brush-banner">
+    <h2>Wingmen &amp; Quick Tips</h2>
+    <div class="sub">Flight Orders Without Digging Through Menus</div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 245px 1fr; gap: 20px; align-items: center; margin-bottom: 10px;">
+    <div class="art-frame" style="margin:0;">
+      <img src="manual-art/manual_crew_chief.jpg" alt="1944 USAAF Crew Chief pulling wheel chocks and giving thumbs up" style="max-height: 245px;">
+    </div>
+    <div>
+        Mac pulls your chocks and tops your tank,<br>
+        And patches holes from flank to flank.<br>
+        Just call him up &mdash; no menus deep &mdash;<br>
+        Before you roll out in a heap!
+      </div>
+      <p style="font-size: 12.6px; margin: 0;">Press <code>RShift + K</code> in the cockpit anytime to open your <strong>3 illustrated 1944 Kneeboard Cards</strong> (Radio &amp; Wheel, Sequence of Flight, and Voice &amp; Brevity). They are the first pages of the kneeboard.</p>
+    </div>
+  </div>
+
+  <h3>Voice-First Cheat Sheet (Wingmen &amp; Crystals)</h3>
+  <table class="wheel-tbl">
+    <thead>
+      <tr><th style="width:26%;">Category &amp; Channel</th><th>Say Over SRS PTT (Wheel Path Below)</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Arrival &amp; Crystals</strong><br><em>(Any Channel)</em></td>
+        <td><span class="say-line">"Channel B Azeville" &bull; "Set arrival Funtington" &bull; "Check crystals"</span><span class="wheel-sub">Wheel: General &rarr; Set Arrival (Ch B) / Show Radio Crystals</span></td>
+      </tr>
+      <tr>
+        <td><strong>Wingman &amp; Flight</strong><br><em>(Voice: Ch C &amp; D only!)</em></td>
+        <td><span class="say-line">"Two, cover me" &bull; "Two, rejoin" &bull; "Flight, engage bandits" &bull; "Two, attack my target" &bull; "Flight, attack ground" &bull; "Flight, finger four" &bull; "Flight, return to base"</span><span class="wheel-sub">Wheel: Flight / Wingman (7 slices, works on any channel; Ch A &amp; B voice stays purely ATC!)</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="example-box">
+    <div class="ex-head">Sample Combat Wingman Calls</div>
+    <strong>YOU (Ch C or D):</strong> "Two, cover me!" &rarr; <em>(Wingman 2 breaks immediately to clear your six.)</em><br>
+    <strong>YOU (Ch D):</strong> "Flight, finger four." &rarr; <em>(Entire flight shifts cleanly into Finger Four without Tower/GCI chiming in!)</em>
+  </div>
+
+  <div class="callout-box warn" style="margin-top: 12px;">
+    <strong>CHECK YOUR THROAT MIC! (Quick Troubleshooting)</strong><br>
+    &bull; <strong>Voice not going through?</strong> Open <strong>SRS Client &rarr; Audio</strong>, pick your microphone explicitly (instead of Windows Default), and click <em>Preview Audio</em> to confirm green mic bars.<br>
+    &bull; <strong>Binding a Radial Wheel button:</strong> Set <code>WheelJoystick</code> and <code>WheelButton</code> (1-based) in <code>config.jsonc</code>, then restart <code>DcsAtc.exe</code>.
+  </div>
+
+  <div class="footer-meta">
+    <span>RESTRICTED</span>
+    <span>SECTION 4 &bull; WINGMEN &amp; TIPS</span>
+    <span>5 &mdash; 1</span>
+  </div>
+</section>
+
+</body>
+</html>

@@ -10,7 +10,7 @@ partial class Ops
     const double NM = 1852, Ft = 0.3048, Kt = 0.514444;
     public record Call(string Role, string Station, string Text, double Freq = 0, Ops? To = null, bool All = false, int Lead = 0);   // Freq: own frequency (mission AWACS), 0 = from the config; To: call to this other player (tanker: the next one); All: to everyone (Gid 0, tanker turn A121)
     /// The player from the controllers' point of view.
-    public record Me(string Callsign, Telemetry? Tel, string Type, int Coalition, int Flight = 1, double Fuel = -1, double Freq = 0, Iff? Iff = null, string Modex = "");   // Flight: aircraft in the flight (player + AI wingmen); Fuel: tank 0–1, -1 unknown; Freq: SRS frequency of the call (MHz), 0 = menu/unknown
+    public record Me(string Callsign, Telemetry? Tel, string Type, int Coalition, int Flight = 1, double Fuel = -1, double Freq = 0, Iff? Iff = null, string Modex = "", bool Landing = false);   // Flight: aircraft in the flight (player + AI wingmen); Fuel: tank 0–1, -1 unknown; Freq: SRS frequency of the call (MHz), 0 = menu/unknown
 
     // ------------------------------------------------------------ World (Program sets it from DcsAtc-State.txt)
     /// #56: every trigger zone "Range ..." is one range; name and frequency come from the zone name (ParseRange). Freq 0 = the Range frequency of the config.
@@ -455,7 +455,7 @@ partial class Ops
     /// #15 (issue): GCI/CRC sector from config CenterSectors ("Gci": true) at the player's position (nearest center point inside its radius), null = none.
     /// It answers like the built-in GCI when no AWACS is up or when called on its frequency, and sees what the side's radars see.
     internal static CenterSector? GciOf(Me me) => me.Tel is not { } t ? null
-        : Tower.CenterSectors.Where(s => s.Gci && s.Fits(me.Coalition) && Dist(t.X, t.Z, s.Pos.X, s.Pos.Z) < s.RadiusNm * NM).MinBy(s => Dist(t.X, t.Z, s.Pos.X, s.Pos.Z));
+        : Tower.CenterSectors.Where(s => s.Gci && s.Fits(me.Coalition) && Dist(t.X, t.Z, s.Pos.X, s.Pos.Z) < s.RadiusNm * NM).MinBy(s => Dist(t.X, t.Z, s.Pos.X, s.Pos.Z)) ?? CoastalGci(me, t);
     static double GroupFreq(Dictionary<string, double> d, string g) => d.TryGetValue(g, out var f) ? f
         : d.GetValueOrDefault(Regex.Replace(g, @"\s*#\d+$", ""));   // spawned later (MOOSE "Name#001", MIST "Name #1"): frequency of the template
     /// TP7: radio frequency of the tanker group from the mission editor, 0 = none (config "Tanker").
@@ -566,10 +566,10 @@ partial class Ops
     /// Group = contacts ≤ 3 NM together (V10, per coalition); name = smallest unit id, stays the same in flight.
     static List<Grp> Hostiles(IReadOnlyList<Traffic> air, Me me, double now, bool neutral = false)
     {
-        var det = Detected.GetValueOrDefault(me.Coalition);
+        var det = Coastal(me) ? null : Detected.GetValueOrDefault(me.Coalition);   // Warbirds part 5: the coastal radar (floor 90 m AGL) replaces the sensor picture
         if (!firstSeen.TryGetValue(me.Coalition, out var fs)) firstSeen[me.Coalition] = fs = new();
         var act = hostileAct.GetValueOrDefault(me.Coalition);
-        var left = air.Where(a => a.InAir && (a.Coalition != 0 || neutral) && a.Coalition != me.Coalition && (det == null || det.ContainsKey(a.Id)) &&
+        var left = air.Where(a => a.InAir && (a.Coalition != 0 || neutral) && a.Coalition != me.Coalition && (det == null || det.ContainsKey(a.Id)) && !(Coastal(me) && CoastalLow(a)) &&
                                   (me.Tel == null || Dist(me.Tel.X, me.Tel.Z, a.X, a.Z) < RadarNm * NM)).OrderBy(a => a.Id).ToList();
         var res = new List<Grp>();
         while (left.Count > 0)   // ponytail: single-linkage O(n²), enough for DCS volumes
@@ -695,6 +695,7 @@ partial class Ops
         }
         if (t != null && OnGround(t)) { awacsIn = wasIn; return new() { A($"{c}, {awName}, check in airborne.") }; }   // R51: no radar contact on the ground (parked deletes the check-in via TickLive anyway)
         if (Regex.IsMatch(n, @"\b(?:leaving|climbing|descending|level|passing|maintaining) (?:angels|flight level)\b")) return new() { A($"{c}, {awName}, copy.") };   // i49 (log): altitude report is no request, "leaving angels 15" no check-out
+        if (Warbirds.Is(me.Type) && Warbirds.GroundRx.IsMatch(n)) return new() { A($"{c}, {awName}, {Warbirds.GroundReport(t, me.Coalition)}.") };   // Warbirds part 5: ground target report
         if (Has(n, "unable"))   // LD14 (ATP 1-02.1 UNABLE): tasking declined -> Abm gives the group to the next flight; winchester/bingo: no longer planned
         {
             ask = null; Abm.Unable(side, Flight(me), now);
@@ -861,7 +862,9 @@ partial class Ops
     string PictureCall(List<Grp> groups, Telemetry? t, Me me, double now, bool contact)
     {
         Told(groups.Take(3), t, now);
-        var pic = (contact ? "radar contact, " + (Tower.IffCheck && me.Iff is { Mode4: false } ? "parrot sour, " : "") : "") + Picture(groups, t, me.Coalition);   // FI1 I5: no Mode 4 (ATP 1-02.1 PARROT/SOUR)
+        var more = 0;
+        if (t != null && Warbirds.Is(me.Type)) (groups, more) = WbCap(groups, t);   // Warbirds part 5: nearest 2 formations (+1 within 45 NM)
+        var pic = (contact ? "radar contact, " + (Tower.IffCheck && me.Iff is { Mode4: false } ? "parrot sour, " : "") : "") + Picture(groups, t, me.Coalition) + WbMore(more);   // FI1 I5: no Mode 4 (ATP 1-02.1 PARROT/SOUR)
         if (t == null || groups.FirstOrDefault(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z) < 30 * NM && Hot(g.Lead, t) && !Own(g) && Tgt(g) == "") is not { } thr) return pic;
         Told(new[] { thr }, t, now, true);
         return $"{With($"threat, {Nm(thr)} {Braa(t, thr.Lead)}", Fill(thr, true))}. {Cap(pic)}";
@@ -1457,7 +1460,7 @@ partial class Ops
         var tk = tank >= 2 ? Tankers(air, me).FirstOrDefault(k => k.A.Group == tanker) : null;
         if (tk != null && Dist(t.X, t.Z, tk.A.X, tk.A.Z) > 25 * NM) { tank = 0; afterFull = false; OffLine(); tk = null; }   // away from the tanker (LA16: join from up to 20 NM)
         if (tk != null && TankerCoach(me, t, tk, now) is { } tc) return new() { tc };
-        return awacs && AwacsAuto(me, t, air, now) is { } call ? new() { call } : new();
+        return awacs && AwacsAuto(me, t, air, now) is { } call && !WbHold(call, me, t, air, now) ? new() { call } : new();
     }
 
     // Tanker coaching and turn call (V18), roughly from the positions at one-second rate
@@ -2944,6 +2947,7 @@ partial class Ops
             check(Enumerable.Range(1, 300).All(s => oq.Tick(me, air, s, false).Count == 0), "Tanker N38: Schalter aus -> keine Vektoren");
             Vectors = true;
         }
+        WbGciTest(check);   // Warbirds part 5
         JtacTest(check);   // J6-J12
         Vectors = vecs;
         Bulls.Clear(); Range = null; Beacons.Clear(); Tracks.Clear(); (IdSec, AwacsBullseye, FadeSec, ScanSec) = (idSec, awBulls, fadeSec, scanSec); labels.Clear(); killed.Clear(); scope.Clear(); firstSeen.Clear(); hostileAct.Clear(); net.Clear(); Abm.Reset();
