@@ -166,11 +166,35 @@ local function wheelPoll()
   if not ok then wheel.dead = true net.log('DcsAtcHook: Rad-Fenster abgeschaltet: ' .. tostring(err)) end   -- no GUI (dedicated server) or another dxgui: once, not every frame
 end
 
+-- Tanker radio messages for players the app cannot press keys for: the app writes "unit|group|event" to DcsAtc-Menu\*.nat, the SERVER environment sends it
+-- (Skydogs: Communicator:sendMessage, event 4125 Intent to refuel / 4127 Ready pre-contact; receiver as the numeric communicator id)
+local NATIVE = [[local s, g = Unit.getByName(%q), Group.getByName(%q)
+local r = g and g:getUnits()[1]
+local sc, rc = s:getCommunicator(), r:getCommunicator()
+sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = %d, sender = sc, receiver = rc, parameters = {} }, rc:tonumber())]]
+local function nativePoll()
+  if not lfs.attributes(inDir) then return end
+  for f in lfs.dir(inDir) do
+    if f:sub(-4) == '.nat' then
+      local path = inDir .. '\\' .. f
+      local h = io.open(path, 'r')
+      local text = h and h:read('*a')
+      if h then h:close() os.remove(path) end
+      local u, g, ev = (text or ''):match('^([^|]+)|([^|]+)|(%d+)$')
+      if u and (ev == '4125' or ev == '4127') then
+        local ok, res, good = pcall(net.dostring_in, 'server', string.format(NATIVE, u, g, tonumber(ev)))
+        if not ok or good == false then net.log('DcsAtcHook: Tankerbefehl: ' .. tostring(res)) end
+      end
+    end
+  end
+end
+
 function cb.onSimulationFrame()
   local now = os.clock()
   if now >= wheel.next then wheel.next = now + 0.05; wheelPoll() end
   if now < nextPoll then return end
   nextPoll = now + 0.3
+  nativePoll()
   if Sim.isServer() or not lfs.attributes(outDir) then return end
   for f in lfs.dir(outDir) do
     if f:sub(-4) == '.txt' then

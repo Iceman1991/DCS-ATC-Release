@@ -580,7 +580,11 @@ static partial class Program
                 if (p.Ops.Menu is { } mn && Cfg.CommsKey != 0 && MissionData && p == Host())   // basket/boom only via the DCS menu: "Intent to refuel" (mission looks it up in the list) or "Ready pre-contact"
                     TankerMenu(p, mn.Step, mn.Group);
                 else if (p.Ops.Menu is { } lm && MissionData)
-                    AiCmd($"LOUD;{lm.Group}");   // issue #45: other player / dedicated server presses the DCS menu himself, but a muted DCS tanker ignores it: only un-mute
+                {
+                    AiCmd($"LOUD;{lm.Group}");   // a muted DCS tanker ignores the menu: un-mute first
+                    if (TankerAction(lm.Step, null) is var na && na != "none")   // no key for this player: the DCS hook sends the message from the server (Skydogs)
+                        AiCmd($"{p.Unit}|{lm.Group}|{(na == "intent" ? 4125 : 4127)}", true, ".nat");
+                }
                 p.Ops.Menu = null;
                 foreach (var cm in p.Ops.Cmds.ToList()) AiCmd(cm);   // J4/J6: MARK / LASE / LASEOFF
                 p.Ops.Cmds.Clear();

@@ -1926,6 +1926,8 @@ static partial class Program
                 lp.CalledOn = 255.5;
                 foreach (var said in new[] { "Texaco, Enfield 1-1, request rejoin", "Texaco, Enfield 1-1, visual" })
                     Request(lp, $"Tanker: {said}", "SRS", false, null, 0.84);
+                lp.Ops.DcsIntent = true;   // DCS has the intent: the next step is Ready pre-contact
+                Request(lp, "Tanker: Texaco, Enfield 1-1, pre-contact", "SRS", false, null, 0.84);
             }
             finally
             {
@@ -1933,7 +1935,7 @@ static partial class Program
                 Pilots.Clear(); foreach (var kv in lPb) Pilots[kv.Key] = kv.Value;
                 while (SayQueue.TryTake(out _)) { }
             }
-            if (lc.Count(c => c == "LOUD;Aerial-1") != 1 || lc.Any(c => c.StartsWith("MENU;"))) throw new Exception("Tanker LOUD (#45): " + string.Join(" | ", lc));
+            if (lc.Count(c => c == "LOUD;Aerial-1") != 2 || lc.Any(c => c.StartsWith("MENU;")) || lc.Count(c => c == "U7|Aerial-1|4125") != 1 || lc.Count(c => c.EndsWith("|4127")) != 1 || lc.Any(c => c.EndsWith("|none"))) throw new Exception("Tanker LOUD (#45): " + string.Join(" | ", lc));
             Console.WriteLine("OK   Tanker LOUD (#45): ohne TankerMenu (Dedicated Server, anderer Spieler, CommsKey 0) entstummt die App den DCS-Tanker per LOUD;Gruppe, kein MENU");
         }
         // Frequency selects the airfield (radio wheel/F10, without via): without SRS the nearest; only Batumi tuned -> Batumi despite nearer Kobuleti; two tuned -> running flow (not parked/logged out), otherwise the nearest;
