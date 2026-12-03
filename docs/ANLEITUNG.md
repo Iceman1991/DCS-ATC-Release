@@ -79,6 +79,11 @@ Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an,
 | KI-Funk | KI-Verkehr spricht mit den Lotsen, Sprüche der KI-Flüge (Fox, Splash, Bingo) |
 | JTAC / FAC(A) | Lage, 9-Liner, Markierung, Laser, Wirkungsmeldung |
 | Bodenpersonal | Crew Chief, Tank- und Munitionswagen, Feuerwehr |
+| GCI / Bodenradar | Die Bodenradarstationen der Mission (Übergabe, Abdeckungsmeldungen, eigene Stimmen, Kneeboard-Seite GCI), das GCI, das ohne AWACS antwortet, GCI-Sektoren aus der Config und Fighter Control auf den WWII-Karten. Ein AWACS in der Luft gehört zu „AWACS“ |
+| CSAR | Abgeschossene Piloten, „will pick up“, Rauch und Leuchtkugel |
+| Prüfflug / Fluglehrer | Der Prüfflug mit dem Fluglehrer im Bordfunk |
+| Wingman-Sprachbefehle | „Two, go trail“, „Flight, engage“ und die Funkrad-Seite Flight / Wingman |
+| Missionsskripte | `DCSATC.say` und `DCSATC_CONFIG` einer Mission; abgewählt ignoriert die App sie und schreibt je Mal eine Logzeile |
 
 Ein abgewähltes Modul schweigt, DCS-ATC hört seine Frequenz nicht ab, und es fehlt im Funkrad und im F10-Menü. Das passt, wenn im Mehrspieler ein echter Spieler AWACS oder Tower macht, oder wenn du nur Tanker und AWACS willst. Installiert werden immer alle Dateien. Radio Check, Say again und das Debriefing bleiben immer da.
 

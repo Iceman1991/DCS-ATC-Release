@@ -97,12 +97,14 @@ local function start()
   -- Modules picked in the installer or settings window (DcsAtcModules.txt: "atc,awacs,…"); missing file = all on
   local MODS
   pcall(function() local h = io.open(lfs.writedir() .. "Scripts\\DcsAtc\\DcsAtcModules.txt", "r") if h then MODS = {} for w in (h:read("*a") or ""):lower():gmatch("%w+") do MODS[w] = true end h:close() end end)
+  if MODS and not MODS.m4 then for _, m in ipairs({ "gci", "csar", "checkride", "wingman", "mission" }) do MODS[m] = true end end   -- list from before these modules (no marker m4): on, like Program.LoadModules
   local function on(m) return not MODS or MODS[m] == true end
   if not on("crew") then OPT.crew = false end
   local function textOn(t)   -- like Program.TextOn (radio wheel): prefix = module, unprefixed = ATC; radio check, say again, debrief always
     local p = t:match("^(%a+):")
     if p == "Range" then return on("range") elseif p == "AWACS" then return on("awacs") and (not t:find("tanker") or on("tanker"))
-    elseif p == "Tanker" then return on("tanker") elseif p == "Carrier" then return on("carrier") elseif p == "JTAC" then return on("jtac") elseif p == "Center" then return on("center") end
+    elseif p == "Tanker" then return on("tanker") elseif p == "Carrier" then return on("carrier") elseif p == "JTAC" then return on("jtac") elseif p == "Center" then return on("center")
+    elseif p == "CSAR" then return on("csar") elseif p == "Flight" then return on("wingman") elseif t == "checkride" then return on("checkride") end
     return t == "radio check" or t == "say again" or t == "debrief" or t == "mark log" or on("atc")
   end
   local onOpt = {}   -- [name] = function() – apply immediately

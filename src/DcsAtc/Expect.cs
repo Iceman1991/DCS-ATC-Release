@@ -489,7 +489,7 @@ static partial class Program
         var (aw, jf, ff) = (Cfg.Frequencies["AWACS"], Cfg.Frequencies["JTAC"], 251.5);
         LoadModules("core,atc,tanker");
         Want(!RoleOn("JTAC") && !RoleOn("FACA") && !TextOn("JTAC: checking in") && !ListenFreqs(new()).Contains(jf) && !Wheel.Mod(Wheel.All).Any(i => i.Label == "JTAC"), "jtac aus: Rolle/Funkrad/Frequenz");
-        LoadModules("jtac");
+        LoadModules("jtac,m4");
         Want(RoleOn("JTAC") && RoleOn("FACA") && TextOn("JTAC: in") && ListenFreqs(new()).Contains(jf) && ListenFreqs(new()).Contains(ff) && string.Join(",", Wheel.Mod(Wheel.All).Select(i => i.Label)) is "JTAC,Allgemein" or "JTAC,General",
              "nur jtac: Rolle/Funkrad/Frequenzen " + string.Join(",", Wheel.Mod(Wheel.All).Select(i => i.Label)));
         LoadModules(null);
@@ -521,7 +521,26 @@ static partial class Program
         Want(!Top().Contains("Center") && !RoleOn("Center") && Said("Center: checking in") == 0, "center aus: " + Top());
         LoadModules("core,atc,center,m3");
         Want(Top().Contains("Center") && RoleOn("Center") && Sub("Center").Contains("Center: request direct"), "center an: " + Top());
-        LoadModules("awacs");
+        // modules gci, csar, checkride, wingman, mission: a list without the marker m4 (older version) keeps them on, with m4 each one off = its feature silent
+        LoadModules("core,atc,awacs");
+        Want(new[] { "gci", "csar", "checkride", "wingman", "mission" }.All(On) && TextOn("CSAR: will pick up") && TextOn("checkride"), "Liste ohne m4: neue Module an");
+        LoadModules("core,atc,awacs,m4");
+        Want(!new[] { "gci", "csar", "checkride", "wingman", "mission" }.Any(On) && !TextOn("CSAR: will pick up") && !TextOn("checkride") && !TextOn("Flight: rejoin") && TextOn("radio check"), "Liste mit m4: neue Module aus");
+        Want(Said("CSAR: will pick up") == 0 && Said("checkride") == 0 && WingCmd("flight rejoin", p.Callsign) == null && WingFreqs(p, new double[0]).Length == 0, "csar/checkride/wingman aus: still");
+        {
+            while (SayQueue.TryTake(out _)) { }
+            OnEvent("SAY;251.000;2;7;radio;;Batumi;hello there"); OnEvent("CFG;{\"Frequencies\":{\"Tanker\":257.0}}");
+            Want(!SayQueue.TryTake(out _) && Cfg.Frequencies["Tanker"] == tk, "mission aus: SAY/CFG ignoriert");
+        }
+        LoadModules("core,atc,csar,checkride,wingman,mission,m4");
+        Want(Said("CSAR: will pick up") > 0 && Said("checkride") > 0 && WingCmd("flight rejoin", p.Callsign) != null, "csar/checkride/wingman an: antwortet");
+        p.Ride = null;
+        {
+            while (SayQueue.TryTake(out _)) { }
+            OnEvent("SAY;251.000;2;7;radio;;Batumi;hello there");
+            Want(SayQueue.TryTake(out _), "mission an: SAY durchgelassen");
+        }
+        LoadModules("awacs,m4");
         Want(Top() == "AWACS,Allgemein" || Top() == "AWACS,General", "nur awacs: Oberebene " + Top());
         Want(Sub("AWACS") is var a && a.Contains("AWACS: request picture") && !a.Contains("AWACS: vector to tanker"), "nur awacs: kein nearest tanker " + Sub("AWACS"));
         Want(Sub(L("Allgemein", "General")) == "radio check,say again,Debriefing / Log,settings", "nur awacs: Allgemein " + Sub(L("Allgemein", "General")));

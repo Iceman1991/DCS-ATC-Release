@@ -116,7 +116,7 @@ static partial class Program
     static string gciShown = "";
     static void WriteGciPage()
     {
-        if (TestRun || Dedicated || !Cfg.KneeboardPages || Host() is not { } h || Kneeboard.GciLines(Ops.Stations.GetValueOrDefault(h.Coalition) ?? new()) is not { } lines) return;
+        if (TestRun || Dedicated || !Cfg.KneeboardPages || !On("gci") || Host() is not { } h || Kneeboard.GciLines(Ops.Stations.GetValueOrDefault(h.Coalition) ?? new()) is not { } lines) return;
         var text = string.Join("\n", lines);
         if (text == gciShown) return;   // the mission data come every second: only a change is written
         try
