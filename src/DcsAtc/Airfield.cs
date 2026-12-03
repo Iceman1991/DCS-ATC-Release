@@ -386,7 +386,7 @@ public class Airfield
                 foreach (var (rv, vi) in (r.Value.ValueKind == JsonValueKind.Array ? r.Value.EnumerateArray().ToArray() : new[] { r.Value }).Select((v, i) => (v, i)))   // Forum (Lt_Jaeger): "STRYK": [ {...}, {...} ] = one name, one variant per runway
                 {
                     var (to, rws) = (dep ? "" : rv.GetProperty("to").GetString()!, rv.GetProperty("rwy").EnumerateArray().Select(v => v.GetString()!).ToArray());
-                    var pts = rv.GetProperty("pts").EnumerateArray().Select(p =>
+                    var pts = (rv.TryGetProperty("pts", out var ptj) ? ptj.EnumerateArray().ToArray() : Array.Empty<JsonElement>()).Select(p =>
                     {
                         var (x, z) = Pos(p.GetProperty("pos"));
                         var (cross, ft) = new[] { ("above", "at or above"), ("at", "at"), ("below", "at or below") }
@@ -400,6 +400,9 @@ public class Airfield
                         var fix = p.GetProperty("fix").GetString()!;
                         return (p.TryGetProperty("silent", out var sl) && sl.ValueKind == JsonValueKind.True && !Silent(fix) ? "_" + fix : fix, x, z, ft, cross, ft2);   // #57
                     }).ToArray();
+                    if (rv.TryGetProperty("after", out var aft))   // #73 (LtJaeger): "after": "FYTTR FIVE" = the points of that (earlier) entry for this runway come first, "pts" continue it
+                        pts = ((dep ? Departures : Routes).Values.FirstOrDefault(o => string.Equals(o.Name, aft.GetString(), StringComparison.OrdinalIgnoreCase) && o.Rwy.Intersect(rws).Any())
+                            ?? throw new FormatException($"{Name} {key} {r.Name}: \"after\": \"{aft.GetString()}\" is not defined above for runway {string.Join("/", rws)}")).Pts.Concat(pts).ToArray();
                     if (pts.Length == 0) throw new FormatException($"{Name} {key} {r.Name}: \"pts\" is empty");
                     if (!dep && rws.FirstOrDefault(rw => !(Entry.TryGetValue(rw, out var en) && en.Any(e => e.Crp == to))) is { } bad)
                         throw new FormatException($"{Name} route {r.Name}: \"to\": \"{to}\" is no entry of runway {bad}");

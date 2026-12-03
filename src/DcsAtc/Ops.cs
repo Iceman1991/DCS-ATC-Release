@@ -10,7 +10,7 @@ partial class Ops
     const double NM = 1852, Ft = 0.3048, Kt = 0.514444;
     public record Call(string Role, string Station, string Text, double Freq = 0, Ops? To = null, bool All = false, int Lead = 0);   // Freq: own frequency (mission AWACS), 0 = from the config; To: call to this other player (tanker: the next one); All: to everyone (Gid 0, tanker turn A121)
     /// The player from the controllers' point of view.
-    public record Me(string Callsign, Telemetry? Tel, string Type, int Coalition, int Flight = 1, double Fuel = -1, double Freq = 0, Iff? Iff = null, string Modex = "", bool Landing = false);   // Flight: aircraft in the flight (player + AI wingmen); Fuel: tank 0–1, -1 unknown; Freq: SRS frequency of the call (MHz), 0 = menu/unknown
+    public record Me(string Callsign, Telemetry? Tel, string Type, int Coalition, int Flight = 1, double Fuel = -1, double Freq = 0, Iff? Iff = null, string Modex = "", bool Landing = false, int Id = 0);   // Flight: aircraft in the flight (player + AI wingmen); Fuel: tank 0–1, -1 unknown; Freq: SRS frequency of the call (MHz), 0 = menu/unknown
 
     // ------------------------------------------------------------ World (Program sets it from DcsAtc-State.txt)
     /// #56: every trigger zone "Range ..." is one range; name and frequency come from the zone name (ParseRange). Freq 0 = the Range frequency of the config.
@@ -147,7 +147,7 @@ partial class Ops
     {
         n = Blank(n, own);
         return Range != null && (Regex.IsMatch(n, @"^range\b") || Has(n, "range control", "range alpha", "range ") || Ranges.SelectMany(CallWords).ToList() is { Count: > 0 } cw && Regex.IsMatch(n.TrimStart(), "^" + CallRx(cw))) ? "Range"   // call sign only at the start (station is called first; "north" in "request vectors north" is no range call); A17: without a range zone in the mission no range controller
-          : Has(n, "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "spike", "request sort", "picture", "bogey dope") || Named(AwacsFreq, n)
+          : Has(n, "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "spike", "request sort", "picture", "bogey dope") || Named(AwacsFreq, n) || StationCalled(n)
             || Has(n, "declare") && !Has(n, "tower", "ground", "approach", "departure", "mayday", "pan pan", "emergency") && Regex.IsMatch(n, @"\bdeclare\b(?: [a-z]+){0,3}? \d") ? "AWACS"
           : Has(n, "tanker", "shell", "texaco", "arco", "refuel") || Named(TankerFreq, n) ? "Tanker"
           : Regex.IsMatch(n, @"\b(?:jtac|fac a|faca|forward air controller)\b") || Leaders.Any(l => CsKey(l) is { Length: > 2 } k && Has(n, k)) ? "JTAC"   // J5
@@ -447,11 +447,11 @@ partial class Ops
     /// Own AWACS (the nearest) with call name and frequency from the mission ("Magic11" -> Magic), otherwise Overlord / config.
     internal static Traffic? AwacsOf(IReadOnlyList<Traffic> air, Me me) => air.Where(a => Aw(a, me)).MinBy(a => me.Tel == null ? 0 : Dist(me.Tel.X, me.Tel.Z, a.X, a.Z));
     static bool Aw(Traffic a, Me me) => a.InAir && a.Coalition == me.Coalition && Regex.IsMatch(a.Type, "E-3|E-2|A-50|KJ-2000");
-    internal static string AwacsName(Traffic? a, Me me) => a == null && GciOf(me) is { } g ? g.Name : a == null && Gci.Contains(me.Coalition) ? (me.Coalition == 1 ? "Moscow" : "Magic") :   // GCI (V19), #15 own GCI sector
+    internal static string AwacsName(Traffic? a, Me me, string? cur = null) => a == null && GciOf(me) is { } g ? g.Name : a == null && Resp(me, cur) is { } rs ? rs.Name : a == null && Gci.Contains(me.Coalition) ? (me.Coalition == 1 ? "Moscow" : "Magic") :   // GCI (V19), #15 own GCI sector
         a != null && CsWord(a) is { } s ? s : a != null && Callsigns.TryGetValue(a.Group, out var cs) && Regex.IsMatch(cs, @"^\d+$") ? Digits(cs) : "Overlord";   // plain number: "two four seven" (A117)
     /// Letter call name of the group's DCS callsign ("Texaco11" / "Texaco 1-1" -> Texaco), null = none.
     static string? CsWord(Traffic a) => Callsigns.TryGetValue(a.Group, out var cs) && Regex.Match(cs, "^[A-Za-z]{3,}").Value is { Length: > 0 } s ? Cap(s.ToLowerInvariant()) : null;
-    internal static double AwacsFreqOf(Traffic? a, Me? me = null) => a == null ? (me != null && GciOf(me) is { } g ? g.Freq : 0) : GroupFreq(AwacsFreq, a.Group);
+    internal static double AwacsFreqOf(Traffic? a, Me? me = null, string? cur = null) => a == null ? (me != null && GciOf(me) is { } g ? g.Freq : me != null && Resp(me, cur) is { } rs ? rs.Freq : 0) : GroupFreq(AwacsFreq, a.Group);
     /// #15 (issue): GCI/CRC sector from config CenterSectors ("Gci": true) at the player's position (nearest center point inside its radius), null = none.
     /// It answers like the built-in GCI when no AWACS is up or when called on its frequency, and sees what the side's radars see.
     internal static CenterSector? GciOf(Me me) => me.Tel is not { } t ? null
@@ -479,7 +479,7 @@ partial class Ops
         return a;
     }
     int awId = -1;
-    void SetAwacs(IReadOnlyList<Traffic> air, Me me) { var a = MyAwacs(air, me); awName = AwacsName(a, me); awFreq = AwacsFreqOf(a, me); side = me.Coalition; flight = Flight(me); }
+    void SetAwacs(IReadOnlyList<Traffic> air, Me me) { var a = MyAwacs(air, me); if (a == null && stName == "" && GciOf(me) == null) stName = StationOf(me)?.Name ?? ""; awName = AwacsName(a, me, stName); awFreq = AwacsFreqOf(a, me, stName); side = me.Coalition; flight = Flight(me); }
 
     // LK3: group names per side, not per player: all players and AI flights of a side hear the same AWACS and talk about the same group
     static readonly Dictionary<int, Dictionary<int, string>> labels = new();   // side -> enemy unit -> "north group"
@@ -514,7 +514,7 @@ partial class Ops
         /// Identification and fill-ins individually: identification, count, speed, altitude band, type (null = none)
         public string?[] Parts => new[] { Id, Count == 1 ? "single" : Count == 2 ? "two contacts" : $"heavy, {Count} contacts",
             Lead.Speed / Kt > 900 ? "very fast" : Lead.Speed / Kt >= 600 ? "fast" : null,
-            Lead.AltMsl / Ft > 40000 ? "high" : Lead.AltMsl / Ft - Math.Max(0, Airfield.Map.TerrainFt(Lead.X, Lead.Z, 0.5)) < 1000 ? "low" : null,   // low: map grid (V15), without: MSL
+            NoAlt.Contains(Lead.Id) ? null : Lead.AltMsl / Ft > 40000 ? "high" : Lead.AltMsl / Ft - Math.Max(0, Airfield.Map.TerrainFt(Lead.X, Lead.Z, 0.5)) < 1000 ? "low" : null,   // low: map grid (V15), without: MSL
             Known ? Flights.Nato(Lead.Type) ?? TypeSay(Lead.Type) : null };
     }
 
@@ -626,7 +626,7 @@ partial class Ops
         double brg = Bearing(t.X, t.Z, a.X, a.Z), back = Bearing(a.X, a.Z, t.X, t.Z), hdg = a.Hdg * 180 / Math.PI;
         double off = HdgDiff(hdg, back);
         var aspect = off <= 30 ? "hot" : off <= 70 ? $"flank {Card(hdg)}" : off <= 120 ? $"beam {Card(hdg)}" : $"drag {Card(hdg)}";
-        return $"BRAA {Brg(brg)}, {Miles(Dist(t.X, t.Z, a.X, a.Z))}, {Thousand(a.AltMsl)}, {aspect}";
+        return $"BRAA {Brg(brg)}, {Miles(Dist(t.X, t.Z, a.X, a.Z))}, {AltSay(a)}, {aspect}";
     }
 
     /// LK4 (ATP 1-02.1: PICTURE in bullseye format; BRAA for one flight): picture and situation updates with bullseye, if the mission has one and AwacsBullseye is on
@@ -636,8 +636,8 @@ partial class Ops
     (double X, double Z)? Bull() => AwacsBullseye && !braaType && (Bulls.TryGetValue(side, out var b) || Bulls.TryGetValue(0, out b)) ? b : null;
     /// Location for picture/updates: "bullseye 030, 45, 20 thousand, track south" (same for all), without bullseye BRAA from the player.
     string Loc(Grp g, Telemetry? t) => Bull() is { } b
-        ? $"bullseye {Brg(Bearing(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {Miles(Dist(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {Thousand(g.Lead.AltMsl)}, track {Card(g.Lead.Hdg * 180 / Math.PI)}"
-        : t != null ? Braa(t, g.Lead) : Thousand(g.Lead.AltMsl);
+        ? $"bullseye {Brg(Bearing(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {Miles(Dist(b.X, b.Z, g.Lead.X, g.Lead.Z))}, {AltSay(g.Lead)}, track {Card(g.Lead.Hdg * 180 / Math.PI)}"
+        : t != null ? Braa(t, g.Lead) : AltSay(g.Lead);
     string Describe(Grp g, Telemetry? t)
     {
         return With(Loc(g, t), Fill(g, true)) + Tgt(g);
@@ -669,7 +669,8 @@ partial class Ops
         if (Has(n, "say again", "repeat last", "repeat your last")) return last == null ? new() : new() { A(last) };   // LD14: the player asks again -> last call to him (no check-in)
         var (wasIn, wasRc) = (awacsIn, radarContact);   // "say again" is not a check-in (otherwise after a mishear while taxiing an unasked "radar contact, picture" after takeoff)
         awacsIn = true;
-        if (t != null && !OnGround(t)) radarContact = true;  // R50: any reply in the air (also low after takeoff) is the radar contact, otherwise "radar contact, picture" still comes while climbing
+        bool blind = StationMode(air, me) && StationOf(me) == null;   // A2: no station sees him
+        if (t != null && !OnGround(t) && !blind) radarContact = true;  // R50: any reply in the air (also low after takeoff) is the radar contact, otherwise "radar contact, picture" still comes while climbing
         SetAwacs(air, me); braaType = AwacsBraaTypes.Any(p => p != "" && me.Type.StartsWith(p, StringComparison.OrdinalIgnoreCase));   // Issue #72: his own replies in BRAA
         var groups = Hostiles(air, me, now);
         if (t != null) groups = groups.OrderBy(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z)).ToList();
@@ -687,13 +688,14 @@ partial class Ops
                         || Has(n, "switching", "frequency change") || Has(n, "pushing", "contacting") && Has(n, "tower", "ground", "approach", "departure", "control", "center", "centre");
         if (toTanker || Has(n, "check out", "checking out"))
         {
-            awacsIn = onStation = false; awId = -1; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
+            awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
             var home = t == null ? null : fields.Where(f => f.Side == 0 || f.Side == me.Coalition).MinBy(f => Dist(t.X, t.Z, f.X, f.Z));
             if (!toTanker && home != null && Dist(t!.X, t.Z, home.X, home.Z) > 60 * NM && CenterFor(me.Coalition, t.X, t.Z) is { } cn)   // A6: home farther than 60 NM -> the Center takes over
                 return new() { A($"{c}, {awName}, copy checking out, contact {cn.Name} {FreqSay(cn.Freq)}.") };
             return new() { A($"{c}, {awName}, copy checking out, {OneOf("good day", "good luck")}.") };
         }
         if (t != null && OnGround(t)) { awacsIn = wasIn; return new() { A($"{c}, {awName}, check in airborne.") }; }   // R51: no radar contact on the ground (parked deletes the check-in via TickLive anyway)
+        if (blind) return new() { A($"{c}, {awName}, no radar contact, climb angels 5 for contact.") };   // A2: below the radar floor or out of coverage
         if (Regex.IsMatch(n, @"\b(?:leaving|climbing|descending|level|passing|maintaining) (?:angels|flight level)\b")) return new() { A($"{c}, {awName}, copy.") };   // i49 (log): altitude report is no request, "leaving angels 15" no check-out
         if (Warbirds.Is(me.Type) && Warbirds.GroundRx.IsMatch(n)) return new() { A($"{c}, {awName}, {Warbirds.GroundReport(t, me.Coalition)}.") };   // Warbirds part 5: ground target report
         if (Has(n, "unable"))   // LD14 (ATP 1-02.1 UNABLE): tasking declined -> Abm gives the group to the next flight; winchester/bingo: no longer planned
@@ -981,6 +983,7 @@ partial class Ops
         var ev = new Dictionary<Grp, (string E, string Tok, string[] Old)>();
         var since = new Dictionary<string, double>();
         // LD10: the AWACS is gone, a ground radar (GCI) of the side takes over -> with its own callsign radar contact and picture to everyone checked in
+        if (StationMode(air, me) && StationCall(me, t) is { } sc) return sc;   // A1/A2
         if (lost) return A($"{c}, {awName}, {PictureCall(groups.Select(x => x.G).ToList(), t, me, now, true)}.");
         // LD8: "single group" becomes a name as soon as a second group is there -> short picture to him (at most every 60 s)
         if (single.Count > 0 && groups.Count >= 2 && now - renameAt >= 60 && groups.Any(x => x.G.Ids!.Any(single.Contains) && Nm(x.G) != "single group"))
@@ -1003,7 +1006,7 @@ partial class Ops
         Call? Upd(Grp g, string s) { groupsTold.UnionWith(g.Ids!); hadContacts = true; lastTold = now; Nm(g); return Bull() != null ? ToAll($"{awName}, {s}.") : A($"{c}, {awName}, {s}."); }   // LK4: situation update to all (Bullseye)
         var nk = $"{me.Coalition}:{awFreq}:";   // A64: blocks only what another player of the same side has just heard on the frequency
         bool Heard(string k, double s) => net.TryGetValue(nk + k, out var w) && w.By != this && now - w.At < s;
-        if (!radarContact && t.Agl > 900)
+        if (!radarContact && (StationMode(air, me) ? StationOf(me, stName) != null : t.Agl > 900))
         {
             radarContact = true;
             return A($"{c}, {awName}, {PictureCall(groups.Select(x => x.G).ToList(), t, me, now, true)}.");
@@ -1428,7 +1431,7 @@ partial class Ops
             Cold();   // landed / gone: range free
             if (t == null || t.Ias < 5)   // shut down: next flight with a new picture; touch-and-go keeps radar contact and reported items
             {
-                radarContact = awacsIn = hadContacts = onStation = false; awId = -1;
+                radarContact = awacsIn = hadContacts = onStation = stBlind = false; awId = -1; stName = "";
                 groupsTold.Clear(); committed.Clear(); threatTold.Clear(); mergeTold.Clear(); judy.Clear(); members.Clear(); seenAt.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); watching = false;   // LK3: group names belong to the side, not the flight
                 if (cas > 0 && t == null) CasEnd();   // R418: telemetry gone; forum Killg0re NL: standing on the ground is no end of the contact (helicopter on the ground / FARP), "checking out" and the 10-minute idle rule in JtacTick free the controller
                 RangeReset(); checkedIn = false;   // R131: landing/shutdown ends the range visit (debrief and rgPasses stay), touch-and-go stays checked in; the new flight starts with check-in again
@@ -2947,6 +2950,7 @@ partial class Ops
             check(Enumerable.Range(1, 300).All(s => oq.Tick(me, air, s, false).Count == 0), "Tanker N38: Schalter aus -> keine Vektoren");
             Vectors = true;
         }
+        StationTest(check);   // A1/A2
         WbGciTest(check);   // Warbirds part 5
         JtacTest(check);   // J6-J12
         Vectors = vecs;

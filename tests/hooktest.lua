@@ -79,7 +79,20 @@ net.dostring_in = function() return 'boom', false end
 nat('a.nat', 'U7|Aerial-1|4125') files = { 'a.nat' } clock = clock + 10
 cb.onSimulationFrame()
 check(#logs == nl + 1 and logs[#logs]:find('boom'), 'Fehler im Server-Code: eine Logzeile')
+-- Teil D: wingman orders "unit|par|wMsgLeader..." and tanker release by name; names outside the whitelist and bad recipients are dropped
+lfs.attributes = function() return {} end
+codes = {} files = { 'w1.nat', 'w2.nat', 'w3.nat', 'w4.nat', 'w5.nat', 'w6.nat' }
+net.dostring_in = function(env, code) codes[#codes + 1] = { env, code } return '', true end
+nat('w1.nat', 'U7|1|wMsgLeaderGoTrail') nat('w2.nat', 'U7|5|wMsgLeaderEngageBandits') nat('w3.nat', 'U7|1|wMsgLeaderGroundRepair')
+nat('w4.nat', 'U7|9|wMsgLeaderGoTrail') nat('w5.nat', 'U7|Aerial-1|wMsgLeaderStopRefueling') nat('w6.nat', 'U7|Aerial-1|wMsgLeaderGoTrail')
+clock = clock + 10
+cb.onSimulationFrame()
+local w1, w2, w5 = codes[1] and codes[1][2] or '', codes[2] and codes[2][2] or '', codes[3] and codes[3][2] or ''
+check(#codes == 3 and w1:find('for i = 2, 2 do', 1, true) and w1:find('event = Message.wMsgLeaderGoTrail', 1, true) and w1:find('Unit.getByName("U7")', 1, true)
+  and w2:find('for i = 2, 4 do', 1, true) and w2:find('Message.wMsgLeaderEngageBandits', 1, true) and w5:find('event = Message.wMsgLeaderStopRefueling', 1, true) and w5:find('Group.getByName("Aerial-1")', 1, true),
+  'Wingman nativ: Empfaenger, Namen; unbekannter Name/Empfaenger verworfen (' .. #codes .. ')')
 lfs.attributes = function() return nil end lfs.dir = function() return function() end end
+print('OK   Hook Wingman-Befehle: .nat -> Server-Umgebung mit Empfaengern aus der Gruppe, nur Namen der Liste, Tanker abort/stop')
 print('OK   Hook Tankerbefehl: .nat -> net.dostring_in("server") mit sendMessage/tonumber/Event/Namen, Datei weg, Fehler im Log')
 
 -- Version check in multiplayer: server names its version once per player and mission; client compares, hints, reports "ATC>~version"

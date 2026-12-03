@@ -57,9 +57,12 @@ static partial class Program
             var name = Path.GetFileName(f);
             try
             {
-                var own = JsonDocument.Parse(File.ReadAllText(f), Airfield.ChartOpts).RootElement;
+                var text = File.ReadAllText(f);
+                var own = JsonDocument.Parse(text, Airfield.ChartOpts).RootElement;
                 Airfield.OwnChart = own;
-                foreach (var a in own.EnumerateObject()) new Airfield { Name = a.Name }.ApplyChart();   // checks every entry once
+                foreach (var a in own.EnumerateObject())   // checks every entry once
+                    try { new Airfield { Name = a.Name }.ApplyChart(); }
+                    catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException) { throw new FormatException(ChartWhere(text, own, a, e)); }
                 foreach (var a in own.EnumerateObject()) if (!all.ContainsKey(a.Name)) all[a.Name] = System.Text.Json.Nodes.JsonNode.Parse(a.Value.GetRawText(), null, Airfield.ChartOpts);
                 Log(L($"[Karten] eigene Verfahren aus {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}", $"[Charts] own procedures from {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}"));
             }
@@ -70,6 +73,26 @@ static partial class Program
             finally { Airfield.OwnChart = null; }
         }
         return all.Count == 0 ? null : JsonDocument.Parse(all.ToJsonString()).RootElement;
+    }
+
+    /// Discussion #46: a wrong value type (text where an object is expected) only says "requires an element of type 'Object'": add entry, key (the first key of the
+    /// entry that fails on its own) and the line of the key in the file.
+    static string ChartWhere(string text, JsonElement own, JsonProperty entry, Exception e)
+    {
+        string key = "";
+        if (entry.Value.ValueKind == JsonValueKind.Object)
+            foreach (var k in entry.Value.EnumerateObject())
+            {
+                Airfield.OwnChart = JsonDocument.Parse($"{{{JsonSerializer.Serialize(entry.Name)}:{{{JsonSerializer.Serialize(k.Name)}:{k.Value.GetRawText()}}}}}").RootElement;
+                try { new Airfield { Name = entry.Name }.ApplyChart(); }
+                catch (Exception x) when (x is InvalidOperationException or KeyNotFoundException) { key = k.Name; break; }
+            }
+        Airfield.OwnChart = own;
+        int at = Math.Max(0, text.IndexOf($"\"{entry.Name}\"", StringComparison.Ordinal));
+        if (key != "" && text.IndexOf($"\"{key}\"", at, StringComparison.Ordinal) is >= 0 and var kp) at = kp;
+        int line = text.Take(at).Count(c => c == '\n') + 1;
+        return L($"Eintrag \"{entry.Name}\"{(key == "" ? "" : $", Schlüssel \"{key}\"")} (Zeile {line}): Wert hat den falschen Typ (z. B. Text statt Objekt {{ }}): {e.Message}",
+                 $"entry \"{entry.Name}\"{(key == "" ? "" : $", key \"{key}\"")} (line {line}): value has the wrong type (e.g. text where an object {{ }} is expected): {e.Message}");
     }
 
     /// Forum 0.15: kneeboard pages into Saved Games\DCS\Kneeboard (shown in every aircraft) on a new mission, with its frequencies, for every map and in

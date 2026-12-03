@@ -18,7 +18,7 @@ DCS-ATC never spawns aircraft. It only provides the radio for units that are alr
 5. [AWACS, tankers and ranges](#awacs-tankers-and-ranges)
    - [AWACS](#awacs) · [Tankers](#tankers) · [Range](#range) · [JTAC and FAC(A)](#jtac-and-faca) · [AI flights on the radio](#ai-flights-on-the-radio) · [Commanding your AI wingmen](#commanding-your-ai-wingmen) · [CSAR (helicopters)](#csar-helicopters) · [Ground crew and crew chief](#ground-crew-and-crew-chief)
 6. [Multiplayer, dedicated server, custom frequencies and other maps](#multiplayer-dedicated-server-custom-frequencies-and-other-maps)
-   - [How multiplayer works](#how-multiplayer-works) · [Dedicated server, step by step](#dedicated-server-step-by-step) · [Custom frequencies per airfield](#custom-frequencies-per-airfield) · [Own airfield procedures](#own-airfield-procedures-chartsjsonc) · [Kneeboard pages](#kneeboard-pages) · [Drawings on the F10 map](#drawings-on-the-f10-map) · [Other maps than Caucasus](#other-maps-than-caucasus)
+   - [How multiplayer works](#how-multiplayer-works) · [Dedicated server, step by step](#dedicated-server-step-by-step) · [Custom frequencies per airfield](#custom-frequencies-per-airfield) · [Own airfield procedures](#own-airfield-procedures-chartsjsonc) · [Kneeboard pages](#kneeboard-pages) · [Drawings on the F10 map](#drawings-on-the-f10-map) · [Other maps than Caucasus](#other-maps-than-caucasus) · [For mission builders](#for-mission-builders)
 7. [Appendix: settings, logs and troubleshooting](#appendix-settings-logs-and-troubleshooting)
    - [The settings window](#the-settings-window) · [config.jsonc reference](#configjsonc-reference) · [Situation map in the browser](#situation-map-in-the-browser) · [Log files](#log-files) · [Troubleshooting](#troubleshooting)
 
@@ -628,7 +628,7 @@ In every mission with DCS-ATC, each player group gets **F10 Other → DCS-ATC**.
 | General | Radio check · Say again · QNH / weather · Listen to ATIS · Request zone transit · Checkride on/off · Debriefing / Log |
 | Settings | Ground crew on/off · Show |
 
-F10 calls are handled like wheel calls, including the pilot voice and the choice of airfield. The F10 menu has the same groups, names and texts as the wheel, with at most 9 entries per level; only *Select airfield* is missing (use the wheel, or say the airfield's name). The wheel hides entries that don't fit your flight state, F10 always shows all of them; a call that doesn't fit is answered as usual (for example *unable*).
+F10 calls are handled like wheel calls, including the pilot voice and the choice of airfield. The F10 menu has the same groups, names and texts as the wheel, with at most 9 entries per level; *General → Select airfield* lists the 8 nearest own or neutral airfields as they were when your menu was built (carriers: use the wheel, or say the name). The wheel hides entries that don't fit your flight state, F10 always shows all of them; a call that doesn't fit is answered as usual (for example *unable*).
 
 If DCS-ATC isn't running, you get the message *"DCS-ATC is not running – Start menu -> Start DCS-ATC, then send again."*
 
@@ -2068,6 +2068,8 @@ If you say *"radio check"* or *"how do you read"* to any of these stations, the 
 
 - **Callsign:** taken from the DCS callsign of the mission's AWACS (Magic, Overlord, Darkstar, Wizard, Focus …). A numeric callsign is read digit by digit ("two four seven"). If there is none, the AWACS is called **Overlord**.
 - **GCI:** if your side has no AWACS but has an early-warning radar, a GCI answers instead: **Magic** for blue, **Moscow** for red. If the AWACS is shot down or lands, the GCI takes over and gives everyone checked in *"radar contact"* and a picture.
+- **Radar stations:** every ground group with an early-warning radar (EWR) is a station of its own. It is named after the group if that looks like a callsign ("Kingpin", "Moscow 2", not "Group-1" or "EWR-2"), otherwise "<nearest airfield> Radar", otherwise Magic / Moscow. It uses the group's radio frequency if the mission has set one, otherwise `"AWACS"`. You belong to the station that sees you and is nearest; when that changes it hands you over once ("Enfield one one, Kingpin, contact Darkstar two six two decimal one"). When a station is destroyed, the next one tells you ("Kingpin off the air, Darkstar has control"). A `CenterSectors` entry with `"Gci": true` still has priority.
+- **Radar coverage:** DCS supplies terrain and radar horizon. In addition each radar type has a floor above ground (a low flyer under it is not seen), a sweep time (a contact is reported after two sweeps and lost after two missed ones) and is 2D or 3D. Where only 2D radars (1L13, 55G6, P-19, Dog Ear) see a contact, the height is called "low / medium / high altitude" instead of a figure. If no station sees you, the check-in is answered with "no radar contact, climb angels 5 for contact"; later "radar contact lost" and "radar contact" follow. A hostile group that disappears is reported "faded" as before.
 - **Radar sweep:** new and faded groups are reported with the next sweep of the AWACS radar (every 10 s); a pop-up group close to you at once.
 - **What it can see:** only aircraft that your side's sensors have actually detected, within 250 NM of you. A contact that is detected but not identified is called a **bogey** and has no type.
 - **Bogey, then hostile:** every new contact starts as a **bogey**. Once its type is known and the AWACS has tracked it for about 40 s (the ID criteria), or at once if it fires on your side, the AWACS declares it to everyone on the frequency: *"Overlord, north group, hostile."* A *declare* answers with the current state.
@@ -2500,6 +2502,8 @@ You can give your AI wingmen orders by voice, like the DCS radio menu (Wingman /
 **Which frequency:** say the order on your flight's own frequency (the frequency of your group in the mission editor, where you hear your wingmen), or on any frequency a DCS-ATC controller is on. On the flight frequency DCS-ATC acts on wingman orders only; anything else you say there is flight chatter and no controller answers. The flight frequency has to be AM.
 
 **Needs one line in `autoexec.lua`.** The radio menu lives in the script environment of the simulation, not in that of the DCS-ATC hook. So at the admin prompt setup also adds a line at the end of `<DCS folder>\Scripts\autoexec.lua`, which loads only `Scripts\DcsAtc\DcsAtcWing.lua` from Saved Games. DCS reads that file only when it starts: restart DCS once after installing. If an order does not arrive, DCS-ATC says *"Wingman: command not received ..."*; then run **Start menu → DCS-ATC → Repair after DCS update** and restart DCS. Uninstalling removes the line again.
+
+**Other players (new, not tested in DCS yet):** every player this PC cannot press keys for (other multiplayer players, every player on a dedicated server) gets the same spoken orders natively: DCS-ATC has the server send the order from the player's aircraft to the wingmen of the player's group ("Flight" reaches all of them), no menu and no `autoexec.lua` line needed on their side. The same goes for "abort refuel" and "complete" to the tanker, which release the DCS tanker. The DCS ground crew (rearm, ground power, repair) is not covered: those entries go to the ground crew of the airfield, and DCS-ATC doesn't know how to address it from the server.
 
 | Say | Order in the DCS menu |
 |---|---|
@@ -2938,6 +2942,12 @@ If a VFR and an IFR departure share one name but differ, list them as variants a
 ]
 ```
 
+To continue an existing departure or route instead of copying its points, add `"after": "FYTTR FIVE"` to the variant: the points of that entry (defined earlier in the file, same runway) come first, your `"pts"` follow. If there is no such entry the file is rejected with that message in the log.
+
+```jsonc
+"GATE 4": { "rwy": ["03L", "03R"], "after": "FYTTR FIVE", "pts": [ { "fix": "FLUSH", "pos": "36°50.816'N 116°20.559'W", "below": 18000 } ] }
+```
+
 #### Chart editor
 
 The chart editor is a page in the browser that writes reporting points and routes for `charts.jsonc`, so you don't have to measure coordinates by hand.
@@ -3011,6 +3021,57 @@ The generated lines in `frequencies.jsonc` already contain the airfield names. T
 - **Station names on some maps sound odd.** On maps such as the Persian Gulf, the DCS radio data only has ICAO codes or run-together names. DCS-ATC then builds the station name from the DCS airfield name, for example "Al Dhafra AB Tower". Speech recognition expects you to say that name too.
 - **Speech recognition and unusual names:** long or non-English airfield names are harder to recognise. If in doubt, use the radio wheel or the F10 menu.
 - **Your DCS installation must be found.** Frequencies, station names and navaids come from it. If DCS-ATC can't find it, `atc-log.txt` says "DCS installation not found: frequencies from fallback data", and the shared fallback frequencies from config.jsonc are used.
+
+### For mission builders
+
+A mission can make DCS-ATC speak: a coast guard station, a ship, a ground unit, a scripted warning. DCS-ATC speaks the call once over SRS on the frequency you give, with the voice you choose, and shows the text in the game.
+
+In the mission editor create a trigger of type **ONCE** with the condition **TIME MORE** 10 (seconds) and the action **DO SCRIPT**:
+
+```lua
+if DCSATC then
+  DCSATC.say{ text = "Batumi Coast Guard, vessel on your left, stay clear of the harbour.",
+              freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2 }
+end
+```
+
+- `if DCSATC then ... end` keeps the mission running on a PC or server without DCS-ATC.
+- The delay matters: DCS-ATC starts about one second after the mission, calls before that are ignored.
+- It works on the PC or server where DCS-ATC runs (the mission host).
+
+| Field | Meaning |
+|---|---|
+| `text` | what is said, required, at most 500 characters |
+| `freq` | frequency in MHz (30 to 400), required |
+| `from` | station name for the text in the game, default `Radio` |
+| `voice` | an installed voice, short name is enough (`bryce`, `joe`, `ryan`, `ljspeech`, `alan`); without it DCS-ATC picks one |
+| `side` | `1` red or `2` blue: only that coalition sees the text; without it everyone on the frequency |
+| `group` | group name (or group ID): only that group sees the text |
+| `fx` | `"radio"` (default, with the radio effect), `"none"` (clean), `"intercom"` (only the pilots of `group` or `side` hear it in their cockpit; `freq` is required but not used) |
+
+Anything invalid (missing text or frequency, text too long, unknown group) is skipped and `dcs.log` gets a line starting `DCS-ATC: say verworfen`; the mission is not affected. Voices from your ElevenLabs account are used only through the voice table in the settings, not by name here.
+
+#### Voice files for the mission editor
+
+If you want a fixed call that also works without DCS-ATC (a "Sound to coalition" or "Transmit message" action), create an audio file with the DCS-ATC voices: settings window, **Voices** page, group *Voice file for the mission editor*. Enter the text, pick a voice, choose whether it gets the radio effect and click **Save as .ogg**. Add the file in the mission editor under *Sound to ...* or *Transmit message* (it is stored inside the .miz).
+
+For many files at once click **Batch from text file**. The text file has one line per file, `file;voice;text`; empty lines and lines starting with `#` are skipped. Then pick a folder; files with the same name in it are replaced.
+
+```
+coast1;bryce;Batumi Coast Guard, vessel on your left, stay clear of the harbour.
+coast2;joe;Batumi Coast Guard, harbour is closed until further notice.
+```
+
+Which voices may go into a mission file depends on their licence. Speaking live over SRS is not affected, every voice works there.
+
+| Voice | Licence | In a mission file |
+|---|---|---|
+| joe | CC0 | yes |
+| bryce | public domain | yes |
+| ljspeech | public domain (LJ Speech) | yes |
+| ryan | CC BY-NC-SA 4.0 (RyanSpeech) | only non-commercial, credit "RyanSpeech", share under the same licence; the window shows this notice |
+| alan | all rights reserved (Mycroft AI), not for commercial use | not offered |
+| ElevenLabs voices | terms of your ElevenLabs account | not offered |
 
 ## Appendix: settings, logs and troubleshooting
 
@@ -3110,7 +3171,7 @@ The file is in the installation folder: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `Callsign` | `"Enfield 1-1"` | Used only without mission data, or for a slot without a western callsign. Normally the callsign comes from your DCS slot. |
 | `MyCallsign` | `""` | Your own callsign instead of the slot callsign. `""` = from DCS. |
 | `CallsignFromUnit` | `false` | Callsign from the mission unit name (`VICTORY 9-1`, `WOLF-2-1`) instead of the DCS slot. Other unit names keep the DCS callsign. |
-| `CallsignFromPlayer` | `false` | Callsign from the DCS player name: the part before the bar (`GUARDIAN 1-1 \| Christian`) or the whole name (`Guardian 9-1`). Before `CallsignFromUnit`; `MyCallsign` still wins for the host. Other names keep the unit name or the DCS callsign. |
+| `CallsignFromPlayer` | `false` | Callsign from the DCS player name: the part before the bar (`GUARDIAN 1-1 \| Christian`) or the whole name (`Guardian 9-1`). Put spaces around the bar: DCS drops a bar without spaces (`WICHITA 5-1 | MONTY` works, `WICHITA 5-1|MONTY` does not). Before `CallsignFromUnit`; `MyCallsign` still wins for the host. Other names keep the unit name or the DCS callsign. |
 | `Mode` | `"host"` | `"client"` = radio wheel only, with requests sent to the host through DCS. DCS-ATC switches to client mode by itself when you join someone else's server. |
 | `Dedicated` | `false` | Dedicated server with nobody at the PC: no wheel, keys, microphone or SRS client. Switches on automatically when `DCS_server.exe` runs without `DCS.exe`. |
 

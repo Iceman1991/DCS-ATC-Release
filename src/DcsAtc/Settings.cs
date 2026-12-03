@@ -432,6 +432,60 @@ static class Settings
                "Random: at each start every station gets one of the installed voices (not the pilot voice) and keeps it while DCS-ATC runs. " +
                "Second voice: airfields alternate, e.g. Senaki Tower and Kutaisi Tower. Pitch 1.00 = unchanged, lower = deeper. ▶ plays a sample on the PC speakers."));
 
+        Group(L("Sprachdatei für den Missionseditor", "Voice file for the mission editor"));
+        Note(L("Erzeugt eine .ogg-Datei für \"Sound to ...\" und \"Transmit message\" im Missionseditor. Nur Stimmen, deren Lizenz Audiodateien in einer Mission erlaubt (alan und ElevenLabs-Stimmen fehlen mit Absicht).",
+               "Creates an .ogg file for \"Sound to ...\" and \"Transmit message\" in the mission editor. Only voices whose licence allows audio files inside a mission (alan and ElevenLabs voices are left out on purpose)."));
+        var vfText = Field("", hint: L("Text, der gesprochen wird", "Text to speak"));
+        (vfText.Multiline, vfText.Height) = (true, 64);
+        Row(L("Text", "Text"), vfText);
+        var vfVoice = Combo(Program.ExportVoices.Select(m => m.Split('-')[1]).ToArray(), 0);
+        Row(L("Stimme", "Voice"), vfVoice);
+        var vfRyan = new Label { Text = L("ryan: nur nicht kommerziell (CC BY-NC-SA 4.0). Nenne \"RyanSpeech\" und gib die Datei unter derselben Lizenz weiter.", "ryan: non-commercial only (CC BY-NC-SA 4.0). Credit \"RyanSpeech\" and share the file under the same licence."),
+                                          AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = Wheel.Accent, Margin = new Padding(0, 2, 0, 2), UseMnemonic = false, Visible = false };
+        Wide(vfRyan);
+        vfVoice.SelectedIndexChanged += (_, _) => vfRyan.Visible = Program.ExportVoices[vfVoice.SelectedIndex].Contains("ryan");
+        var vfFx = Check(L("Mit Funkklang (wie im Spiel)", "With radio effect (as in the game)"), cfg.RadioFx);
+        var vfSave = Btn(L("Als .ogg speichern …", "Save as .ogg …"), true);
+        var vfBatch = Btn(L("Stapel aus Textdatei …", "Batch from text file …"), false);
+        var vfBar = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 6, 0, 0) };
+        vfBar.Controls.AddRange(new Control[] { vfSave, vfBatch });
+        Wide(vfBar);
+        var vfState = new Label { Text = "", AutoSize = true, MaximumSize = new Size(520, 0), Margin = new Padding(0, 4, 0, 2), UseMnemonic = false };
+        Wide(vfState);
+        Note(L("Stapel: eine Textdatei mit je einer Zeile \"datei;stimme;text\" (Stimme: joe, bryce, ljspeech oder ryan). Du wählst danach einen Ordner, vorhandene Dateien darin werden ersetzt.",
+               "Batch: a text file with one line \"file;voice;text\" each (voice: joe, bryce, ljspeech or ryan). You then pick a folder; files in it with the same name are replaced."));
+        async Task VoiceFile(Func<string> work)   // the result line for the status label; Piper and ffmpeg run off the UI thread
+        {
+            (vfSave.Enabled, vfBatch.Enabled, vfState.Text) = (false, false, "…");
+            try { vfState.Text = await Task.Run(() => { try { return work(); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return e.Message; } }); }
+            finally { (vfSave.Enabled, vfBatch.Enabled) = (true, true); }
+        }
+        vfSave.Click += async (_, _) =>
+        {
+            if (vfText.Text.Trim() == "") { vfState.Text = L("Der Text fehlt.", "The text is missing."); return; }
+            using var dlg = new SaveFileDialog { Filter = "Ogg Vorbis (*.ogg)|*.ogg", DefaultExt = "ogg", FileName = "message.ogg" };
+            if (dlg.ShowDialog(f) != DialogResult.OK) return;
+            var (text, voice, radio, file) = (vfText.Text, Program.ExportVoices[vfVoice.SelectedIndex], vfFx.Checked, dlg.FileName);
+            await VoiceFile(() =>
+            {
+                try { return Program.ExportVoice(text, voice, radio, file) ? L($"Gespeichert: {file}", $"Saved: {file}") : L("Fehlgeschlagen. Piper und ffmpeg im Installationsordner?", "Failed. Piper and ffmpeg in the installation folder?"); }
+                finally { Program.StopPipers(); }
+            });
+        };
+        vfBatch.Click += async (_, _) =>
+        {
+            using var open = new OpenFileDialog { Filter = "Text (*.txt)|*.txt|*.*|*.*" };
+            if (open.ShowDialog(f) != DialogResult.OK) return;
+            using var folder = new FolderBrowserDialog { Description = L("Ordner für die .ogg-Dateien", "Folder for the .ogg files"), UseDescriptionForTitle = true };
+            if (folder.ShowDialog(f) != DialogResult.OK) return;
+            var (list, dir, radio) = (open.FileName, folder.SelectedPath, vfFx.Checked);
+            await VoiceFile(() =>
+            {
+                var (n, errs) = Program.ExportBatch(list, dir, radio);
+                return L($"{n} Dateien in {dir}", $"{n} files in {dir}") + (errs.Count > 0 ? L($". Nicht erzeugt (Zeile: Grund): {string.Join("; ", errs.Take(5))}", $". Not created (line: reason): {string.Join("; ", errs.Take(5))}") : "");
+            });
+        };
+
         Group(L("ElevenLabs (optional)", "ElevenLabs (optional)"));
         Note(L("Eigenes ElevenLabs-Konto und eigener API-Schlüssel (elevenlabs.io): Stimmen aus deinem Konto statt Piper, je Rolle wählbar. Der Schlüssel braucht die Rechte Text to Speech, Voices (lesen) und User (lesen). ElevenLabs rechnet nach Zeichen ab. DCS-ATC hört bei den im Tarif enthaltenen Zeichen auf und nutzt nie kostenpflichtige Zusatzzeichen; zusätzlich ein Kreditlimit am Key setzen und nutzungsbasierte Abrechnung im Konto aus lassen. Ohne Schlüssel, Netz, lesbares Kontingent oder Rest spricht Piper.",
                "Your own ElevenLabs account and API key (elevenlabs.io): voices from your account instead of Piper, chosen per role. The key needs the permissions Text to Speech, Voices (read) and User (read). ElevenLabs bills per character. DCS-ATC stops at the characters included in the plan and never uses paid extra characters; also set a credit limit on the key and keep usage-based billing off in the account. Without a key, network, readable quota or remaining characters Piper speaks."));

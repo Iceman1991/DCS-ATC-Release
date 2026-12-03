@@ -142,6 +142,61 @@ static partial class Program
         Console.WriteLine("OK   ElevenLabs-Tempo: eigene Einstellung ElevenLabsSpeed (nicht SpeechRate), Stress schneller, über 1,2 / unter 0,7 der Rest per atempo");
     }
 
+    /// Self-test B1: the SAY line of DCSATC.say (mission script) -> exactly one transmission on that frequency with that voice, text to side/group; bad lines -> none.
+    static void MissionSayTest()
+    {
+        var inst = installed;
+        installed = new[] { "en_US-bryce-medium", "en_US-joe-medium" };
+        var p = new Pilot { Unit = "SAY1", Gid = 7, Id = 3, Coalition = 2 };
+        Pilots[p.Unit] = p;
+        List<Tx> Feed(string line)
+        {
+            while (SayQueue.TryTake(out _)) { }
+            OnEvent(line);
+            var l = new List<Tx>();
+            while (SayQueue.TryTake(out var t)) l.Add(t);
+            return l;
+        }
+        try
+        {
+            var a = Feed("SAY;251.000;2;7;radio;bryce;Batumi Coast Guard;Traffic in the bay; stay clear.");
+            var b = Feed("SAY;305.500;0;0;none;;Radio;Ship to shore.");
+            var c = Feed("SAY;124.000;0;7;intercom;joe;Radio;Inside.");
+            var d = Feed("SAY;124.000;1;0;intercom;;Radio;Inside.");
+            var bad = new[] { "SAY;251.000;2;7;radio;bryce;X", "SAY;10.000;0;0;radio;;X;hi", "SAY;251.000;3;0;radio;;X;hi", "SAY;251.000;0;-1;radio;;X;hi", "SAY;251.000;0;0;bogus;;X;hi", "SAY;abc;0;0;radio;;X;hi", "SAY;251.000;0;0;radio;;X;  ", "SAY;nan;0;0;radio;;X;hi" };
+            if (a.Count != 1 || a[0].Text != "Traffic in the bay; stay clear." || FreqOf(a[0]) != 251 || a[0].Voice != "en_US-bryce-medium" || a[0].Station != "Batumi Coast Guard" || a[0].Gid != 7 || a[0].Side != 2 || a[0].NoFx
+                || b.Count != 1 || FreqOf(b[0]) != 305.5 || !b[0].NoFx || b[0].Gid != 0 || b[0].Station != "Radio" || b[0].Voice == null
+                || c.Count != 1 || FreqOf(c[0]) != -3 || c[0].Voice != "en_US-joe-medium" || d.Count != 0
+                || bad.Any(l => Feed(l).Count != 0))
+                throw new Exception($"DCSATC.say: {a.Count} {b.Count} {c.Count} {d.Count} | {string.Join(" | ", a.Concat(b).Concat(c).Select(t => $"{FreqOf(t)} {t.Voice} {t.Station} {t.Gid} {t.Text}"))} | schlechte Zeile ergibt eine Durchsage: {bad.FirstOrDefault(l => Feed(l).Count != 0)}");
+        }
+        finally { Pilots.Remove(p.Unit); installed = inst; }
+        Console.WriteLine("OK   DCSATC.say: eine SAY-Zeile = genau eine Durchsage auf der Frequenz mit der Stimme, Text an Seite/Gruppe, Intercom je Pilot, schlechte Zeilen verworfen");
+    }
+
+    /// Self-test B2: voice files for the mission editor: only licensed voices (no alan, no ElevenLabs), batch lines "file;voice;text", and where Piper and ffmpeg are there a real .ogg.
+    static void VoiceFileTest()
+    {
+        var (ok, err) = ParseBatch(new[] { "# comment", "", "intro;bryce;Welcome; stand by.", " Tower.OGG ; en_US-ryan-medium ; Cleared to land. ", "a;alan;x", "b;el:abc;x", "c;joe", "d;;x", "..\\e;joe;x", "f;JOE;ok", ";joe;x" });
+        if (ok.Count != 3 || ok[0] != ("intro.ogg", "en_US-bryce-medium", "Welcome; stand by.") || ok[1] != ("Tower.OGG", "en_US-ryan-medium", "Cleared to land.") || ok[2] != ("f.ogg", "en_US-joe-medium", "ok")
+            || err.Count != 6 || !err[0].StartsWith("5: alan") || !err[1].StartsWith("6: el:abc") || !err[2].StartsWith("7:") || !err[3].StartsWith("8:") || !err[4].StartsWith("9:") || !err[5].StartsWith("11:")
+            || ExportVoices.Any(v => v.Contains("alan") || v.StartsWith("el:")) || ExportVoice("x", "alan", true, "x.ogg") || ExportVoice("x", "el:abc", true, "x.ogg") || ExportVoice("  ", "joe", true, "x.ogg"))
+            throw new Exception($"Sprachdateien: {string.Join(" | ", ok)} / Fehler: {string.Join(" | ", err)}");
+        var dir = Path.Combine(Path.GetTempPath(), "dcsatc-voicefile");
+        if (File.Exists(Path.Combine(Root, "tools", "piper", "piper.exe")) && File.Exists(Path.Combine(Root, "models", "en_US-joe-medium.onnx")))
+        {
+            Directory.CreateDirectory(dir);
+            var list = Path.Combine(dir, "list.txt");
+            File.WriteAllText(list, "one;joe;Radio check.\r\ntwo;joe;Radio check, again.\r\nthree;alan;nope\r\n");
+            var (done, errs) = ExportBatch(list, dir, true);
+            var head = File.Exists(Path.Combine(dir, "one.ogg")) ? File.ReadAllBytes(Path.Combine(dir, "one.ogg")).Take(4).ToArray() : Array.Empty<byte>();
+            if (done != 2 || errs.Count != 1 || !head.SequenceEqual("OggS"u8.ToArray()) || ExportVoice("Radio check.", "joe", false, Path.Combine(dir, "clean.ogg")) is false)
+                throw new Exception($"Sprachdatei .ogg: {done} {string.Join("|", errs)} Kopf {BitConverter.ToString(head)}");
+            Directory.Delete(dir, true);
+        }
+        Console.WriteLine("OK   Sprachdateien: nur freie Stimmen (kein alan, kein ElevenLabs), Stapelzeilen datei;stimme;text, ogg-Ausgabe" + (File.Exists(Path.Combine(Root, "tools", "piper", "piper.exe")) ? "" : " (ohne Piper hier: .ogg nicht erzeugt)"));
+    }
+
     /// Self-test: child priorities: ExternalAudio at Normal (High ran its start burst above DCS, SimShaker touchdown loop), the rest below normal.
     static void ChildPriorityTest()
     {
@@ -420,6 +475,18 @@ static partial class Program
             "Texaco 1-2, Enfield 1-1, request rejoin", "Two, unable", "flight level 240", "Kutaisi Tower, Enfield 1-1, ready for departure", "Two, echelon left", "Three, radar off" }.Select(Wc));
         if (wcs != "1:GoTrail,2:JoinUp,5:EngageBandits,3:FulfilTheTaskAndReturnToBase,5:FlightCheckIn,1:EngageMyTarget,-,-,-,-,1:EchelonLeft,2:RadarOff") throw new Exception("Wingman-Befehle: " + wcs);
         Console.WriteLine("OK   Wingman-Befehle: Two/Enfield 1-3/Flight + Befehl -> Empfaenger wie im DCS-Menue, fremdes Rufzeichen und Rottenfunk ohne Befehl nicht");
+        {   // Teil D: player without keys on this PC -> exactly one .nat line per order, tanker release only with a tanker group
+            var (ah, lines) = (AiHook, new List<string>());
+            AiHook = lines.Add;
+            var np = new Pilot { Unit = "F16-2", Callsign = "Enfield 1-1" };
+            bool a1 = WingNative(np, "Two, go trail.", false), a2 = WingNative(np, "Flight, engage bandits", false), a3 = WingNative(np, "Kutaisi Tower, request taxi", false);
+            np.Ops.TankerGroup = "Aerial-1";
+            var rl = string.Join(",", new[] { "Texaco, abort refuel", "Texaco, Enfield 1-1, complete", "Texaco, pre-contact" }.Select(s => TankerRelease(np, "Tanker", s) ?? "-"));
+            AiHook = ah;
+            if (!a1 || !a2 || a3 || string.Join(",", lines) != "F16-2|1|wMsgLeaderGoTrail,F16-2|5|wMsgLeaderEngageBandits" || rl != "F16-2|Aerial-1|wMsgLeaderAbortRefueling,F16-2|Aerial-1|wMsgLeaderStopRefueling,-")
+                throw new Exception($"Wingman nativ: {a1}{a2}{a3} {string.Join(",", lines)} | {rl}");
+            Console.WriteLine("OK   Wingman nativ: Spieler ohne Tasten -> je Befehl eine .nat-Zeile (Empfaenger, wMsgLeader-Name), Tanker abort/complete nur mit Tanker-Gruppe");
+        }
         {   // menu state reply of DcsAtcWing.lua is no wingman result: sets the state, no info message
             while (SayQueue.TryTake(out _)) { }
             menuReply.Reset(); OnEvent("WING;open;MENU;state");
@@ -823,6 +890,15 @@ static partial class Program
         var ownK = Airfield.Kutaisi();
         File.WriteAllText(ownF, "{ \"Kutaisi\": { \"crp\": { \"x\": \"kaputt\" } } }");
         var ownBad = OwnChart(ownF);
+        // Discussion #46 (Marianas): wrong value type (text instead of object) names file, entry, key and line, not only "requires an element of type 'Object'"
+        File.WriteAllText(ownF, "{\n \"Saipan Intl\": {\n  \"pattern_ft\": 1500,\n  \"crp\": \"oops\"\n }\n}");
+        var (sl0, bad46) = (SimLog, new List<string>());
+        SimLog = bad46;
+        try { if (OwnChart(ownF) != null) throw new Exception("charts.jsonc: Text statt Objekt nicht erkannt"); }
+        finally { SimLog = sl0; }
+        if (!bad46.Any(x => x.Contains(Path.GetFileName(ownF)) && x.Contains("\"Saipan Intl\"") && x.Contains("\"crp\"") && x.Contains(" 4)")))
+            throw new Exception("charts.jsonc: Fehlermeldung nennt Datei, Eintrag, Schlüssel und Zeile nicht: " + string.Join(" | ", bad46));
+        Console.WriteLine("OK   charts.jsonc: falscher Werttyp (Discussion #46) meldet Datei, Eintrag, Schlüssel und Zeile");
         Airfield.OwnChart = null;
         File.Delete(ownF);
         {   // forum (Lt_Jaeger): several files (charts.jsonc first, then charts*.jsonc by name), first entry of an airfield wins, a faulty file is skipped; ramp_only per airfield
@@ -894,7 +970,8 @@ static partial class Program
                   "routes": { "MINTT": { "rwy": ["09"], "to": "TEST", "pts": [ { "fix": "ALPHA", "pos": [5, 6], "above": 15000 }, { "fix": "BRAVO", "pos": [7, 8] } ] } },
                   "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "below": 5000 }, { "fix": "ECHO", "pos": [11, 12], "above": 5000, "below": 7000 } ] },
                                   "MUTE": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "at": 3000 }, { "fix": "FOXTROT", "pos": [13, 14], "at": 6000, "silent": true } ] },
-                                  "VAR": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "ECHO", "pos": [11, 12] } ] }, { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "DELTA", "pos": [9, 10] } ] }, { "rwy": ["09"], "pts": [ { "fix": "ALPHA", "pos": [5, 6] } ] } ] } } }
+                                  "VAR": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "ECHO", "pos": [11, 12] } ] }, { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "DELTA", "pos": [9, 10] } ] }, { "rwy": ["09"], "pts": [ { "fix": "ALPHA", "pos": [5, 6] } ] } ],
+                                  "LONG": { "rwy": ["09"], "after": "flex", "pts": [ { "fix": "GOLF", "pos": [15, 16] } ] } } } }
                 """);   // forum Lt_Jaeger 2026-12-01: "ifr" per variant
             Airfield.OwnChart = OwnChart(ownF);
             var ed = Airfield.FromDcs("Banias", 22735.7, 5935.4, 8, rw).ApplyChart();
@@ -902,6 +979,9 @@ static partial class Program
                 throw new Exception("Verfahrens-Editor: Eintrag der Seite wird nicht gelesen");
             if (ed.Departures["VAR"].Ifr != true || ed.Departures["VAR#1"].Ifr != false || ed.Departures["VAR#2"].Ifr != null || ed.Departures["FLEX"].Ifr != null)
                 throw new Exception("charts.jsonc: \"ifr\" der Abflugvariante nicht gelesen");
+            // #73 (LtJaeger): "after": the points of an earlier departure come first, then the own ones
+            if (!ed.Departures["LONG"].Pts.Select(q => q.Fix).SequenceEqual(new[] { "DELTA", "ECHO", "GOLF" }))
+                throw new Exception("charts.jsonc: \"after\": " + string.Join(",", ed.Departures["LONG"].Pts.Select(q => q.Fix)));
             // #31 (LtJaeger): "above" + "below" on one fix = between: parsed, spoken, kneeboard row
             var bt = ed.Departures["FLEX"];
             if (bt.Pts[1] != ("ECHO", 11.0, 12.0, 5000.0, "between", 7000.0) || !Tower.CrossTxt(bt).EndsWith("Echo between 5000 and 7000") || !Kneeboard.RouteLines(new[] { ed }).Any(l => l.Contains("ECHO 5000-7000")))

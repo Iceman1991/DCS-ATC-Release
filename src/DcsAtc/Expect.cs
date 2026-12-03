@@ -27,7 +27,7 @@ static partial class Program
     /// Controller call spoken: expectation at the addressed player (callsign first, own group).
     static void Heard(Tx tx)
     {
-        if (tx.Pilot || tx.Role is "Info" or "Crew" or "Flight" or "ATIS") return;
+        if (tx.Pilot || tx.Role is "Info" or "Crew" or "Flight" or "ATIS" or "Mission") return;
         var a = Ask(tx.Text, tx.Role);
         bool tr = TrafficRe.IsMatch(tx.Text);   // R307: traffic advisory -> radio wheel "Traffic"
         if (a == null && !tr) return;
@@ -317,7 +317,7 @@ static partial class Program
         if (!Lst("prefixes").SequenceEqual(Warbirds.HiddenPrefixes) || !Lst("maps").SequenceEqual(Warbirds.Maps.Select(x => x.ToLowerInvariant())) || !Lst("types").SequenceEqual(Warbirds.TypePrefixes.Select(x => x.ToLowerInvariant()))) err.Add("Warbirds-Karten/Typen/Praefixe Lua != C#");
         foreach (var f in Wheel.WbAll[0].Sub!.Take(3)) if (!wb.Contains($"{{ \"{f.Label}\", \"{f.Text}\" }}")) err.Add($"Warbirds Tower-Eintrag '{f.Label}' fehlt im Lua");
         if (err.Count > 0) throw new Exception("R390 F10-Menü: " + string.Join(" | ", err));
-        Console.WriteLine($"OK   R390 F10-Menü wie Funkrad: {f10.Count} Einträge mit gleichem Namen und Text, nur Einstellungen (eigenes F10-Menü) und Platz wählen ausgelassen");
+        Console.WriteLine($"OK   R390 F10-Menü wie Funkrad: {f10.Count} Einträge mit gleichem Namen und Text, nur Einstellungen (eigenes F10-Menü) ausgelassen, Platz wählen als Platzliste ohne Text");
     }
 
     /// Selftest Warbirds (WWII) part 2: radio wheel of a P-51 pilot (1944 labels, no modern-only entries, one Tower slice, Flight / Wingman, Fighter Control), the F-16 keeps the stock wheel.

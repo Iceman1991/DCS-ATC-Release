@@ -167,7 +167,7 @@ static class Warbirds
     /// Central place (Program.SpeakLoop): the same transmission for a warbird pilot; the call itself stays untouched (controller logic, expectations).
     internal static Tx? Rewrite(Tx tx, string? type)
     {
-        if (tx.Role is "Info" or "Crew" or "Flight" || !Is(type)) return tx;
+        if (tx.Role is "Info" or "Crew" or "Flight" or "Mission" || !Is(type)) return tx;
         string st = Station.Replace(tx.Station, "$1 Tower");
         if (tx.Role == "AWACS" && st != "") st = "Fighter Control";
         if (Text(tx.Text, tx.Role, tx.Station, tx.Pilot) is not { } s) return null;

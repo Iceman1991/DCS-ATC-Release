@@ -104,7 +104,7 @@ static partial class Program
         ?? (Cfg.Frequencies.FirstOrDefault(f => f.Key != "ATIS" && Math.Abs(f.Value - mhz) < 0.01).Key is var cr && cr == "RedCrown" ? "Carrier" : cr)   // Red Crown is a carrier station (module carrier)
         ?? (Carrier.RadarShips.Any(s => s.Freq > 0 && Math.Abs(s.Freq - mhz) < 0.01) ? "Carrier" : null)   // Red Crown on the mission frequency of the cruiser
         ?? (Tower.CenterSectors.FirstOrDefault(s => s.Freq > 0 && Math.Abs(s.Freq - mhz) < 0.01) is { } cs ? (cs.Gci ? "AWACS" : "Center") : null)   // Center sector frequency, #15 GCI sector
-        ?? (Ops.AwacsFreq.Values.Any(f => Math.Abs(f - mhz) < 0.01) ? "AWACS" : null)   // mission AWACS
+        ?? (Ops.AwacsFreq.Values.Concat(Ops.Stations.Values.SelectMany(l => l.Select(s => s.Freq))).Any(f => f > 0 && Math.Abs(f - mhz) < 0.01) ? "AWACS" : null)   // mission AWACS, A1: ground radar station with its own frequency
         ?? (Ops.TankerFreq.Values.Any(f => Math.Abs(f - mhz) < 0.01) ? "Tanker" : null)   // TP7: mission tanker
         ?? (Ops.Leaders.Any(l => l.Freq > 0 && Math.Abs(l.Freq - mhz) < 0.01) ? "JTAC" : null)   // J5: mission JTAC / FAC(A)
         ?? (Ops.Ranges.Any(z => z.Freq > 0 && Math.Abs(z.Freq - mhz) < 0.01) ? "Range" : null)   // #56: own frequency of a range zone
@@ -167,7 +167,7 @@ static partial class Program
     }
     static readonly HashSet<string> StationWords = new() { "tower", "ground", "approach", "departure", "radar", "control", "center", "centre", "marshal", "paddles", "strike", "red", "mother", "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "texaco", "shell", "arco", "tanker", "range", "jtac", "faca" };
 
-    static Ops.Me MeOf(Pilot p) => new(p.Callsign, p.Tel, p.Type, p.Coalition, p.FlightSize + (p.Gid == 0 ? 0 : Ai.Count(a => AiGid.GetValueOrDefault(a.Group) == p.Gid)), p.Fuel, Iff: Srs?.IffOf(p.Id), Modex: p.Modex, Landing: p.Active is { Phase: Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand or Phase.TaxiIn });   // Warbirds part 5: landing phase = no threat calls
+    static Ops.Me MeOf(Pilot p) => new(p.Callsign, p.Tel, p.Type, p.Coalition, p.FlightSize + (p.Gid == 0 ? 0 : Ai.Count(a => AiGid.GetValueOrDefault(a.Group) == p.Gid)), p.Fuel, Iff: Srs?.IffOf(p.Id), Modex: p.Modex, Id: p.Unit.GetHashCode(), Landing: p.Active is { Phase: Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand or Phase.TaxiIn });   // Warbirds part 5: landing phase = no threat calls
     static Tx OpsTx(Pilot p, Ops.Call c)
     {
         if (c.To != null) lock (TowerLock) p = Pilots.Values.FirstOrDefault(x => x.Ops == c.To) ?? p;   // call to another player (tanker: the next one) goes to that player's group
@@ -233,11 +233,53 @@ static partial class Program
         var mp3 = Path.Combine(Root, "tmp", "probe.mp3");
         try { Synth(PreviewText, voices.StartsWith("el:") ? voices : PickVoice(voices, Random.Shared.Next(99).ToString()), mp3); }   // "el:id#piper" as VoiceFor returns it
         finally { (ElevenLabs.PreviewKey, ElevenLabs.PreviewAllowed) = (null, 0); }
-        lock (Pipers) { foreach (var p in Pipers.Values) try { p.P.Kill(); } catch (Exception) { } Pipers.Clear(); }   // the settings window leaves no warm Piper behind
+        StopPipers();
         using var r = new Mp3FileReaderBase(mp3, wf => new AcmMp3FrameDecompressor(wf));
         using var o = new WaveOutEvent();
         o.Init(r); o.Play();
         while (o.PlaybackState == PlaybackState.Playing) Thread.Sleep(50);
+    }
+    /// The settings window leaves no warm Piper behind.
+    internal static void StopPipers() { lock (Pipers) { foreach (var p in Pipers.Values) try { p.P.Kill(); } catch (Exception) { } Pipers.Clear(); } }
+
+    /// B0: voices whose licence lets the audio go into a .miz: joe CC0, bryce and ljspeech public domain, ryan CC BY-NC-SA 4.0 (only with the notice: non-commercial, credit RyanSpeech, same licence).
+    /// Out: alan (MODEL_CARD: all rights reserved, not for commercial use) and ElevenLabs voices (the terms of the user's account).
+    internal static readonly string[] ExportVoices = { "en_US-joe-medium", "en_US-bryce-medium", "en_US-ljspeech-medium", "en_US-ryan-medium" };
+    static string? ExportModel(string voice) => ExportVoices.FirstOrDefault(m => m.Equals(voice.Trim(), StringComparison.OrdinalIgnoreCase) || m.Split('-')[1].Equals(voice.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// B2: text -> .ogg for "Sound to ..." / "Transmit message" in the mission editor (Piper + ffmpeg like the radio, outside the cache). voice: model or short name of ExportVoices; radio = with the radio effect.
+    internal static bool ExportVoice(string text, string voice, bool radio, string ogg)
+    {
+        if (ExportModel(voice) is not { } model || text.Trim() == "") return false;
+        Directory.CreateDirectory(Path.Combine(Root, "tmp"));
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(ogg))!);
+        return Synth(text.Trim(), model, ogg, radio: radio) > 0 && File.Exists(ogg);
+    }
+
+    /// B2 batch: lines "file;voice;text" (# = comment, ";" in the text is fine). Bad lines end up in Errors with their line number; file = bare name, ".ogg" added.
+    internal static (List<(string File, string Voice, string Text)> Ok, List<string> Errors) ParseBatch(IEnumerable<string> lines)
+    {
+        List<(string, string, string)> ok = new();
+        List<string> err = new();
+        foreach (var (line, i) in lines.Select((l, i) => (l.Trim(), i + 1)).Where(x => x.Item1 != "" && !x.Item1.StartsWith('#')))
+        {
+            var p = line.Split(';', 3).Select(x => x.Trim()).ToArray();
+            if (p.Length < 3 || p.Contains("")) err.Add($"{i}: file;voice;text");
+            else if (p[0].IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) err.Add($"{i}: {p[0]}");
+            else if (ExportModel(p[1]) is not { } m) err.Add($"{i}: {p[1]} (only {string.Join(", ", ExportVoices.Select(v => v.Split('-')[1]))})");
+            else ok.Add((p[0].EndsWith(".ogg", StringComparison.OrdinalIgnoreCase) ? p[0] : p[0] + ".ogg", m, p[2]));
+        }
+        return (ok, err);
+    }
+
+    /// B2 batch: every line of the list file -> .ogg in the folder (existing files are replaced). Returns the number written and the errors.
+    internal static (int Done, List<string> Errors) ExportBatch(string listFile, string dir, bool radio)
+    {
+        var (ok, err) = ParseBatch(File.ReadAllLines(listFile));
+        int done = 0;
+        try { foreach (var (f, v, t) in ok) if (ExportVoice(t, v, radio, Path.Combine(dir, f))) done++; else err.Add(f); }
+        finally { StopPipers(); }
+        return (done, err);
     }
 
     /// FI4: "request checkride" (speech; wheel/F10 "checkride" toggles) starts it at the active airfield within 10 NM, "cancel checkride" ends it; instructor on the intercom.
@@ -400,6 +442,7 @@ static partial class Program
             lock (TowerLock) SayQueue.Add(new Tx(L($"Wingman: Befehl nicht gesendet ({e[1]}). Nimm das DCS-Funkmenü.", $"Wingman: command not sent ({e[1]}). Use the DCS radio menu."), "Info", "", Host()?.Gid ?? 0));
             return;
         }
+        if (e[0] == "SAY") { MissionSay(line); return; }   // DCSATC.say{} of a mission script (B1)
         if (e[0] == "SESSION") { Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsAtcMission.lua)
         if (e[0] == "X") { lock (TowerLock) try { Ops.OnEvent(e, Now()); foreach (var q in Pilots.Values) q.Ops.OnCasEvent(e, q.Unit, Now()); Flights.OnEvent(e, Now(), FlightWorld()); } catch (FormatException x) { Trace("FEHLER", $"Ereignis {line}: {x.Message}"); } return; }   // AI radio
         List<Ops.Call> calls = new();
@@ -450,6 +493,21 @@ static partial class Program
             }
         }
         foreach (var c in calls) SayQueue.Add(OpsTx(p, c));
+    }
+
+    /// B1: "SAY;freq;side;gid;fx;voice;from;text" from DCSATC.say (checked in the mission script, here again: a mission author writes it). One transmission through the normal queue
+    /// (SRS, text to side/group); fx intercom = one per matching pilot on his intercom. voice = installed model or short name ("bryce"), otherwise the default pool.
+    internal static void MissionSay(string line)
+    {
+        var e = line.Split(';', 8);
+        if (e.Length < 8 || !double.TryParse(e[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var freq) || !(freq is >= 30 and <= 400) || !int.TryParse(e[2], out var side) || side is < 0 or > 2
+            || !int.TryParse(e[3], out var gid) || gid < 0 || e[4] is not ("radio" or "intercom" or "none") || e[7].Trim() == "") return;
+        var from = e[6].Trim() == "" ? "Radio" : e[6].Trim();
+        var voice = Installed.FirstOrDefault(m => m.Equals(e[5], StringComparison.OrdinalIgnoreCase) || m.Split('-').ElementAtOrDefault(1)?.Equals(e[5], StringComparison.OrdinalIgnoreCase) == true) ?? VoiceFor("Mission", from, "en_US-bryce-medium");
+        if (e[4] != "intercom") { SayQueue.Add(new Tx(e[7], "Mission", from, gid, Voice: voice, Freqs: new[] { freq }, Side: side, NoFx: e[4] == "none")); return; }
+        lock (TowerLock)
+            foreach (var p in Pilots.Values.Where(p => gid > 0 ? p.Gid == gid : side == 0 || p.Coalition == side))
+                SayQueue.Add(new Tx(e[7], "Mission", from, p.Gid, Voice: voice, Freqs: new[] { -(double)p.Id }, Side: p.Coalition));
     }
 
     /// Crew chief (intercom): ground crew events from the mission and phase changes.
@@ -507,6 +565,7 @@ static partial class Program
             if (CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
             if (Regex.IsMatch(spoken, @"\b(?:fox (?:one|two|three)|defensive|defending)\b", RegexOptions.IgnoreCase)) HotUntil = Clock.AddSeconds(5);   // LD3: radio pause for picture/replies
             bool fw = fromMenu && to == "Flight";   // Warbirds wheel "Flight / Wingman": the same order as spoken ("Flight: rejoin" = "flight, rejoin")
+            if ((!fromMenu || fw) && p != Host() && MissionData && WingNative(p, spoken, fw)) return;   // every other player: the DCS hook sends the order from the server (no keys on this PC)
             if ((!fromMenu || fw) && p == Host() && WingCmd(Tower.Normalize(fw ? "flight " + spoken : spoken), p.Callsign) is { } wc)   // forum (jojojung): own AI wingmen, only on this PC (its DCS radio menu)
             {
                 Log($"[DCS] Wingman {(wc.Par == 5 ? "Flight" : (wc.Par + 1).ToString())}: {wc.Msg}");
@@ -586,6 +645,7 @@ static partial class Program
                         AiCmd($"{p.Unit}|{lm.Group}|{(na == "intent" ? 4125 : 4127)}", true, ".nat");
                 }
                 p.Ops.Menu = null;
+                if (p != Host() && MissionData && TankerRelease(p, opsRole, spoken) is { } rel) AiCmd(rel, true, ".nat");   // no keys for this player: release the DCS tanker from the server
                 foreach (var cm in p.Ops.Cmds.ToList()) AiCmd(cm);   // J4/J6: MARK / LASE / LASEOFF
                 p.Ops.Cmds.Clear();
                 if (fromMenu && Cfg.PilotVoice != "" && calls.Count > 0)
@@ -784,6 +844,7 @@ static partial class Program
                         .Concat(Ops.TankerFreq.Values.Where(_ => RoleOn("Tanker")))   // TP7: mission tanker
                         .Concat(Ops.Ranges.Where(z => z.Freq > 0 && RoleOn("Range")).Select(z => z.Freq))   // #56: own range frequencies
                         .Concat(Ops.Leaders.Where(l => l.Freq > 0 && RoleOn("JTAC")).Select(l => l.Freq))   // J5: mission JTAC / FAC(A)
+                        .Concat(Ops.Stations.Values.SelectMany(l => l.Where(s => s.Freq > 0 && RoleOn("AWACS")).Select(s => s.Freq)))   // A1: ground radar stations with their own frequency
                         .Concat(Tower.CenterSectors.Where(s => s.Freq > 0 && RoleOn(s.Gci ? "AWACS" : "Center")).Select(s => s.Freq));   // Center sectors, #15 GCI sectors
         // A22: order active airfields of all players, then taxiing, then neighboring airfields (SrsListener takes at most Max, duplicates count once)
         static IEnumerable<double> Fq(IEnumerable<Airfield> fs) => fs.SelectMany(f => f.FreqsOf("*") ?? Array.Empty<double>());   // UHF, VHF or own per controller
@@ -829,6 +890,24 @@ static partial class Program
         (@"jettison", "JettisonWeapons"), (@"pinc?h?er left", "PincerLeft"), (@"pinc?h?er right", "PincerRight"), (@"pinc?h?er high", "PincerHigh"), (@"pinc?h?er low", "PincerLow"),
         (@"check in", "FlightCheckIn"),
     };
+
+    /// "abort refuel" / "refueling complete" to the tanker of a player we press no keys for: .nat line "unit|tanker group|wMsgLeaderAbortRefueling / StopRefueling" (Speech\common_events.lua 149 / 151), else null.
+    internal static string? TankerRelease(Pilot p, string role, string spoken)
+    {
+        var n = Tower.Normalize(spoken);
+        if (role != "Tanker" || p.Unit == "" || p.Ops.TankerGroup == "") return null;
+        var m = Regex.IsMatch(n, @"\babort (?:refuel|rejoin)") ? "wMsgLeaderAbortRefueling" : Regex.IsMatch(n, @"\bcomplete\b") ? "wMsgLeaderStopRefueling" : null;
+        return m == null ? null : $"{p.Unit}|{p.Ops.TankerGroup}|{m}";
+    }
+
+    /// Wingman order of a player this PC cannot press keys for: ".nat" line "unit|recipient|wMsgLeader..." for the DCS hook (server environment, as the tanker). False = no wingman order.
+    internal static bool WingNative(Pilot p, string spoken, bool fw)
+    {
+        if (p.Unit == "" || WingCmd(Tower.Normalize(fw ? "flight " + spoken : spoken), p.Callsign) is not { } wc) return false;
+        Log($"[DCS] Wingman {(wc.Par == 5 ? "Flight" : (wc.Par + 1).ToString())} von {p.Callsign}: {wc.Msg} (nativ)");
+        AiCmd($"{p.Unit}|{wc.Par}|{wc.Msg}", true, ".nat");
+        return true;
+    }
 
     /// "Two, go trail", "Enfield 1-3, rejoin", "Flight, engage bandits" -> recipient as in the DCS radio menu (1–3 = wingman 2–4, 5 = flight) and wMsgLeader…, else null.
     /// A callsign before the number counts only if it is the own flight's ("Texaco 1-2, … request rejoin" is the tanker).

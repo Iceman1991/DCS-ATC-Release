@@ -29,7 +29,7 @@
   "MyCallsign": "",
   // Rufzeichen aus dem Unitnamen der Mission ("VICTORY 9-1", "WOLF-2-1") statt aus dem DCS-Slot; andere Unitnamen bleiben beim DCS-Rufzeichen
   "CallsignFromUnit": false,
-  // Rufzeichen aus dem DCS-Spielernamen, Teil vor "|" ("GUARDIAN 1-1 | Christian", "Guardian 9-1"), z. B. Dedicated Server mit dynamischen Slots; Vorrang vor CallsignFromUnit, ohne passenden Namen gilt Unitname/Slot
+  // Rufzeichen aus dem DCS-Spielernamen, Teil vor "|" ("GUARDIAN 1-1 | Christian", "Guardian 9-1"), den Strich mit Leerzeichen schreiben (DCS entfernt "1-1|Christian"), z. B. Dedicated Server mit dynamischen Slots; Vorrang vor CallsignFromUnit, ohne passenden Namen gilt Unitname/Slot
   "CallsignFromPlayer": false,
 
   // Lotsen-Frequenzen (MHz) – alle gleich setzen = alles auf einer Frequenz
