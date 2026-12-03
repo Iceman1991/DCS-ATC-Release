@@ -15,14 +15,15 @@ static class Abm
     public static double ResetSec = 60;    // after "reset" back on station, only then planned again ("recommit")
     const double StaleSec = 10, EventSec = 30, AspectSec = 20;   // AspectSec: min. gap between aspect calls per flight (#49)
 
-    /// Candidate: a flight on CAP. Flight = spoken flight name ("Ford one", "Dagger one"), the key everywhere; Fuel 0–1 (-1 unknown); Fox3/Fox2: air-to-air missiles on board.
-    public record Fighter(string Flight, double X, double Z, double Fuel = -1, int Fox3 = 1, int Fox2 = 0, bool OnStation = true);
+    /// Candidate: a flight on CAP. Flight = spoken flight name ("Ford one", "Dagger one"), the key everywhere; Fuel 0–1 (-1 unknown); Fox3/Fox2: air-to-air missiles on board;
+    /// Hdg: heading (rad) of an AI flight for the #49 check whether it prosecutes, NaN = do not check (players, AI after a shot or defending).
+    public record Fighter(string Flight, double X, double Z, double Fuel = -1, int Fox3 = 1, int Fox2 = 0, bool OnStation = true, double Hdg = double.NaN);
     /// Enemy group in the side's radar picture: units (Traffic.Id), name (LK3), lead position and heading (rad), count.
     public record Group(int[] Ids, string? Label, double X, double Z, double Hdg, int Count);
     /// Event for a flight: commit, recommit, maintain, reset (label "picture clean" when nothing is left), skip (By: who has the group).
     public record Event(string Kind, string Flight, int[] Ids, string Label, string? By = null);
 
-    sealed class Asg { public string Flight = ""; public HashSet<int> Ids = new(); public string Label = ""; public double Touch; public double Hdg = double.NaN, DragAt = double.NaN, SaidAt = -1e9; public string Said = ""; }   // LD8: last reported heading, since when drag; Said/SaidAt: last aspect call (#49)
+    sealed class Asg { public string Flight = ""; public HashSet<int> Ids = new(); public string Label = ""; public double Touch; public double Hdg = double.NaN, DragAt = double.NaN, IdleAt = double.NaN, SaidAt = -1e9; public string Said = ""; }   // LD8: last reported heading, since when drag; Said/SaidAt: last aspect call, IdleAt: since when not prosecuting (#49)
     sealed class Side
     {
         public readonly Dictionary<string, (Fighter F, double At)> Cand = new();
@@ -32,6 +33,7 @@ static class Abm
         public readonly Dictionary<string, List<(Event E, double At)>> Inbox = new();
         public readonly HashSet<int> Leak = new(), Help = new();   // LD2: leakers (Ops, LK8) get a flight regardless of aspect; LD16: reinforcement requested (second flight)
         public readonly Dictionary<string, double> Hold = new();   // LD14: "unable"/no answer -> not re-planned for 60 s
+        public readonly HashSet<(string, int)> Dropped = new();     // #49: flight did not prosecute the group (flight, unit) -> not committed on it again
     }
     static readonly Dictionary<int, Side> sides = new();
     static Side S(int side) => sides.TryGetValue(side, out var s) ? s : sides[side] = new();
@@ -75,6 +77,16 @@ static class Abm
             Post(s, new("reset", a.Flight, a.Ids.ToArray(), a.Label), now);
             return true;
         }
+        // #49 (Lt_Jaeger's Tacview): AI flight keeps its CAP heading after the commit – more than 60° off the group (under half its speed toward it) for 60 s -> commit cancelled,
+        // the group is free for the next flight, this one is not committed on it again. ponytail: with two groups (LK11 element) the lead's heading says nothing, not checked
+        bool idle = HdgDiff(f.Hdg * 180 / Math.PI, Bearing(f.X, f.Z, g.X, g.Z)) > 60 && s.Asg.Count(o => o.Flight == a.Flight) == 1;   // NaN heading -> false
+        a.IdleAt = !idle ? double.NaN : double.IsNaN(a.IdleAt) ? now : a.IdleAt;
+        if (now - a.IdleAt > 60)
+        {
+            s.Asg.Remove(a); s.Dropped.UnionWith(a.Ids.Select(id => (a.Flight, id)));
+            Post(s, new("cancel", a.Flight, a.Ids.ToArray(), a.Label), now);
+            return true;
+        }
         if (double.IsNaN(a.Hdg)) a.Hdg = hdg;
         else if (HdgDiff(hdg, a.Hdg) >= 45)
         {
@@ -116,7 +128,7 @@ static class Abm
         var free = s.Cand.Values.Select(c => c.F).Where(f => Ok(f) && !s.Asg.Any(a => a.Flight == f.Flight) && now - s.ResetAt.GetValueOrDefault(f.Flight, -1e9) >= ResetSec && now - s.Hold.GetValueOrDefault(f.Flight, -1e9) >= ResetSec).ToList();
         var fighters = s.Cand.Values.Select(c => c.F).ToList();
         if (fighters.Count == 0) return;
-        bool Near(Group g, Fighter f) => Dist(f.X, f.Z, g.X, g.Z) < Reach(f) && (Hot(g, f) || s.Leak.Overlaps(g.Ids));
+        bool Near(Group g, Fighter f) => Dist(f.X, f.Z, g.X, g.Z) < Reach(f) && (Hot(g, f) || s.Leak.Overlaps(g.Ids)) && !g.Ids.Any(id => s.Dropped.Contains((f.Flight, id)));
         var order = groups.OrderBy(g => s.Leak.Overlaps(g.Ids) ? 0 : 1).ThenBy(g => fighters.Min(f => Dist(f.X, f.Z, g.X, g.Z))).ToList();
         foreach (var g in order)
         {
@@ -190,6 +202,7 @@ static class Abm
         "skip" => $"{e.Flight}, {aw}, skip it, {e.Label} {e.By} targeted.",
         "reset" => e.Label == "picture clean" ? $"{e.Flight}, {aw}, picture clean, reset." : $"{e.Flight}, {aw}, reset.",
         "aspect" => $"{e.Flight}, {aw}, {e.Label}, {e.By}.",
+        "cancel" => $"{e.Flight}, {aw}, commit cancelled, resume.",
         _ => "",
     };
     /// New mission / test: forget everything.

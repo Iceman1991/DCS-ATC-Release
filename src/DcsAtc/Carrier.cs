@@ -833,7 +833,14 @@ class Carrier
         type.StartsWith("FA-18E") ? ("Rhino", 14400) : type.StartsWith("FA-18F") ? ("Rhino", 13550) : type.StartsWith("EA-18") ? ("Growler", 13940) :   // Super Hornet mod
         type.StartsWith("FA-18") ? ("Hornet", 10800) : type.StartsWith("F-14") ? ("Tomcat", 16200) : type.StartsWith("S-3") ? ("Viking", 15000) :
         type.StartsWith("E-2") ? ("Hawkeye", 12400) : type.StartsWith("AV8") ? ("Harrier", 7500) : type.StartsWith("T-45") ? ("Goshawk", 2900) :
-        type.StartsWith("A-4E") ? ("Skyhawk", 5500) : type.StartsWith("Su-33") ? ("Flanker", 20900) : (type.Split('_')[0], 0);
+        type.StartsWith("A-4E") ? ("Skyhawk", 5500) : type.StartsWith("Su-33") ? ("Flanker", 20900) : type == "A6E" ? ("Intruder", 15939) :
+        (type.Split('_')[0], DcsKg.GetValueOrDefault(type) * 2.20462);
+    /// Internal fuel in kg per type name, read from the DCS install (CoreMods\aircraft\*, M_fuel_max): non-carrier types for the fuel state (check-in/reports).
+    static readonly Dictionary<string, double> DcsKg = new()
+    {
+        ["F-16C_50"] = 3249, ["F-15ESE"] = 10245.53, ["MiG-21Bis"] = 2280, ["M-2000C"] = 3165, ["AJS37"] = 4476, ["F-4E-45MC"] = 5510.5, ["MiG-19P"] = 1800,
+        ["Su-34"] = 9800, ["F-100D"] = 3505.4, ["F-5E"] = 1996, ["F-5E-3"] = 2046, ["TF-51D"] = 501, ["A-10A"] = 5029, ["Hawk"] = 1272,   // A6E 7229.8 kg = 15939 lb above (A-6E.lua)
+    };
     /// Radio of the mission AI in the groove (nothing spawned, N30): once per approach "<callsign>, Hornet ball, 5.4." with "Roger ball." from Paddles,
     /// on bolter "Bolter, bolter, bolter."; callsign and fuel per unit (Traffic.Cs/Fuel), player: a player is in the groove on this ship (then the AI is silent).
     public static List<(Boat B, string Group, string Cs, string Pilot, string Lso)> AiCalls(Func<Boat, bool> player)
@@ -1066,7 +1073,8 @@ class Carrier
         }
         var (dKz, dFo, dTa) = (Trap("CV_1143_5"), Trap("Forrestal"), Trap("LHA_Tarawa"));
         check(dKz.StartsWith("352.3 ") && dKz.Contains("OK 3-wire") && !dKz.Contains("LO") && dFo.StartsWith("350.6 ") && dFo.Contains("OK 3-wire") && dTa.StartsWith("0.0 ") && dTa.Contains("LSO: ") && !dTa.Contains("-wire")
-              && CvType("FA-18E") == ("Rhino", 14400) && CvType("T-45") == ("Goshawk", 2900) && CvType("FA-18C_hornet").Name == "Hornet" && Math.Abs(OnSpeed("F-14B") - 10.4) < 0.01 && double.IsNaN(OnSpeed("Su-33")),
+              && CvType("FA-18E") == ("Rhino", 14400) && CvType("T-45") == ("Goshawk", 2900) && CvType("FA-18C_hornet").Name == "Hornet" && Math.Abs(OnSpeed("F-14B") - 10.4) < 0.01 && double.IsNaN(OnSpeed("Su-33"))
+              && Math.Abs(CvType("F-16C_50").Lb - 3249 * 2.20462) < 1 && CvType("A6E") == ("Intruder", 15939) && CvType("MiG-21Bis").Lb > 5000,
               $"Träger: Deck je Schiffsklasse -> {dKz} | {dFo} | {dTa}");
         // Calibration log: raw AoA mean also for a type without on-speed (otherwise NaN, nothing for OnSpeedAoa), no line without AoA
         var ct = new Carrier { Stage = 3, boat = "CVN", cs = "Enfield one one" };
