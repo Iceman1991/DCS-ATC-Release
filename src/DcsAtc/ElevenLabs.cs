@@ -327,6 +327,14 @@ static partial class Program
         return ids.Length == 0 ? piper : $"el:{ids[station.Sum(ch => ch) % ids.Length]}#{piper}";
     }
 
+    /// A6: a ground radar station of the mission speaks (controller call, not the pilot).
+    internal static bool StationTx(Tx tx) => tx.Role == "AWACS" && !tx.Pilot && Ops.IsStation(tx.Station);
+
+    /// A6: every ground radar station has its own voice from the pool, fixed per station name (a handover sounds like another controller).
+    /// Default pool "random" (all installed voices); an own AWACS voice setting is kept for the stations.
+    internal static string GciVoice(string station) =>
+        VoiceFor("GCI", station, Cfg.Voices.GetValueOrDefault("AWACS") is { } a && a != new Config().Voices["AWACS"] ? a : "random");
+
     /// Key rejected / quota used up: once as text in the game (Gid 0 = all) and in the log.
     internal static void ElevenHint(string text)
     {

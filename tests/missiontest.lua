@@ -439,7 +439,7 @@ files["9-8.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
 assert(ev():find("M;P1;atc;1;", 1, true), "MENU atc in der Dämmerung fehlt: " .. ev())
 assert(abSilent.Kutaisi == false, "ohne s: Platz nicht kurz hörbar")
-assert(("\n" .. stateFile()):find("\nY;73800;%-?%d+%.%d\n"), "Y-Zeile ohne Sonnenhöhe: " .. stateFile())   -- Y;clock;sun elevation (case selection of the carrier)
+assert(("\n" .. stateFile()):find("\nY;73800;%-?%d+%.%d;%d+\n"), "Y-Zeile ohne Sonnenhöhe/Jahr: " .. stateFile())   -- Y;clock;sun elevation (case selection of the carrier);year of the mission date (A6, 0 = unknown)
 assert(("\n" .. stateFile()):find("\nS;%d+%.%d\n"), "S-Zeile (Missionslaufzeit, R120) fehlt: " .. stateFile())
 files["9-9.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
@@ -726,12 +726,12 @@ do
 end
 -- Warbirds (WWII) part 2: F10 of a warbird pilot (WWII map, warbird type, option "on") has the 1944 labels and no modern-only entries; F-16 on Caucasus and option "off" stay as before
 do
-  local function menu(theatre, opt, ty)
+  local function menu(theatre, opt, ty, wc)
     local th = env.mission.theatre
     env.mission.theatre, lfs.writedir, WBTYPE = theatre, function() return tmp .. "\\" end, ty
     for i = #queue, 1, -1 do queue[i] = nil end
     for i = #handlers, 1, -1 do handlers[i] = nil end
-    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true, warbirds = opt }, {}
+    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true, warbirds = opt, warbirdCenter = wc }, {}
     dofile(arg[1])
     run(T + 3)
     env.mission.theatre, lfs.writedir, WBTYPE = th, nil, nil
@@ -747,6 +747,8 @@ do
   end
   assert(has(menu("Caucasus", nil, "P-51D"), "Request Engine Start", "Inbound"), "F10 Warbird-Typ auf dem Kaukasus")
   assert(has(menu("Caucasus", "on", nil), "Request Engine Start") and has(menu("Normandy", "off", nil), "Request startup") and not has(menu("Normandy", "off", nil), "Inbound"), "F10 Option warbirds on/off")
+  -- Option warbirdCenter (DcsAtcOptions.lua, like config WarbirdCenter): the Center entries appear on Normandy in 1944 menu and for a warbird type, otherwise they stay away
+  assert(not has(wwii, "Leaving frequency") and has(menu("Normandy", nil, nil, true), "Request Engine Start", "Leaving frequency", "Request altitude"), "F10 Option warbirdCenter auf Normandy")
 end
 do   -- fog off in the ME (fog2.mode 1 / older missions without enable_fog): leftover fog values do not count; TP7: tanker radio as F line with "t"
   local pl, w = env.mission.coalition.blue.country[1].plane.group, env.mission.weather

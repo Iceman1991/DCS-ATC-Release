@@ -55,7 +55,8 @@ public class Config
     public string RunwayLights { get; set; } = "silent";   // runway lighting via the DCS-ATC menu: silent (airfield stays mute), dcs (DCS controller audible 15 s), off
     public string AltimeterUnit { get; set; } = "auto";   // altimeter setting on the radio: auto (by own type: western inHg/altimeter, otherwise hPa/QNH; ATIS both), hpa, inhg
     public string Warbirds { get; set; } = "auto";     // Warbirds (WWII, 1944) per pilot: auto (WWII map or warbird type), on, off; mph, inHg, no IFR, no squawk/radar, 1944 wording (DCS-ATC-WWII by boatmpls)
-    public bool Atis { get; set; } = true;             // continuous ATIS broadcast for airfields with players nearby
+    public bool WarbirdCenter { get; set; }            // WWII maps: en-route controller "<sector> Control" (flight following, handover to the tower) for warbird pilots; off = Fighter Control only
+    public bool Atis { get; set; } = true;           // continuous ATIS broadcast for airfields with players nearby
     public int MapPort { get; set; } = 18600;          // FI7: situation map in the browser at http://localhost:18600/, 0 = off; only after restart
     public bool MapLan { get; set; } = false;          // FI7: map also from other devices in the network (tablet): http://<PC>:18600/, Windows asks about the firewall
     public bool StationPositions { get; set; } = true;   // FI2: controllers transmit with their position (SRS range and line of sight, if the server has them on)
@@ -1161,7 +1162,7 @@ static partial class Program
         Cfg.Voices.TryAdd("Departure", Cfg.Voices["Approach"]);   // AirfieldFrequencies: Departure speaks with the Approach voice
         Cfg.SrsPath = FindSrs(Cfg.SrsPath);
         Tower.AltimeterUnit = Cfg.AltimeterUnit.ToLowerInvariant();
-        Warbirds.Mode = Cfg.Warbirds.ToLowerInvariant();
+        Warbirds.Mode = Cfg.Warbirds.ToLowerInvariant(); Warbirds.Center = Cfg.WarbirdCenter;
         (Ops.AwacsBullseye, Ops.NewGroupNm) = (Cfg.AwacsBullseye, Math.Clamp(Cfg.AwacsNewGroupNm, 40, 200)); Ops.AwacsBraaTypes = Cfg.AwacsBraaTypes ?? [];
         Carrier.OnSpeedAoa = new(Carrier.OnSpeedDefault);
         foreach (var kv in Cfg.OnSpeedAoa) Carrier.OnSpeedAoa[kv.Key] = kv.Value;

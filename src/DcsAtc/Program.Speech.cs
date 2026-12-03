@@ -471,8 +471,8 @@ static partial class Program
             if ((tx.Prio == 2 || tx.Role == "Flight") && freq != Flights.Guard && !ShowTo(tx.Gid, freq, freq2).Any()) { Trace("TTS", $"{tx.Station} {freq:0.0##}: niemand gerastet, nicht gesprochen: {tx.Text}"); return; }   // nobody tuned: no Piper (KF14)
             var mp3 = Path.Combine(Root, "tmp", $"say{++n}.mp3");   // unambiguous: do not overwrite waiting calls
             double sec;
-            var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : VoiceFor(tx.Role, tx.Station));
-            if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
+            var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : StationTx(tx) ? GciVoice(tx.Station) : VoiceFor(tx.Role, tx.Station));            if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
+            wbPilot |= StationTx(tx) && Ops.Early;   // A6: before 1970 the stations sound like the tube radio (SCR-522 filter)
             var sw = Stopwatch.StartNew();
             sec = Synth(tx.Text, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot, tx.NoFx ? false : null);
             airSec = sec;

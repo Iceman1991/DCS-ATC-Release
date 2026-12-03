@@ -781,7 +781,7 @@ partial class Ops
             var nn = n;
             var f = own.FirstOrDefault(f => f.Name.ToLowerInvariant().Split('-', ' ').Any(w => w.Length >= 4 && nn.Contains(w)))
                     ?? own.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))!;
-            return new() { A($"{c}, {awName}, {f.Name.Replace('-', ' ')} bears {Brg(Bearing(t.X, t.Z, f.X, f.Z))}, {MilesTxt(Dist(t.X, t.Z, f.X, f.Z))}.") };
+            return new() { A($"{c}, {awName}, {(Early ? "pigeons " : "")}{f.Name.Replace('-', ' ')}{(Early ? "" : " bears")} {Brg(Bearing(t.X, t.Z, f.X, f.Z))}, {MilesTxt(Dist(t.X, t.Z, f.X, f.Z))}.") };   // A6: before 1970 "pigeons <field> <bearing>, <range>"
         }
         // A14: acknowledge combat reports (ATP 1-02.1) instead of check-in with full picture
         if (Has(n, "splash", "kill"))

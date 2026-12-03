@@ -1155,6 +1155,22 @@ static partial class Program
         if (string.Join(",", VoicePool("random@0.9", inst, "joe")) != "a@0.9,b@0.9" || string.Join(",", VoicePool("b|x|random", inst, "")) != "b,a,b,joe" || VoicePool("x", inst, "")[0] != "en_US-ryan-medium"
             || new Config().Voices.Values.Append("random").Append("a@1.1|b@0.9").Any(v => Settings.VoiceText(Settings.VoiceParts(v)) != v))
             throw new Exception("Stimmen: random / Hin- und Rueckweg");
+        {   // A6: every ground radar station has its own voice, fixed per name; before 1970 its calls get the tube radio filter, an AWACS in the air and the pilot do not
+            var (keepInst, keepSt, keepYear) = (installed, Ops.Stations, Ops.Year);
+            try
+            {
+                installed = new[] { "en_x1", "en_x2", "en_x3" };
+                Ops.Stations = new() { [2] = new() { new("EWR-1", "FPS-117", 0, 0, true, 0, new()) { Name = "Magic" }, new("EWR-2", "FPS-117", 0, 0, true, 0, new()) { Name = "Moscow" } } };
+                string vm = GciVoice("Magic"), vo = GciVoice("Moscow");
+                var station = new Tx("Enfield one one, Magic, radar contact.", "AWACS", "Magic", 7);
+                Ops.Year = 1962; bool old = StationTx(station) && Ops.Early, oldAwacs = StationTx(station with { Station = "Overlord" }) || StationTx(station with { Pilot = true });
+                Ops.Year = 1991; bool modern = StationTx(station) && Ops.Early;
+                if (vm == vo || vm != GciVoice("Magic") || vo != GciVoice("Moscow") || !installed.Contains(vm.Split('@')[0]) || !old || oldAwacs || modern)
+                    throw new Exception($"A6 Stationsstimme/Ära: {vm} {vo} | alt {old} Overlord/Pilot {oldAwacs} | 1991 {modern}");
+            }
+            finally { (installed, Ops.Stations, Ops.Year) = (keepInst, keepSt, keepYear); }
+            Console.WriteLine("OK   A6: Stimme je Bodenstation (zwei Stationen, zwei Stimmen, fest), Röhrenfunk nur vor 1970 und nur für Stationen");
+        }
         (aiVoices, Flights.Units) = (keepVoices, keepUnits); aiSlot.Clear();
         var keepPilot = Cfg.PilotVoice; Cfg.PilotVoice = "";   // oz555 (0.23.21): PilotVoice "" gave "@0.92" -> piper crashed, AI flight calls silent
         try

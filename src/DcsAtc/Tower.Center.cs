@@ -40,6 +40,7 @@ public partial class Tower
         ["Syria"] = ("Nicosia Control", "Damascus Control"), ["SinaiMap"] = ("Tel Aviv Control", "Cairo Control"), ["MarianaIslands"] = ("Guam Center", null),
         ["Kola"] = ("Bodo Control", "Murmansk Control"), ["Afghanistan"] = ("Kabul Center", null), ["Iraq"] = ("Baghdad Control", null),
         ["GermanyCW"] = ("Langen Radar", "Berlin Control"), ["Falklands"] = ("Mount Pleasant Control", "Comodoro Control"),
+        ["Normandy"] = ("Neptune Control", null), ["TheChannel"] = ("Channel Control", null), ["MarianasWWII"] = ("Forager Control", null), ["MarianaIslandsWWII"] = ("Forager Control", null),   // WWII maps: only with config WarbirdCenter
     };
     public static Dictionary<string, string> CenterNames = new();   // config: map -> name, "map:red" -> red name
     public static List<CenterSector> CenterSectors = new();
@@ -52,7 +53,7 @@ public partial class Tower
     public static string? CenterName(int side)
     {
         var th = Airfield.Theatre;
-        if (!CenterOn() || th is "Normandy" or "TheChannel" || th.Contains("WWII")) return null;
+        if (!CenterOn() || (th is "Normandy" or "TheChannel" || th.Contains("WWII")) && !Warbirds.Center) return null;
         CenterTable.TryGetValue(th, out var d);
         var blue = CenterNames.GetValueOrDefault(th) ?? d.Blue ?? "Center";
         return side == 1 ? CenterNames.GetValueOrDefault(th + ":red") ?? d.Red ?? blue : blue;

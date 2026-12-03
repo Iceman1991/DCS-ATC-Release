@@ -282,7 +282,7 @@ local function start()
   -- ifr = true: airfield list instead of a fixed command (R8). F10 allows 9 entries per level (R390): longer lists go into subgroups.
   -- Deliberately not here: "Settings" of the wheel (own window of the app; F10 has "Settings" below ATC). "Select airfield": sel = true, list of the nearest airfields.
   local HAS = {}   -- range zone / carrier in the mission (set below): the groups only appear then, like in the wheel
-  HAS.center = (function() local th = tostring(env.mission and env.mission.theatre or "") return not (th == "Normandy" or th == "TheChannel" or th:find("WWII")) end)()   -- Center: not on Normandy / The Channel / WWII maps (like Tower.CenterName)
+  HAS.center = (function() local th = tostring(env.mission and env.mission.theatre or "") return OPT.warbirdCenter == true or not (th == "Normandy" or th == "TheChannel" or th:find("WWII")) end)()   -- Center: not on Normandy / The Channel / WWII maps unless OPT.warbirdCenter (DcsAtcOptions.lua, like config WarbirdCenter; Tower.CenterName)
   local MENU = {
     { "Ground", nil, {
       { "Request startup", "Ground: request startup" }, { "IFR clearance", "Ground: request IFR clearance", ifr = true },
@@ -409,7 +409,7 @@ local function start()
     local o = {}
     for _, c in ipairs(items) do
       local t, hide = c[2], false
-      for _, p in ipairs(WB.prefixes) do if t and t:sub(1, #p) == p then hide = true end end
+      for _, p in ipairs(WB.prefixes) do if t and t:sub(1, #p) == p and not (p == "Center:" and OPT.warbirdCenter) then hide = true end end
       if not (t and (WB.hide[t] or hide)) then
         local n = {}
         for k, v in pairs(c) do n[k] = v end
@@ -1926,7 +1926,7 @@ local function start()
         if x then pt = { x = tonumber(x), y = 0, z = tonumber(z) } break end
       end
       local ok, sun = pcall(sunAt, pt)
-      l[#l + 1] = string.format("Y;%.0f", timer.getAbsTime()) .. (ok and string.format(";%.1f", sun) or "")
+      l[#l + 1] = string.format("Y;%.0f;%s;%d", timer.getAbsTime(), ok and string.format("%.1f", sun) or "", (env.mission.date or {}).Year or 0)   -- A6: mission year (era radio)
     end
     l[#l + 1] = string.format("S;%.1f", timer.getTime())   -- Mission run time: if it jumps back, it is a new mission (ATIS identifiers anew)
     pcall(jtacLines, l)   -- J1-J3
