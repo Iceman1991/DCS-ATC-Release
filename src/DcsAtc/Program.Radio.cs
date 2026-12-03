@@ -432,6 +432,7 @@ static partial class Program
     /// Range events of the mission: R;unit;waffe;abstand;uhr;ziel;flugzeit  H;unit;ziel (gun hit)  K;unit;ziel;koalition (destroyed)
     static void OnEvent(string line)
     {
+        if (line.StartsWith("CFG;")) { lock (TowerLock) ApplyMissionOpts(line[4..]); return; }   // B3: DCSATC_CONFIG of the mission (JSON, may contain ';')
         var e = line.Split(';');
         if (e.Length < 2) return;
         if (e[0] == "WING")   // DcsAtcHook.lua: wingman command performed ("ok") or why not
@@ -443,7 +444,7 @@ static partial class Program
             return;
         }
         if (e[0] == "SAY") { MissionSay(line); return; }   // DCSATC.say{} of a mission script (B1)
-        if (e[0] == "SESSION") { Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsAtcMission.lua)
+        if (e[0] == "SESSION") { lock (TowerLock) DropMissionOpts(); Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsAtcMission.lua)
         if (e[0] == "X") { lock (TowerLock) try { Ops.OnEvent(e, Now()); foreach (var q in Pilots.Values) q.Ops.OnCasEvent(e, q.Unit, Now()); Flights.OnEvent(e, Now(), FlightWorld()); } catch (FormatException x) { Trace("FEHLER", $"Ereignis {line}: {x.Message}"); } return; }   // AI radio
         List<Ops.Call> calls = new();
         Pilot? p;

@@ -410,10 +410,12 @@ public partial class Tower
             case "clearance":   // V14: route clearance; destination = named airfield, otherwise out of the control zone
             {
                 var df = ClrDest(n);
+                bool vfr = ground && Has(n, "vfr");   // #73 (LtJaeger): "request VFR clearance / departure to Three Lakes Range via FYTTR": no IFR lock, radar service up to the last point of the departure
+                if (vfr && Ifr && !stayPattern) return Neg(VfrUnable(hdr));
                 if (Hostile(df)) return Neg($"{c}, unable clearance to {df!.Name.Replace('-', ' ')}, say alternate destination.");   // N1: hostile target
                 toRange = df == null ? ClrRange(n) : null;   // #61: a range named instead of an airfield is the limit, no airfield
                 dest = df ?? (toRange != null ? null : Limit(rw));   // R8: clearance limit always an airfield, without destination the next one in departure direction
-                depClr = true;
+                depClr = !vfr;
                 depFt = ClimbFt(rw);
                 cruiseFt = CruiseLevel();
                 if (t != null && !ground && df != null)   // R113: pop-up IFR in the air (named destination; R8 clearance limit only on the ground): route from here, no approach; handover to the destination airfield at 15 NM (R43)
@@ -426,17 +428,25 @@ public partial class Tower
                     if (!known && fresh) { idFf = false; popDf = df; return Say($"{hdr}, {SqId(now)}.", "Approach"); }   // R219/R128: first the code, "radar contact" and clearance after observing (tick)
                     return Say($"{hdr}, {(fresh ? $"squawk {Digits(TakeSquawk())}, " : "")}" + (known ? PopClr(t, df) : $"radar contact, {Where(t)}. {Cap(PopClr(t, df))}"), "Approach");
                 }
-                var dpq = DepOf(n, true);   // forum Lt_Jaeger 2026-12-01: this is the IFR clearance, the "ifr": true variant; #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
+                var dpq = DepOf(n, !vfr);   // forum Lt_Jaeger 2026-12-01: this is the IFR clearance, the "ifr": true variant; #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
                 if (dpq != null && !dpq.Rwy.Contains(rw))
                     return Neg($"{c}, negative, {CrpSay(dpq.Name)} departure is for runway {string.Join(" and ", dpq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Say request.");
                 depRoute = dpq ?? depRoute; depSaid = dpq;
+                if (vfr)
+                {
+                    vfrDep = dpq != null;
+                    var (vto, vlast, vhl) = (toRange?.Name ?? df?.Name.Replace('-', ' '), dpq?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix) && p.Cross != "hdg").Fix, dpq != null ? HdgTxt(dpq) : "");
+                    return Say($"{hdr}, {rwAck}cleared VFR departure{(vto != null ? " to " + vto : "")}{(dpq != null ? $" via the {CrpSay(dpq.Name)} departure" : "")}, {(vhl != "" ? vhl + ", " : "")}{(vlast != null ? $"radar service until {CrpSay(vlast)}, " : "")}squawk {Digits(TakeSquawk())}.");
+                }
+                vfrDep = false;
                 if (dpq != null && dpq.Pts.Where(p => p.Cross is "at or above" or "between").Select(p => p.Ft).DefaultIfEmpty(0).Max() is var need && need > depFt)   // #31 (log Nellis): cleared altitude not below what the departure requires
                     cruiseFt = Math.Max(cruiseFt, depFt = Math.Ceiling(need / 1000) * 1000);
                 var lastFix = df == null ? dpq?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix)).Fix : null;   // #57: last spoken point   // #31: departure without a named airfield: its last fix is the limit, not the next airfield
                 var lim = toRange != null ? toRange.Name : !string.IsNullOrEmpty(lastFix) ? CrpSay(lastFix) : null;   // #61: the range replaces the last fix
-                return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {CrpSay(dpq.Name)} departure, " :
+                var hl = dpq != null && HdgTxt(dpq) is { Length: > 0 } hx ? hx + ", " : "";   // #73: heading legs of the departure
+                return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {CrpSay(dpq.Name)} departure, {hl}" :
                            $"{(toRange != null ? $"to {toRange.Name}" : dest != null ? $"to {dest.Name.Replace('-', ' ')} airport" : "out of the control zone")} via radar vectors, " +
-                           $"after departure {(dpq != null ? $"fly the {CrpSay(dpq.Name)} departure" : "fly runway heading")}, ") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
+                           $"after departure {(dpq != null ? $"fly the {CrpSay(dpq.Name)} departure" : "fly runway heading")}, {hl}") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
                            $"{(F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}")}, squawk {Digits(TakeSquawk())}.");   // own departure frequency (AirfieldFrequencies): the one in the clearance
             }
 
@@ -557,7 +567,7 @@ public partial class Tower
                 var end = depOff && AwacsContact is { } awc ? $"contact {awc}." : SquawkVfr() + "frequency change approved.";   // A90: squawk VFR only after an assigned code, IFR never
                 var ho = depOff ? IfrHandoff() : null;   // R43: IFR route to another airfield -> handover to its Approach, as at 15 NM
                 var bye = Say(ho != null ? $"{c}, {ho}" : $"{c}, {head}, {end}", "Approach");   // before the reset: sign-off still from Departure (Dep)
-                if (depOff) { depClr = false; nav = null; handedOff = false; popM = 0; }
+                if (depOff) { depClr = vfrDep = false; nav = null; handedOff = false; popM = 0; }
                 Released |= Phase == Phase.Away;   // R47: signed off, pin released
                 return bye;
             }
@@ -1058,11 +1068,11 @@ public partial class Tower
 
     internal string IntentOf(string text, Telemetry? t) => Intent(Normalize(text), t == null || OnGround(t));   // Debug log (Program)
     /// Destination of the route clearance after "clearance"/"ifr", not the station called; most name words (Krasnodar Center/Pashkovsky)
-    Airfield? ClrDest(string n) => Named(Regex.Match(n, @"\b(?:clearance|ifr)\b.*").Value);
+    Airfield? ClrDest(string n) => Named(Regex.Match(n, @"\b(?:clearance|ifr|vfr departure)\b.*").Value);
     /// #61: range as clearance limit ("request clearance to Three Lakes Range via ..."): full zone name or its call sign directly before "range", longest name wins.
     Ops.Zone? ClrRange(string n)
     {
-        var s = Regex.Match(n, @"\b(?:clearance|ifr)\b.*").Value;
+        var s = Regex.Match(n, @"\b(?:clearance|ifr|vfr departure)\b.*").Value;
         return Ops.Ranges.Where(z => Ops.NameRx(z.Name).IsMatch(s) || Ops.CallWords(z).ToList() is { Count: > 0 } cw && Regex.IsMatch(s, $@"\b(?:{string.Join("|", cw.Select(Regex.Escape))}) range\b"))
             .OrderByDescending(z => z.Name.Length).FirstOrDefault();
     }
@@ -1082,7 +1092,7 @@ public partial class Tower
         if (Has(n, "unable") && !Has(n, "request")) return "unable";   // A28: "unable to copy" is caught earlier by the say-again branch, "unable runway 25, request 07" stays the request
         if (ground)
         {
-            if (Has(n, "clearance", "ifr to") && !Has(n, "takeoff", "take off", "landing")) return "clearance";
+            if ((Has(n, "clearance", "ifr to") || Has(n, "vfr departure to") && !Has(n, "taxi")) && !Has(n, "takeoff", "take off", "landing")) return "clearance";
             if (Has(n, "progressive") && (Phase == Phase.TaxiOut || Phase == Phase.TaxiIn && taxiInTold)) return "progressive";   // N26: otherwise part of the taxi request (taxi/taxiin)
             if (lastTel != null && (Phase == Phase.TaxiOut || Phase == Phase.TaxiIn && taxiInTold) && !Has(n, "taxi") && (Has(n, "crossing") || Has(n, "request") && Has(n, "cross"))) return "cross";   // own log (Bagram): "request crossing runway 21 left" at any time during taxi
             if (Phase == Phase.TaxiIn && taxiInTold && lastTel is { } it && CrossIn(it) is { } ix && NearRwy(it, ix) && Has(n, "cross", "hold(?:ing)? short")) return "cross";   // LA06: holding short of a runway on the way to parking

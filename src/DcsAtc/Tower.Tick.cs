@@ -435,14 +435,14 @@ public partial class Tower
 
         // Leaving airfield airspace (15 NM): Departure releases (V14: end of the Departure vector), with AWACS in the mission handoff there
         if (popM > 0) popM = Math.Min(popM, Dist(t.X, t.Z, CX, CZ) + 5 * NM);   // R113
-        if (!ground && Phase == Phase.Away && handedOff && !Following && Dist(t.X, t.Z, CX, CZ) > Math.Max(15 * NM, popM))
+        if (!ground && Phase == Phase.Away && handedOff && !Following && (Dist(t.X, t.Z, CX, CZ) > Math.Max(15 * NM, popM) || vfrDep && depRoute == null))   // #73: VFR departure clearance: radar service ends at the last point of the departure
         {
             bool ifr = depClr && nav != null;
             var end = AwacsContact is { } aw ? $"contact {aw}." : depClr ? "frequency change approved." : SquawkVfr() + "frequency change approved.";
             var head = ifr ? $"{(navName != "" ? $"proceed direct {navName}, " : "")}resume own navigation. Radar service terminated" : "radar service terminated";
             var ho = IfrHandoff(t);
             var bye = Say(ho != null ? $"{c}, {ho}" : $"{c}, {head}, {end}", "Approach");   // still as Departure (Dep)
-            depClr = false; nav = null; handedOff = false; Released = true;
+            depClr = vfrDep = false; nav = null; handedOff = false; Released = true;
             return bye;
         }
 
@@ -470,7 +470,8 @@ public partial class Tower
             }
             // charts.jsonc departure: the same from fix to fix, after the last fix own navigation (nav null, no more headings)
             if (DRt is { } dp && depAt < dp.Pts.Length && goal == (dp.Pts[depAt].X, dp.Pts[depAt].Z) &&
-                (d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, depAt + 1 < dp.Pts.Length ? 4 * NM : 1.5 * NM) || depAt + 1 < dp.Pts.Length && Dist(t.X, t.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z) < Dist(goal.X, goal.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z)))
+                (dp.Pts[depAt].Cross == "hdg" ? dp.Pts[depAt].Ft > 0 && IndFt(t) >= dp.Pts[depAt].Ft || dp.Pts[depAt].Ft2 > 0 && Dist(t.X, t.Z, CX, CZ) >= dp.Pts[depAt].Ft2 * NM   // #73: heading leg done at the altitude / distance from the field
+                 : d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, depAt + 1 < dp.Pts.Length ? 4 * NM : 1.5 * NM) || depAt + 1 < dp.Pts.Length && Dist(t.X, t.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z) < Dist(goal.X, goal.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z)))
             {
                 if (++depAt < dp.Pts.Length) (nav, navName) = ((dp.Pts[depAt].X, dp.Pts[depAt].Z), NextSpoken(dp, depAt) ?? "");
                 else (nav, depRoute) = (null, null);
@@ -941,7 +942,7 @@ public partial class Tower
         return $"{vis}{cl}.{(visM < 550 || ceil < 200 ? " Say intentions." : "")}";
     }
     void Park() { if (lastTel is { } pk) spot ??= (pk.X, pk.Z);   // ramp only (ParkSpot off): where he stopped is his stand from now on
-        wxTold = false; special = null; Phase = Phase.Parked; exitDir = null; entry = null; Separate = false; depClr = false; dest = null; toRange = null; Following = false; cenName = null; cenTo = null; lowTold = lowAck = false; Squawk = null; cruiseFt = 0; climbOut = null; iffTold = emSq = 0; depRoute = null; }
+        wxTold = false; special = null; Phase = Phase.Parked; exitDir = null; entry = null; Separate = false; depClr = vfrDep = false; dest = null; toRange = null; Following = false; cenName = null; cenTo = null; lowTold = lowAck = false; Squawk = null; cruiseFt = 0; climbOut = null; iffTold = emSq = 0; depRoute = null; }
 
     /// R128: identification by code (FAA JO 7110.65 5-3-3): "radar contact" only once the code is observed; idAt = time, idFf = flight following instead of departure report.
     double idAt = -1; bool idFf;

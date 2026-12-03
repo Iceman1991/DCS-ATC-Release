@@ -145,6 +145,70 @@ local function start()
     end
     evt(string.format("SAY;%.3f;%d;%d;%s;%s;%s;%s", freq, side, gid, fx, voice, clean(from), text))
   end
+  -- B3: a mission sets DCSATC_CONFIG = { Frequencies = {...}, CenterSectors = {...}, Notams = {...} } (own global: the mission must NOT create DCSATC itself). Checked every 5 s; when it
+  -- appears or changes, ONE "CFG;<json>" line goes to the app, which applies it on top of config.jsonc for this mission only. Mission authors write it: bad entries are dropped (one log line), never an error.
+  do
+    local last
+    local function num(v, lo, hi) return type(v) == "number" and v >= lo and v <= hi end   -- false for NaN
+    local function str(s) return '"' .. clean(s):gsub('[\\"]', "\\%0") .. '"' end
+    local function build(c)
+      local out, warn = {}, {}
+      local function bad(what) warn[#warn + 1] = what end
+      for k in pairs(c) do if k ~= "Frequencies" and k ~= "CenterSectors" and k ~= "Notams" then bad("unknown key " .. tostring(k)) end end
+      if type(c.Frequencies) == "table" then
+        local l = {}
+        for k, v in pairs(c.Frequencies) do
+          if type(k) == "string" and #k <= 20 and num(v, 30, 400) then l[#l + 1] = str(k) .. string.format(":%.3f", v) else bad("Frequencies " .. tostring(k)) end
+        end
+        table.sort(l)
+        if #l > 0 then out[#out + 1] = '"Frequencies":{' .. table.concat(l, ",") .. "}" end
+      elseif c.Frequencies ~= nil then bad("Frequencies is not a table") end
+      if type(c.CenterSectors) == "table" then
+        local l = {}
+        for i, s in ipairs(c.CenterSectors) do
+          local p = {}
+          if type(s) == "table" and type(s.Name) == "string" and s.Name ~= "" and #s.Name <= 40 and num(s.Freq, 30, 400) then
+            p[#p + 1] = '"Name":' .. str(s.Name)
+            p[#p + 1] = string.format('"Freq":%.3f', s.Freq)
+            for _, f in ipairs({ "Lat", "Lon", "X", "Z" }) do if num(s[f], -1e7, 1e7) then p[#p + 1] = string.format('"%s":%.6f', f, s[f]) end end
+            if num(s.RadiusNm, 1, 1000) then p[#p + 1] = string.format('"RadiusNm":%.0f', s.RadiusNm) end
+            if s.Side == "blue" or s.Side == "red" then p[#p + 1] = '"Side":"' .. s.Side .. '"' end
+            if s.Gci == true then p[#p + 1] = '"Gci":true' end
+            l[#l + 1] = "{" .. table.concat(p, ",") .. "}"
+          else bad("CenterSectors[" .. i .. "]") end
+          if #l >= 20 then break end
+        end
+        if #l > 0 then out[#out + 1] = '"CenterSectors":[' .. table.concat(l, ",") .. "]" end
+      elseif c.CenterSectors ~= nil then bad("CenterSectors is not a list") end
+      if type(c.Notams) == "table" then
+        local l = {}
+        for k, v in pairs(c.Notams) do
+          local t = {}
+          for _, s in ipairs(type(v) == "table" and v or {}) do if type(s) == "string" and clean(s):match("%S") and #s <= 200 and #t < 10 then t[#t + 1] = str(s) end end
+          if type(k) == "string" and #k <= 60 and #t > 0 then l[#l + 1] = str(k) .. ":[" .. table.concat(t, ",") .. "]" else bad("Notams " .. tostring(k)) end
+        end
+        table.sort(l)
+        if #l > 0 then out[#out + 1] = '"Notams":{' .. table.concat(l, ",") .. "}" end
+      elseif c.Notams ~= nil then bad("Notams is not a table") end
+      return "{" .. table.concat(out, ",") .. "}", warn
+    end
+    timer.scheduleFunction(function(_, t)
+      pcall(function()
+        local c = rawget(_G, "DCSATC_CONFIG")
+        local json, warn = "{}", {}
+        if type(c) == "table" then json, warn = build(c) end
+        if json ~= (last or "{}") then
+          last = json
+          if #warn > 0 then log("DCSATC_CONFIG ignored: " .. table.concat(warn, ", ")) end
+          evt("CFG;" .. json)
+        elseif last == nil and #warn > 0 then
+          last = "{}"
+          log("DCSATC_CONFIG ignored: " .. table.concat(warn, ", "))
+        end
+      end)
+      return t + 5
+    end, nil, timer.getTime() + 2)
+  end
 
   -- Airfields ---------------------------------------------------------------------------------------------
   local fields = {}

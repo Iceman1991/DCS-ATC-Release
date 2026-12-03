@@ -83,8 +83,15 @@ public partial class Tower
     static string? NextSpoken(Airfield.Route r, int i) => NextSpokenAt(r, i) is >= 0 and var j ? CrpSay(r.Pts[j].Fix) : null;
     /// Crossing altitudes of a route as said: "Mintt at or above 15000 feet, Simns at 5500 feet".
     internal static string CrossTxt(Airfield.Route r) => string.Join(", ", r.Pts.Where(p => p.Ft > 0 && !Airfield.Silent(p.Fix)).Select(p => p.Cross == "between" ? $"{CrpSay(p.Fix)} between {(p.Ft2 < 18000 ? $"{p.Ft:0} and {p.Ft2:0}" : $"{AltNum(p.Ft)} and {AltNum(p.Ft2)}")}" : $"{CrpSay(p.Fix)} {p.Cross} {AltNum(p.Ft)}"));
+    /// #73: heading legs of a departure as said ("fly runway heading until 5800, then turn left heading 240 until 8000"), "" without legs.
+    string HdgTxt(Airfield.Route r) => string.Join(", then ", r.Pts.Where(p => p.Cross == "hdg").Select(p =>
+    {
+        var m = Regex.Match(p.Fix, @"HDG (\d+)(?: (\w+))?");
+        int h = int.Parse(m.Groups[1].Value);
+        return $"{(m.Groups[2].Success ? $"turn {m.Groups[2].Value} " : "fly ")}{(HdgDiff(h, LandHdg(Runway) - MagVar) < 3 ? "runway heading" : $"heading {Digits(h.ToString("000"))}")} until {(p.Ft > 0 ? AltNum(p.Ft) : $"{p.Ft2:0} miles")}";
+    }));
     public static IReadOnlyList<Airfield> All = new List<Airfield>();   // all airfields (Program): destination of the en-route clearance
-    Airfield? dest; Ops.Zone? toRange; bool depClr; double depFt;   // #61: toRange = range as clearance limit (not saved)   // V14: route clearance (Clearance Delivery) -> departure vector
+    Airfield? dest; Ops.Zone? toRange; bool depClr, vfrDep; double depFt;   // #61: toRange = range as clearance limit (not saved)   // V14: route clearance (Clearance Delivery) -> departure vector
     string? climbOut; double climbFt;   // requested departure: "free" (unrestricted climb) / "tactical" (spiral climb overhead), climbFt = requested altitude, 0 = none
     public static bool ParkSpot = true;   // config AssignParkingSpot: Ground names a stand after landing; false = only the ramp where the chart names one
     public static bool IffCheck;   // FI1: config IffCheck (code check, ident, 7600, AWACS parrot); 7700 always

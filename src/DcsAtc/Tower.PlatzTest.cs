@@ -418,7 +418,33 @@ public partial class Tower
                 Chk(!near.Any(m => m.Text.Contains("fly heading")) && far.Any(m => m.Text.Contains("fly heading") && m.Text.Contains("to Bravo")) && !far.Any(m => m.Text.Contains("Arc")),
                     "#57 Kurskorrektur erst ab 4 NM neben der Route: " + J(near) + " / " + J(far));
             }
-            n += 12;
+            {   // #73 (LtJaeger): heading legs ("fly runway heading until 5800, turn left heading 200 until 12 miles, then direct Bravo"): read in the clearance, done at the altitude / distance from the field
+                int hm = (int)Math.Round(e.Hdg - k.MagVar);
+                var (f1p, f2p, ap) = (e.At(-e.Len - 30 * NM, 0), e.At(-e.Len - 30 * NM, 10 * NM), e.At(-e.Len - 5 * NM, 0));
+                k.Departures["QUEBEC"] = new("QUEBEC", new[] { "25" }, "", new[] { ($"_HDG {hm}", f1p.X, f1p.Z, 5800.0, "hdg", 0.0), ("_HDG 200 left", f2p.X, f2p.Z, 0.0, "hdg", 12.0), ("BRAVO", pb.X, pb.Z, 0.0, "", 0.0) });
+                var wq = Hold();
+                var tq = wq.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure, quebec departure", G0(), none, 10);
+                var a0 = Air(e.At(-e.Len, 0), e.Hdg); wq.Tick(a0, none, 15); wq.OnTranscript("Kutaisi Approach, Enfield 11, airborne", a0, none, 17);
+                Telemetry Hi(double m, (double X, double Z) p) => new(k.Elev + m, m, 150 * Kt, e.Hdg * Math.PI / 180, p.X, p.Z, 0, 0, 760);
+                double qs = 30; var qm = new List<Msg>();
+                int Fl(double m, (double X, double Z) p) { for (int i = 0; i < 3; i++) qm.AddRange(wq.Tick(Hi(m, p), none, qs += 5)); return wq.depAt; }
+                int d0 = wq.depAt, d1 = Fl(1000, ap), d2 = Fl(3000, ap), d3 = Fl(3000, e.At(-e.Len - 13 * NM, 0));
+                Chk(tq.Any(m => m.Text.Contains("after departure Quebec departure, fly runway heading until") && m.Text.Contains("then turn left heading two zero zero until 12 miles, then proceed direct Bravo")) && (d0, d1, d2, d3) == (0, 0, 1, 2),
+                    $"#73 Kursstrecken: Freigabe + Ende bei Hoehe/Entfernung ({d0},{d1},{d2},{d3}, {wq.Phase}, nav {wq.nav != null}): " + J(tq) + " / " + J(qm));
+                // #73: "request VFR clearance via Quebec departure": no IFR lock, squawk, radar service up to the last point, then terminated with squawk VFR (not at 15 NM)
+                var wv = Hold();
+                var cv = wv.OnTranscript("Kutaisi Ground, Enfield 11, request VFR clearance via quebec departure", G0(), none, 10);
+                bool lockOk = !wv.depClr && wv.depRoute?.Name == "QUEBEC" && wv.Squawk != null;
+                wv.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 20);
+                wv.Tick(a0, none, 25); wv.OnTranscript("Kutaisi Approach, Enfield 11, airborne", a0, none, 27);
+                var vm = new List<Msg>(); qs = 30;
+                foreach (var (m, p) in new[] { (3000.0, ap), (3000.0, e.At(-e.Len - 13 * NM, 0)), (3000.0, pb), (3000.0, pb) })
+                    for (int i = 0; i < 3; i++) vm.AddRange(wv.Tick(Hi(m, p), none, qs += 5));
+                Chk(cv.Any(m => m.Text.Contains("cleared VFR departure via the Quebec departure, fly runway heading until") && m.Text.Contains("radar service until Bravo, squawk")) && lockOk
+                    && vm.Any(m => m.Text.Contains("radar service terminated, squawk 7000, frequency change approved")) && wv.depRoute == null,
+                    $"#73 VFR-Freigabe: Radardienst bis zum letzten Punkt ({lockOk}): " + J(cv) + " / " + J(vm));
+            }
+            n += 13;
         }
 
         // Forum (Heling): chart with entries but no exit (Andersen: no published VFR exits) - departure as without a chart, arrival still from the entries; runway end missing in the chart: as without a chart

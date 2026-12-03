@@ -2950,6 +2950,10 @@ Um einen bestehenden Abflug oder eine Route fortzusetzen, statt ihre Punkte zu k
 "GATE 4": { "rwy": ["03L", "03R"], "after": "FYTTR FIVE", "pts": [ { "fix": "FLUSH", "pos": "36°50.816'N 116°20.559'W", "below": 18000 } ] }
 ```
 
+Ein Abflugpunkt kann auch eine Kursstrecke statt eines Fixes sein: `{ "hdg": 266, "until": 5800 }` fliegt den magnetischen Kurs 266 bis 5800 ft, `{ "hdg": 240, "turn": "left", "untilNm": 12 }` dreht links auf 240 und hält ihn bis 12 NM vom Platz. `"turn"` ist `"left"` oder `"right"` und optional, `"until"` oder `"untilNm"` ist Pflicht, und Kursstrecken gibt es nur bei Abflügen. Die Freigabe liest sie vor („fly runway heading until 5800, then turn left heading two four zero until 12 miles, then proceed direct FYTTR“; der Kurs der Landebahn in Benutzung heißt „runway heading“). Bei Höhe oder Entfernung ist die Strecke erledigt, danach führt der Lotse zum nächsten Punkt. Auf der F10-Karte ist die Strecke eine Linie ohne Beschriftung.
+
+Für einen VFR-Flug auf einem Chart-Abflug sagst du „request VFR clearance to Three Lakes Range via FYTTR“ (oder „request VFR departure to ...“). Der Lotse antwortet „cleared VFR departure to Three Lakes Range via the FYTTR departure, radar service until Fyttr, squawk ...“. Es gibt keine IFR-Bindung und keine Freigabehöhe. Nach der Startfreigabe begleitet dich Departure entlang des Abflugs und beendet den Radardienst am letzten gesprochenen Punkt („radar service terminated, squawk 7000, frequency change approved“, oder „contact“ der AWACS, wenn eine in Reichweite ist), nicht erst bei 15 NM. Bei Instrumentenwetter wird die Anfrage abgelehnt.
+
 #### Verfahrens-Editor
 
 Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für `charts.jsonc` schreibt. Koordinaten musst du damit nicht mehr von Hand messen.
@@ -3053,6 +3057,28 @@ end
 | `fx` | `"radio"` (Standard, mit Funkklang), `"none"` (klar), `"intercom"` (nur die Piloten von `group` oder `side` hören es im Cockpit; `freq` ist Pflicht, wird aber nicht benutzt) |
 
 Ungültige Angaben (Text oder Frequenz fehlt, Text zu lang, unbekannte Gruppe) werden übersprungen, `dcs.log` bekommt eine Zeile mit `DCS-ATC: say verworfen`; die Mission läuft unverändert weiter. Stimmen aus deinem ElevenLabs-Konto gelten nur über die Stimmentabelle in den Einstellungen, nicht per Name hier.
+
+#### Optionen nur für diese Mission
+
+Eine Mission kann eigene DCS-ATC-Einstellungen mitbringen, damit der Serverbetreiber `config.jsonc` nicht pro Mission anpassen muss. Sie gelten zusätzlich zur `config.jsonc`, solange diese Mission läuft; mit ihrem Ende oder dem Start einer anderen sind sie weg, die Datei auf der Platte wird nie verändert. Nimm einen Trigger vom Typ **ONCE** (beliebige Zeit, vor oder nach dem Start von DCS-ATC) mit der Aktion **DO SCRIPT**. Gesetzt wird die eigene Variable `DCSATC_CONFIG`; lege `DCSATC` nicht selbst an, sonst startet DCS-ATC nicht.
+
+```lua
+DCSATC_CONFIG = {
+  Frequencies = { AWACS = 252.5, Tanker = 256.0 },
+  CenterSectors = {
+    { Name = "Magic", Freq = 262.5, Lat = 42.2, Lon = 42.7, RadiusNm = 250, Side = "blue", Gci = true },
+  },
+  Notams = { Kutaisi = { "runway 07 closed", "bird activity" } },
+}
+```
+
+| Schlüssel | Bedeutung |
+|---|---|
+| `Frequencies` | ändert Einträge der Tabelle `Frequencies` aus `config.jsonc` (`AWACS`, `Tanker`, `Center`, `JTAC`, ...), 30 bis 400 MHz; unbekannte Namen werden ignoriert |
+| `CenterSectors` | zusätzliche Center- oder GCI/CRC-Stationen, gleiche Felder wie `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` oder `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), höchstens 20 |
+| `Notams` | NOTAM-Zeilen je Platz, wie die Option `Notams` in `config.jsonc`, höchstens 10 je Platz |
+
+Alles andere wird ignoriert, mit einer Zeile in `dcs.log` (`DCS-ATC: DCSATC_CONFIG ignored: ...`); falsche Typen oder Werte lassen nur diesen Eintrag weg. Die Änderung wird einmal gesendet, wenn `DCSATC_CONFIG` erscheint oder sich ändert (Prüfung alle 5 Sekunden). Das DCS-ATC-Log zeigt in einer Zeile mit `[Mission] options from the mission:`, was übernommen wurde. Eine so gesetzte Frequenz wird von den Lotsen genannt und genutzt; eine neue SRS-Frequenz wird aber erst nach einem Neustart von DCS-ATC mitgehört, nimm daher möglichst Frequenzen, auf denen DCS-ATC schon hört.
 
 #### Sprachdateien für den Missionseditor
 
