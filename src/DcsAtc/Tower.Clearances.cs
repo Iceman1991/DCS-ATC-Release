@@ -37,7 +37,7 @@ public partial class Tower
                           : $"Ground {FreqSay(Freqs["Ground"])}, tower {FreqSay(Freqs["Tower"])}, approach {FreqSay(Freqs["Approach"])}. ") +
                (FinalOk(rw) ? (Ifr ? $"Instrument conditions, expect vectors for {ProcSay(rw)}. " : "")
                     : FinalOk(Airfield.Opposite(rw)) && TailKt(w, Airfield.Opposite(rw)) <= 10 ? (Ifr ? $"Instrument conditions, due to terrain expect vectors for {ProcSay(Airfield.Opposite(rw))}. "
-                                                                                                       : $"Due to terrain, straight in and instrument approaches runway {RwSay(Airfield.Opposite(rw))}. ")   // VMC too (Batumi 31 in use, Approach vectors straight in to 13)
+                                                                                                       : Warbird ? "" : $"Due to terrain, straight in and instrument approaches runway {RwSay(Airfield.Opposite(rw))}. ")   // VMC too (Batumi 31 in use, Approach vectors straight in to 13)
                     : Ifr ? $"Instrument conditions, due to terrain expect vectors for circling approach runway {RwSay(rw)}. " : "") +
                string.Concat(F.Notams.Select(x => Cap(x) + ". ")) +   // FI5
                $"Advise on initial contact you have information {word}.";

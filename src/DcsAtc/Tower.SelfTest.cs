@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text.RegularExpressions;
+using IoPath = System.IO.Path;   // Tower.Path (method) hides System.IO.Path inside the class
 
 namespace DcsAtc;
 
@@ -3623,6 +3624,79 @@ public partial class Tower
                   $"R339 IMC ohne IFR-Freigabe: {tx339} | {rd339} | {string.Join(" ", tk339.Select(m => m.Text))} | {ok339}");
         }
 
+        {   // Warbirds (WWII) part 1 (DCS-ATC-WWII by boatmpls): detection per pilot, no IFR lock/squawk/radar, mph, 1944 wording, pattern, charts
+            string wm0 = Warbirds.Mode, wth0 = Airfield.Theatre;
+            try
+            {
+                Warbirds.Mode = "auto"; Airfield.Theatre = "Caucasus";
+                bool det = Warbirds.Is("P-51D") && Warbirds.Is("spitfirelfmkix") && Warbirds.Is("Bf-109K-4") && Warbirds.Is("B-17G") && !Warbirds.Is("F-16C") && !Warbirds.Is("Su-27")
+                           && Warbirds.Is("F-16C", "Normandy") && Warbirds.Is("", "MarianasWWII") && !Warbirds.Is("", "Caucasus");
+                Warbirds.Mode = "off"; bool wOff = !Warbirds.Is("P-51D") && !Warbirds.Is("F-16C", "Normandy");
+                Warbirds.Mode = "on"; bool wOn = Warbirds.Is("F-16C");
+                Warbirds.Mode = "auto";
+                Check(det && wOff && wOn, $"Warbirds Erkennung (Karte/Typ/on/off): auto {det}, off {wOff}, on {wOn}");
+
+                // VFR departure on an IFR field: allowed for a P-51 (no squawk), still refused for an F-16
+                ForceIfr = true;
+                string[] DepW(string type)
+                {
+                    var w = new Tower("Enfield 1-1") { AcType = type };
+                    w.Tick(parked, none, 0);
+                    var tx = w.OnTranscript("Kutaisi Ground, Enfield 11, request taxi", parked, none, 1)[0].Text;
+                    var rd = w.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", hold, none, 3).Select(m => m.Text).FirstOrDefault() ?? "";
+                    return new[] { tx, rd };
+                }
+                var dp51 = DepW("P-51D"); var dpF16 = DepW("F-16C");
+                ForceIfr = false;
+                Check(!dp51[0].Contains("I F R") && !dp51[0].Contains("quawk") && !dp51[1].Contains("I F R") && dp51[1].Contains("cleared for takeoff") && dpF16[0].Contains("field is I F R, unable VFR departure") && !dpF16[1].Contains("cleared for takeoff"),
+                      "Warbirds kein IFR-Zwang, kein Squawk (P-51) / F-16 bleibt: " + string.Join(" | ", dp51.Concat(dpF16)));
+
+                // mph, 1944 wording (tower, pilot, AWACS station), no squawk/radar/MSAW
+                string T(string s, string role = "Tower", string st = "", bool pilot = false) => Warbirds.Text(s, role, st, pilot) ?? "<dropped>";
+                var ph = new[]
+                {
+                    T("Enfield one one, Kutaisi Approach, radar contact, 5 miles south of Kutaisi. Wind two seven zero degrees, one zero knots, report finals.", "Approach", "Kutaisi Approach"),
+                    T("Enfield one one, Kutaisi Approach, radar service terminated, squawk seven zero zero zero, frequency change approved.", "Approach", "Kutaisi Approach"),
+                    T("Enfield one one, Kutaisi Approach, squawk four three two one.", "Approach", "Kutaisi Approach"),
+                    T("Enfield one one, Low altitude alert, check your altitude immediately.", "Approach"),
+                    T("Kutaisi Ground, Enfield 1-1, request startup", "Ground", "", true),
+                    T("Enfield one one, Kutaisi Ground, start up approved. Runway two five in use, wind calm, reduce speed to 180 knots.", "Ground", "Kutaisi Ground"),
+                    T("Enfield one one, Overlord, bogey, two groups, 5 miles.", "AWACS", "Overlord"),
+                };
+                var aw = Warbirds.Rewrite(new Tx("Enfield one one, Overlord, bogey, two groups, 5 miles.", "AWACS", "Overlord", 1), "P-51D");
+                var awF = new Tx("Enfield one one, Overlord, bogey, two groups, 5 miles.", "AWACS", "Overlord", 1);
+                var phC = T("Enfield one one, Red Crown, radar contact, identified, switch Strike two six four decimal five.", "Carrier", "Red Crown");
+                Check(phC == "Enfield one one, Red Crown, receiving you, switch Strike two six four decimal five.", "Warbirds Carrier radar contact, identified: " + phC);
+                Check(ph[0] == "Enfield one one, Kutaisi Tower, receiving you, 5 miles south of Kutaisi. Wind two seven zero degrees, 12 miles per hour, report final." &&
+                      ph[1] == "Enfield one one, Kutaisi Tower, frequency change approved." && ph[2] == "<dropped>" && ph[3] == "<dropped>" &&
+                      ph[4] == "Kutaisi Tower, Enfield 1-1, request permission to start engines" &&
+                      ph[5] == "Enfield one one, Kutaisi Tower, cleared to start engines. Runway two five in use, wind calm, reduce speed to 205 miles per hour." &&
+                      ph[6] == "Enfield one one, Fighter Control, bandit, two formations, 5 miles." && aw?.Station == "Fighter Control" && aw.Text == ph[6] && Warbirds.Rewrite(awF, "F-16C") == awF,
+                      "Warbirds 1944-Wortlaut: " + string.Join(" | ", ph) + " | " + aw?.Station);
+
+                // pattern altitude 1000 ft AGL on WWII maps (no chart), 1500 elsewhere
+                var rwy = new[] { ("27", 270 * Math.PI / 180, 0.0, 0.0, 2000.0) };
+                Airfield.Theatre = "Normandy"; var fN = Airfield.FromDcs("Nowhere", 0, 0, 100, rwy);
+                Airfield.Theatre = "Caucasus"; var fC = Airfield.FromDcs("Nowhere", 0, 0, 100, rwy);
+                Check(Math.Abs(fN.PatternFt - (100 / Ft + 1000)) <= 50 && Math.Abs(fC.PatternFt - (100 / Ft + 1500)) <= 50, $"Warbirds Platzrunde 1000 ft AGL auf WWII-Karten: {fN.PatternFt} / {fC.PatternFt}");
+
+                // shipped chart loads with our loader (charts\charts-warbirds.jsonc)
+                var root = new DirectoryInfo(AppContext.BaseDirectory); while (root != null && !File.Exists(IoPath.Combine(root.FullName, "charts", "charts-warbirds.jsonc"))) root = root.Parent;
+                var cd = Directory.CreateDirectory(IoPath.Combine(IoPath.GetTempPath(), "dcsatc-wb-charts")).FullName;
+                File.WriteAllText(IoPath.Combine(cd, "charts.jsonc"), "{}");
+                Directory.CreateDirectory(IoPath.Combine(cd, "charts"));
+                if (root != null) File.Copy(IoPath.Combine(root.FullName, "charts", "charts-warbirds.jsonc"), IoPath.Combine(cd, "charts", "charts-warbirds.jsonc"), true);
+                Airfield.Theatre = "Normandy";
+                var oc = Program.OwnChart(IoPath.Combine(cd, "charts.jsonc"));
+                Airfield.OwnChart = oc;
+                var cf = new Airfield { Name = "Cardonville" }.ApplyChart();
+                bool cBem = oc?.TryGetProperty("Bembridge", out _) == true && oc?.TryGetProperty("Bembridg", out _) == false;
+                Airfield.OwnChart = null;
+                Directory.Delete(cd, true);
+                Check(root != null && oc != null && cf.PatternFt > 0 && cf.Entry.Count > 0 && cBem, $"Warbirds Charts laden: Platz {cf.PatternFt} ft, {cf.Entry.Count} Bahnen, Bembridge {cBem}");
+            }
+            finally { Warbirds.Mode = wm0; Airfield.Theatre = wth0; ForceIfr = false; Airfield.OwnChart = null; }
+        }
         // R32: "check altitude" only 60 s after handoff to the Tower (no spam before), then on real deviation
         var twA32 = new Tower("Enfield 1-1");
         twA32.Tick(At(CX + 3 * NM, CZ, 2500, 254, 150 * Kt), none, 0);

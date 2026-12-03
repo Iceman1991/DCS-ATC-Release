@@ -121,6 +121,7 @@ Source: "{#Src}\installer\LIESMICH.txt"; DestDir: "{app}"; Languages: de; Flags:
 Source: "{#Src}\installer\README.txt"; DestDir: "{app}"; Languages: en; Flags: ignoreversion isreadme
 Source: "{#Src}\installer\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\charts\caucasus.jsonc"; DestDir: "{app}\charts"; Flags: ignoreversion
+Source: "{#Src}\charts\charts-warbirds.jsonc"; DestDir: "{app}\charts"; Flags: ignoreversion
 Source: "{#Src}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Src}\mod\DcsAtc-Patch.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\airfields.txt"; DestDir: "{app}"; Flags: ignoreversion

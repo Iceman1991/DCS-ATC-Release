@@ -55,7 +55,7 @@ public partial class Tower
     /// otherwise with IFR precision radar (PAR, final callouts from the controller); "" = in visual conditions without ILS "straight in approach". TACAN/VOR only navigation aid.
     string Proc(string rw) => IlsFor(rw) ? "ILS" : Ifr ? "P A R" : "";   // FI5: ILS unserviceable (NOTAM) -> PAR or visual
     static string Until(string p) => p == "P A R" ? "" : $" until established{(p == "ILS" ? " on the localizer" : "")}";   // PAR: no glidepath in the cockpit, the descent comes from the talk-down
-    internal bool IlsFor(string rw) => F.IlsOn(rw) && !NoIls.IsMatch(AcType ?? "");   // type without ILS receiver gets PAR/straight in
+    internal bool IlsFor(string rw) => F.IlsOn(rw) && !Warbird && !NoIls.IsMatch(AcType ?? "");   // type without ILS receiver gets PAR/straight in
     /// "ILS approach runway one three, localizer one one zero decimal three", "P A R approach runway two five", otherwise "straight in approach runway one three".
     string ProcSay(string rw) => IlsFor(rw) ? $"ILS approach runway {RwSay(rw)}, localizer {FreqSay(F.Ils[rw].Mhz)}"
         : $"{(Proc(rw) is var p && p != "" ? p : "straight in")} approach runway {RwSay(rw)}";

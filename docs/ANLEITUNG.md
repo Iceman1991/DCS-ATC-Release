@@ -1570,6 +1570,25 @@ Schlüsselwörter werden überall im Spruch erkannt. Beginne mit „<Platz> <Lot
 
 Enter im Rad sendet immer den vorgeschlagenen nächsten Spruch oder die Antwort auf die letzte Frage des Lotsen.
 
+### Warbirds / WWII
+
+DCS-ATC hat einen 1944-Modus für Warbirds, gebaut aus dem Community-Addon DCS-ATC-WWII von boatmpls (GPL-3.0). Er gilt je Pilot: eine P-51 auf dem Kaukasus bekommt 1944-Funk, eine F-16 daneben bleibt modern. Die Einstellung `"Warbirds"` in der config.jsonc entscheidet, wer als Warbird-Pilot zählt:
+
+- `"auto"` (Standard): die Karte ist Normandy, The Channel oder Marianas WWII, oder dein Flugzeugtyp ist P-51, TF-51, P-47, F4U, Bf 109, FW 190, Spitfire, I-16, Mosquito, C-47, A-20, B-17 oder Ju 88.
+- `"on"`: immer. `"off"`: nie.
+
+Was sich für einen Warbird-Piloten ändert (Teil 1 des Modus, nur Funk):
+
+- **Einheiten:** Geschwindigkeiten vom Lotsen kommen in Meilen pro Stunde („reduce speed to 205 miles per hour“), der Höhenmesser in inHg („altimeter two niner niner two“), außer `"AltimeterUnit"` steht auf `"hpa"`.
+- **Kein Instrumentenflug:** ein VFR-Abflug wird nie abgelehnt, weil der Platz IFR hat, und es gibt kein „advise ready to copy IFR clearance“, kein ILS und keine Instrumentenbedingungen in der ATIS.
+- **Kein Radardienst:** keine Squawk-Codes, kein „radar service terminated“, keine Warnungen vor Mindesthöhe, Gelände oder „check altitude“. Aus „radar contact“ wird „receiving you“.
+- **1944-Wortlaut:** Ground, Approach und Departure eines Platzes melden sich alle als „<Platz> Tower“, der AWACS oder die GCI als „Fighter Control“. Deine Sprüche und die Antworten nutzen die 1944-Phrasen, zum Beispiel „request permission to start engines“, „ready for takeoff“, „cleared to start engines“, „clear the runway when able“, „bandit“ statt „bogey“, „formation“ statt „group“. Das ändert, was du hörst und liest, nicht, was DCS-ATC versteht.
+- **Platzrunde:** auf den WWII-Karten bekommt ein Platz ohne Chart-Daten 1000 ft über dem Platz als Platzrundenhöhe (sonst 1500 ft).
+- **Erkennung:** „finals“, „tallyho“, „dispersal“, „injun“ und „request bandit dope“ werden verstanden (für alle).
+- **Charts:** `charts\charts-warbirds.jsonc` (90 Plätze Normandy und Channel von boatmpls) wird wie deine eigenen `charts*.jsonc` geladen.
+
+Funkrad, F10-Menü, Leuchtsignale, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
+
 ## Carrier-Betrieb
 
 DCS-ATC übernimmt den Funk für jeden eigenen Träger in der Mission: Marshal, Tower (Air Boss), Approach, Departure und Paddles (LSO). Der eingebaute DCS-Trägerfunk (Marshal, Air Boss, LSO) ist abgeschaltet, solange DCS-ATC läuft. DCS-ATC spawnt keine Schiffe oder Flugzeuge, es arbeitet nur mit Trägern und Flugzeugen, die schon in der Mission sind.
@@ -3126,6 +3145,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `RunwayLights` | `"silent"` | Bahnbefeuerung in Dämmerung, Nacht oder schlechter Sicht über das DCS-eigene ATC-Menü: `"silent"` (DCS-Lotse bleibt stumm), `"dcs"` (DCS-Lotse 15 s hörbar), `"off"`. |
 | `FinalInterceptNm` | `0` | Approach bringt dich mindestens so viele NM vor der Schwelle (Sichtanflug und Overhead: vor dem Initial-Punkt) auf den Endanflug und übergibt dort an den Tower, für einen längeren Endanflug mit größeren Flugzeugen wie der C-130. `0` = Standard (Abfangpunkt etwa 8-10 NM, Sicht 4 NM vor Initial), höchstens 30. Wo das Gelände es nicht zulässt, bleibt Approach so weit draußen wie möglich. |
 | `AltimeterUnit` | `"auto"` | Höhenmessereinstellung in Sprüchen. `"auto"`: westliche Typen „altimeter two niner niner two“ (inHg), andere „QNH one zero one three“ (hPa); die ATIS nennt beides. Oder `"hpa"`, `"inhg"`. |
+| `Warbirds` | `"auto"` | Warbirds-/WWII-Modus je Pilot (siehe „Warbirds / WWII“): `"auto"` (WWII-Karte oder Warbird-Typ), `"on"`, `"off"`. |
 | `DebugLog` | `true` | `atc-debug.txt` schreiben. |
 | `AsrServer` | `true` | Die Spracherkennung bleibt, solange DCS-ATC läuft, in einem Hintergrundprozess geladen (auf der Grafikkarte etwa 1 GB Grafikspeicher) und antwortet in deutlich unter einer Sekunde, ohne das Ruckeln durch Modell-Neuladen bei jedem Funkspruch. Bis sie bereit ist und bei einem Fehler wird der Spruch über den alten Start je Funkspruch erkannt. `false` = immer der alte Start je Funkspruch. |
 | `AsrApiUrl` | `""` | Spracherkennung über einen OpenAI-kompatiblen Dienst statt des lokalen Whisper, z. B. `"https://api.openai.com/v1/audio/transcriptions"` oder ein Whisper-Server auf einem anderen PC mit Grafikkarte. `""` = lokal. Fällt der Dienst aus, wird dieser Spruch lokal erkannt; nach drei Fehlern in Folge läuft der Rest der Sitzung lokal. Alles, was auf den abgehörten Frequenzen gesprochen wird, geht an diesen Dienst. |

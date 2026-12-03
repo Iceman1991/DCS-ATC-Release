@@ -42,5 +42,9 @@ Audio (tools\ffmpeg)
                                   https://ffmpeg.org · Build: https://github.com/BtbN/FFmpeg-Builds
                                   Quelltext dieser Version: https://github.com/FFmpeg/FFmpeg/commit/9a01c1cb6a
 
+Warbirds-Modus (WWII)
+  DCS-ATC-WWII von boatmpls ..... GPL-3.0 ......... https://github.com/boatmpls/DCS-ATC-WWII
+                                  Code, Charts (charts\charts-warbirds.jsonc), Handbuch und Kneeboard mit seiner Zustimmung übernommen.
+
 GPL-Komponenten (espeak-ng, FFmpeg) sind eigenständige Programme bzw. Bibliotheken, die DCS-ATC als
 separate Prozesse aufruft. Lizenztext GPL 3.0: https://www.gnu.org/licenses/gpl-3.0.html

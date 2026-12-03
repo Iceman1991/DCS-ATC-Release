@@ -298,13 +298,13 @@ public partial class Tower
     double QnhHpa(Telemetry? t) => FieldQnh > 0 ? FieldQnh : t != null && Baro(t) is { } b ? b.Qnh : 1013;
     string Qnh(Telemetry? t) => QnhSay(QnhHpa(t), InHg(AcType));
     /// ATIS goes to all: in auto mode both units, otherwise the selected one.
-    string AtisQnh(Telemetry w) => QnhSay(QnhHpa(w), AltimeterUnit switch { "hpa" => false, "inhg" => true, _ => null });   // unknown value like auto (InHg likewise)
+    string AtisQnh(Telemetry w) => QnhSay(QnhHpa(w), AltimeterUnit switch { "hpa" => false, "inhg" => true, _ => Warbird ? true : null });   // unknown value like auto (InHg likewise); warbird ATIS (WWII map): inHg only
 
     /// Altimeter unit (config.jsonc "AltimeterUnit"): auto (by own type), hpa, inhg
     public static string AltimeterUnit = "auto";
     /// Western types with inHg altimeter; rest (MiG/Su/Mirage/Viggen/JF-17/Ka/Mi, British and German warbirds) in hPa/mb.
     static readonly Regex InHgTypes = new(@"^(F-14|FA-18|F-16|F-15|F-4E|F-5|F-86|F-117|A-10|AV8B|A-4|A-6|T-45|S-3|E-2|E-3|C-130|C-17|KC-1|B-1|B-52|AH-64|UH-1|UH-60|OH-?58|CH-47|P-51|TF-51|P-47|F4U|Christen)");
-    internal static bool InHg(string type) => AltimeterUnit == "inhg" || AltimeterUnit != "hpa" && InHgTypes.IsMatch(type);
+    internal static bool InHg(string type) => AltimeterUnit == "inhg" || AltimeterUnit != "hpa" && (InHgTypes.IsMatch(type) || Warbirds.Is(type));
     /// "QNH one zero one three" or "altimeter two niner niner two" (1 hPa = 0.02953 inHg); inHg null = both.
     /// R345: truncated, not rounded (QNH to whole hPa down, inHg to 0.01 down; ICAO Annex 3 App. 3 4.7).
     internal static string QnhSay(double hpa, bool? inHg)
@@ -344,6 +344,7 @@ public partial class Tower
         ["enbound"] = "inbound", ["embound"] = "inbound", ["enboard"] = "inbound",   // as transcribed (log)
         ["overload"] = "overlord", ["bogeydope"] = "bogey dope", ["bogie"] = "bogey", ["bogy"] = "bogey", ["boogie"] = "bogey", ["overlard"] = "overlord",   // #27
         ["panpan"] = "pan pan", ["pam"] = "pan",   // "PAN PAN" as transcribed
+        ["finals"] = "final", ["tallyho"] = "tally", ["dispersal"] = "parking", ["injun"] = "engine",   // 1944 radio words (DCS-ATC-WWII by boatmpls); "bandit dope" below, "takeoff"/"strip"/"bandit" stay (modern calls use them)
     };
     static readonly HashSet<string> NotCallsign = new()
     {
@@ -380,6 +381,7 @@ public partial class Tower
         s = Regex.Replace(s, @"\bsee you again\b", "say again");   // "say again" as transcribed (log); "see you at 10" (carrier) stays
         s = Regex.Replace(s, @"\bstay again\b", "say again");   // Issue #49 (oz555 log 2026-11-21): "say again" as transcribed
         s = Regex.Replace(s, @"(?<=\brequest +)(?:bog(?:ey|ie|i|y) ?(?:dobe|tope|dop)|book it up)\b", "bogey dope");   // Issue #49 (log 2026-11-30): "bogidobe", "bogi tope", "book it up" after "request" as transcribed
+        s = Regex.Replace(s, @"\bbandit dope\b", "bogey dope");   // 1944: "request bandit dope" = bogey dope
         s = Regex.Replace(s, @"\bclear(?= +(?:to|the|for) +(?:land|take ?off)\b)", "cleared");   // #23: readback "clear to land"/"clear the land" as transcribed
         return string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                  .Select(w => Words.TryGetValue(w, out var d) ? d : w));

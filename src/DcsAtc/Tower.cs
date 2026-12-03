@@ -230,7 +230,8 @@ public partial class Tower
     public static (bool Ceil, double BaseM, double VisM)? Sky;   // mission weather (Program): ceiling BKN/OVC, base MSL, visibility; null = no mission data
     /// R340: per airfield: visibility < 5 km or ceiling (BKN/OVC, R367) below 1500 ft above the field (SERA.5005(b)) -> ILS with radar vectoring
     public static bool IfrAt(Airfield f) => ForceIfr || Sky is { } s && (s.VisM < 5000 || s.Ceil && s.BaseM - f.Elev < 1500 * Ft);
-    public bool Ifr => IfrAt(F);
+    public bool Ifr => !Warbird && IfrAt(F);   // warbirds (WWII): no instrument flight rules, no IFR lock, no radar approach
+    internal bool Warbird => Warbirds.Is(AcType);
     public static bool Watch = true;    // Config.AirspaceWatch (Program): announce violations and put them in the debriefing (N4)
     public static double FinalInterceptNm;   // Config.FinalInterceptNm (Program): Issue #45 (Guardian): intercept/handover at least this far out (final: from threshold, visual: from initial); 0 = default
     public int Rejected { get; private set; }   // rejected radio calls (debriefing)

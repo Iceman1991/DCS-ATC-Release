@@ -1568,6 +1568,25 @@ Keywords are recognised anywhere in your call. Start with "<Airfield> <Controlle
 
 Pressing Enter in the wheel always sends the suggested next call, or the answer to the controller's last question.
 
+### Warbirds / WWII
+
+DCS-ATC has a 1944 mode for warbirds, built from the community addon DCS-ATC-WWII by boatmpls (GPL-3.0). It works per pilot: a P-51 on the Caucasus gets 1944 radio while an F-16 next to it stays modern. The option `"Warbirds"` in config.jsonc decides who counts as a warbird pilot:
+
+- `"auto"` (default): the map is Normandy, The Channel or Marianas WWII, or your aircraft type is a P-51, TF-51, P-47, F4U, Bf 109, FW 190, Spitfire, I-16, Mosquito, C-47, A-20, B-17 or Ju 88.
+- `"on"`: always. `"off"`: never.
+
+What changes for a warbird pilot (part 1 of the mode, radio only):
+
+- **Units:** speeds the controller gives are in miles per hour ("reduce speed to 205 miles per hour"), the altimeter is in inHg ("altimeter two niner niner two") unless `"AltimeterUnit"` is `"hpa"`.
+- **No instrument flying:** a VFR departure is never refused because the field is IFR, and there is no "advise ready to copy IFR clearance", no ILS, no instrument conditions in the ATIS.
+- **No radar service:** no squawk codes, no "radar service terminated", no minimum-altitude, terrain or "check altitude" alerts. "Radar contact" becomes "receiving you".
+- **1944 wording:** Ground, Approach and Departure of a field all call themselves "<field> Tower", the AWACS or GCI calls itself "Fighter Control". Your own calls and the replies use the 1944 phrases, for example "request permission to start engines", "ready for takeoff", "cleared to start engines", "clear the runway when able", "bandit" instead of "bogey", "formation" instead of "group". This changes what you hear and read, not what DCS-ATC understands.
+- **Pattern:** on the WWII maps an airfield without chart data gets a pattern altitude of 1000 ft above the field (1500 ft elsewhere).
+- **Recognition:** "finals", "tallyho", "dispersal", "injun" and "request bandit dope" are understood (for everyone).
+- **Charts:** `charts\charts-warbirds.jsonc` (90 Normandy and Channel airfields by boatmpls) is loaded like your own `charts*.jsonc` files.
+
+The radio wheel, the F10 menu, flares, radio crystals and Fighter Control changes of the addon follow in later parts.
+
 ## Carrier operations
 
 DCS-ATC handles the radio for every friendly carrier placed in the mission. It provides Marshal, Tower (Air Boss), Approach, Departure and Paddles (the LSO). DCS's own carrier radio (Marshal, Air Boss, LSO) is switched off while DCS-ATC runs. DCS-ATC never spawns ships or aircraft. It works only with carriers and aircraft that are already in the mission.
@@ -3123,6 +3142,7 @@ Own frequencies per airfield and controller are not in `config.jsonc` but in the
 | `RunwayLights` | `"silent"` | Runway lighting at dusk, at night or in poor visibility, through DCS's own ATC menu: `"silent"` (DCS controller stays muted), `"dcs"` (DCS controller audible for 15 s), `"off"`. |
 | `FinalInterceptNm` | `0` | Approach lines you up on the final at least this many NM before the threshold (visual and overhead: before the initial point) and hands you to Tower there, for a longer final in larger aircraft such as the C-130. `0` = default (gate at about 8-10 NM, visual 4 NM before initial), at most 30. Where terrain does not allow it, Approach stays as far out as it can. |
 | `AltimeterUnit` | `"auto"` | Altimeter setting in calls. `"auto"`: western types get "altimeter two niner niner two" (inHg), others "QNH one zero one three" (hPa); ATIS gives both. Or `"hpa"`, `"inhg"`. |
+| `Warbirds` | `"auto"` | Warbirds / WWII mode per pilot (see "Warbirds / WWII"): `"auto"` (WWII map or warbird type), `"on"`, `"off"`. |
 | `DebugLog` | `true` | Write `atc-debug.txt`. |
 | `AsrServer` | `true` | Speech recognition stays loaded in a background process while DCS-ATC runs (on the graphics card about 1 GB of video memory) and answers in well under a second, with no stutter from reloading the model for every call. Until it is ready, and if it fails, the call is recognised by the old per-call start. `false` = always the old per-call start. |
 | `AsrApiUrl` | `""` | Speech recognition over an OpenAI-compatible service instead of the local whisper, e.g. `"https://api.openai.com/v1/audio/transcriptions"` or a whisper server on another PC with a graphics card. `""` = local. If the service fails, that call is recognised locally; after three failures in a row the rest of the session runs locally. Everything said on the monitored frequencies goes to that service. |
