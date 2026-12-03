@@ -1,4 +1,4 @@
-DCS-ATC 0.90.2 BETA – talking air traffic control for DCS World (all maps, tested on Caucasus)
+DCS-ATC 0.90.3 BETA – talking air traffic control for DCS World (all maps, tested on Caucasus)
 ========================================================================
 
 !! BETA VERSION !!
