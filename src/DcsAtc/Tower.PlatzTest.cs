@@ -353,6 +353,25 @@ public partial class Tower
                 && rr2.Any(m => m.Text.Contains("cleared to Three Lakes Range via radar vectors") && !m.Text.Contains("airport") && !m.Text.Contains("expect 14000") && !m.Text.Contains("expect 15000"))
                 && rr3.Any(m => m.Text.Contains("cleared to R-62A Dogbone Range via radar vectors")),
                 "#61: Clearance zu einer Range: " + J(rr1) + " / " + J(rr2) + " / " + J(rr3));
+            // #73 (log Nellis: "request clearance, three lakes range via Fyter" -> "unable clearance to Tonopah Test Range"): "range" alone is no name match of a hostile airfield; "Tonopah" still is
+            var (rgSv2, allSv2, sdSv) = (Ops.Ranges, Tower.All, k.Side);
+            var ton = Airfield.FromDcs("Tonopah Test Range", k.X + 60 * 1852, k.Z, 20, new[] { ("13", 0.0, k.X + 60 * 1852, k.Z, 2500.0) }); ton.Side = 1;
+            (k.Side, Tower.All, Ops.Ranges) = (2, new[] { k, ton }, new() { new("Three Lakes Range", k.X + 20 * 1852, k.Z, 2500, 0) });
+            Tower Blue() { var w = Hold(); w.Side = 2; return w; }
+            var r73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Three Lakes Range, tiki departure", G0(), none, 10);
+            var h73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Tonopah, tiki departure", G0(), none, 10);
+            (k.Side, Tower.All, Ops.Ranges) = (sdSv, allSv2, rgSv2);
+            Chk(r73.Any(m => m.Text.Contains("cleared to Three Lakes Range via the Tiki departure")) && h73.Any(m => m.Text.Contains("unable clearance to Tonopah Test Range")),
+                "#73: Range-Wort ist kein Flugplatzname: " + J(r73) + " / " + J(h73));
+            // #73: the chart has FYTTR and FYTTR FIVE: the longer name wins, "fyttr departure" still takes FYTTR
+            k.Departures["FYTTR"] = new("FYTTR", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0) }, null, false);
+            k.Departures["FYTTR FIVE"] = new("FYTTR FIVE", new[] { "25" }, "", new[] { ("BRAVO", pb.X, pb.Z, 0.0, "", 0.0) }, null, true);
+            var (f5, f5i, f1) = (Hold(), Hold(), Hold());
+            f5.OnTranscript("Kutaisi Ground, Enfield 11, request taxi, fyttr five departure", G0(), none, 10);
+            f5i.OnTranscript("Kutaisi Ground, Enfield 11, request clearance, fyttr five departure", G0(), none, 10);
+            f1.OnTranscript("Kutaisi Ground, Enfield 11, request taxi, fyttr departure", G0(), none, 10);
+            k.Departures.Remove("FYTTR FIVE"); k.Departures["FYTTR"] = new("FYTTR", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0) });
+            Chk(f5.depRoute?.Name == "FYTTR FIVE" && f5i.depRoute?.Name == "FYTTR FIVE" && f1.depRoute?.Name == "FYTTR", "#73: laengster Departure-Name gewinnt: " + f5.depRoute?.Name + " / " + f5i.depRoute?.Name + " / " + f1.depRoute?.Name);
             // #31 (log Nellis): takeoff clearance after the IFR clearance names the departure only (no second list of fixes); VFR keeps the long form
             var rt = wc.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 20);
             Chk(rt.Any(m => m.Text.Contains("after departure fly the Tiki departure, runway") && m.Text.Contains("cleared for takeoff") && !m.Text.Contains("cross")) && wc.navName == "Alpha"

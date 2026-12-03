@@ -437,7 +437,7 @@ public partial class Tower
     /// Route named in the transmission; several variants under one name (charts.jsonc array): the one for the runway in use first.
     /// Forum Lt_Jaeger 2026-12-01: `ifr` (departures only) prefers the variant whose "ifr" key fits; runway first, so an excluded only-variant still falls back to today's pick.
     Airfield.Route? Named(Dictionary<string, Airfield.Route> d, string n, bool? ifr = null) =>
-        d.Values.Where(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(k))}\b"))).OrderByDescending(r => r.Rwy.Contains(Runway)).ThenByDescending(r => ifr == null ? 0 : r.Ifr == ifr ? 2 : r.Ifr == null ? 1 : 0).FirstOrDefault();
+        d.Values.Where(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(Normalize(k)))}\b"))).OrderByDescending(r => r.Name.Length).ThenByDescending(r => r.Rwy.Contains(Runway)).ThenByDescending(r => ifr == null ? 0 : r.Ifr == ifr ? 2 : r.Ifr == null ? 1 : 0).FirstOrDefault();
     /// Index of the fix of the route being flown that the pilot reports, -1 = none.
     /// #57: chart departure, aircraft more than 4 NM from the route (current leg: previous point or the field, and the next leg).
     bool OffRoute(Telemetry t, Airfield.Route r)
@@ -460,7 +460,7 @@ public partial class Tower
     /// The whole callsign (Radio.lua) beats any name word: "Krasnodar Tower" = Center, not Pashkovsky (K6). Likewise the whole multi-part name:
     /// "Ras Al Khaimah Intl Approach" otherwise matched only "intl" (Khaimah is neither at the front nor before the station), on a tie the nearer Fujairah Intl answered.
     internal static Airfield? ByName(IEnumerable<Airfield> fields, Func<string, bool> hit) =>
-        fields.Select(f => (f, s: f.Name.ToLowerInvariant().Split('-', ' ').Count(w => w.Length >= 4 && hit(Regex.Escape(w)))
+        fields.Select(f => (f, s: f.Name.ToLowerInvariant().Split('-', ' ').Count(w => w.Length >= 4 && w != "range" && hit(Regex.Escape(w)))
                                   + (f.Callsign != "" && hit(Regex.Escape(f.Callsign.ToLowerInvariant())) ? 10 : 0)
                                   + (Regex.Split(f.Name.ToLowerInvariant(), "[^a-z]+").Where(w => w != "").ToArray() is { Length: > 1 } nw && hit(string.Join(@"\W+", nw.Select(Regex.Escape))) ? 10 : 0)))
               .Where(h => h.s > 0).OrderByDescending(h => h.s).FirstOrDefault().f;
