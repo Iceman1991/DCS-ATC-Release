@@ -55,7 +55,8 @@ public partial class Tower
 
     public List<Msg> OnTranscript(string text, Telemetry? t, IReadOnlyList<Traffic> traffic, double now, bool fromMenu = false)
     {
-        var r = Heard(text, t, traffic, now, fromMenu);
+        wbMenu = fromMenu; var r = Heard(text, t, traffic, now, fromMenu); wbMenu = false;
+        if (Warbird && t != null && !OnGround(t) && Emergency && mayday && Has(Normalize(text), "mayday")) r = WbMayday(r, t);   // Warbirds part 3: nearest friendly field, red flares there
         // #23 (log 12.11.: "request taxi and departure via Dream" was cleared "exit via Flex" without a word): a procedure asked for by name that this airfield does not have is said so
         if (!fromMenu && r.Count > 0 && !r[0].Text.EndsWith("say again.") && UnknownProc(Normalize(text)) is { } up) r[0] = r[0] with { Text = $"{r[0].Text} Unable {up}, not on file." };
         return r;
@@ -192,6 +193,13 @@ public partial class Tower
         }
         else if (intent == "goaround" && t != null && !ground && Phase == Phase.Inbound && vec != null && now - lastGa < 180 && addressed != "Tower")   // Check-in only after the vectors (45 s): repeat heading/altitude, not "contact Tower" or a new missed approach
             return Say($"{c}, {F.StationOf("Approach")}, {VecCall(t, now, full: true)}", "Approach");
+        // Warbirds (WWII) part 3: the Tower answers inbound, landing request and clear of traffic at any distance; "runway clear" after landing is the normal taxi-in call
+        wbVac = false;
+        if (Warbird && t != null && !Emergency)
+        {
+            if (ground) { if (WbVacated(n)) (intent, addressed, wbVac) = ("taxiin", null, true); }
+            else if (WbAir(n, t, traffic) is { } wbr) return wbr;
+        }
         // Wrong controller called -> refer to the responsible one (as in BMS); R104: on the same frequency the responsible one answers directly
         var resp = (intent is "transit" or "transitoff" || intent == "crp" && Phase == Phase.Entering) && addressed is "Approach" or "Tower" ? addressed : Responsible(intent, t);   // N3: transit is answered by the station called; K22: C R P report after the early handover to either
         if (addressed == "Center" && intent is "ff" or "ffoff") resp = "Center";   // flight following asked from the Center
@@ -397,7 +405,7 @@ public partial class Tower
                 (crossOk, crossWait) = (null, null);
                 var hxi = t != null && CrossIn(t) is { } xi ? $", hold short runway {RwSay(xi)}" : "";   // LA06 (log Nellis): runway on the way to the parking position, crossing on report
                 taxiSaid = route + hxi;
-                return Say($"{c}, {route}{where}{hxi}.{TaxiNote(home, landedRw, true)}");
+                return Say($"{c}, {(wbVac ? "roger, clear of the runway, " : "")}{route}{where}{hxi}.{TaxiNote(home, landedRw, true)}");
 
             case "clearance":   // V14: route clearance; destination = named airfield, otherwise out of the control zone
             {

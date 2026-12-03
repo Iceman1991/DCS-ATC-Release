@@ -1880,6 +1880,26 @@ local function start()
       log("Befehl " .. line)
       return
     end
+    local fc, fx, fz, fd, fn, fdx, fdz, fs = line:match("^FLARE;(%a+);([%-%d%.]+);([%-%d%.]+);([%d%.]+);(%d+);([%-%d%.]+);([%-%d%.]+);?(%a*)")   -- Warbirds (WWII): Very flares beside the runway after the spoken clearance (n flares 7 m apart, 1.5 s stagger), orange smoke with the first one on request
+    if fc then
+      pcall(function()
+        local FC, SC = trigger.flareColor or {}, trigger.smokeColor or {}
+        local col = ({ green = FC.Green or 0, red = FC.Red or 1, yellow = FC.Yellow or 3 })[fc]
+        if not col then return end
+        for i = 0, (tonumber(fn) or 1) - 1 do
+          local p = { x = tonumber(fx) + 7 * i * tonumber(fdx), z = tonumber(fz) + 7 * i * tonumber(fdz) }
+          p.y = land.getHeight({ x = p.x, y = p.z })
+          timer.scheduleFunction(function()
+            pcall(function()
+              trigger.action.signalFlare(p, col, 25 + 40 * i)
+              if i == 0 and fs == "orange" then trigger.action.smoke(p, SC.Orange or 3) end
+            end)
+          end, nil, timer.getTime() + tonumber(fd) + 1.5 * i)
+        end
+      end)
+      log("Befehl " .. line)
+      return
+    end
     if line:match("^CV") then carrierCmd(line) return end
     local dv = line:match("^DIVERT;([^;]+)")
     if dv then   -- N40: approach to captured airfield -> new airfield, there anew in the sequence

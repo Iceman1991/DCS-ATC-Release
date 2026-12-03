@@ -628,6 +628,7 @@ static partial class Program
                 fromMenu = false;
             }
             else msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu);   // uncertain recognition: ask back instead of acting
+            foreach (var cm in tw.Cmds) AiCmd(cm); tw.Cmds.Clear();   // Warbirds part 3: Very flares at the field
             TraceState($"Spruch an {tw.F.Name}, Intent {intent}" + (conf < MinConf ? ", unsicher -> say again" : other != null ? $", anderer Platz {other.Name}" : ""));
             if (fromMenu && Cfg.PilotVoice != "")
             {
@@ -1049,6 +1050,7 @@ static partial class Program
                 var tf = TrafficFor(p);
                 tw.Escorts = Escorts(p.Form, p.Tel, tf, Now());
                 var msgs = tw.Tick(p.Tel, tf, Now());   // also without the atc module: phases for debrief and crew
+                foreach (var cm in tw.Cmds) AiCmd(cm); tw.Cmds.Clear();
                 if (!On("atc")) msgs.Clear();
                 if (p.Ride is { } ride && p.Tel is { } rt)   // FI4
                 {
