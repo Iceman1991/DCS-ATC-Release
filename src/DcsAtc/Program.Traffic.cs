@@ -721,7 +721,7 @@ static partial class Program
         return aiVoices[(slot + Math.Max(el, 1) - 1) % aiVoices.Length];
     }
 
-    static void AiCmd(string line, bool log = true)   // log: false for the VR wheel text (every wheel movement)
+    static void AiCmd(string line, bool log = true, string ext = ".cmd")   // log: false for the VR wheel text (every wheel movement); ext ".nat": for the DCS hook, not the mission
     {
         if (log && line.StartsWith("MENU;")) Trace("KI", line);   // radio menu entries: debug file only, not the console
         else if (log) Log($"[KI ] {line}");
@@ -730,7 +730,7 @@ static partial class Program
         {
             var f = Path.Combine(MenuDir, Clock.Ticks.ToString());
             File.WriteAllText(f + ".tmp", line);
-            File.Move(f + ".tmp", f + ".cmd");
+            File.Move(f + ".tmp", f + ext);
         }
         catch (IOException e) { Trace("FEHLER", $"Befehl an die Mission {line}: {e.Message}"); }
     }

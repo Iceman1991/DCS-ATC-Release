@@ -60,6 +60,28 @@ for i = n + 1, #logs do if logs[i]:find('abgeschaltet') then off = off + 1 end e
 check(off == 1, 'GUI-Fehler schaltet das Rad-Fenster einmal ab (' .. off .. ')')
 print('OK   #30 Hook Rad-Fenster: anlegen, Bild/Groesse, wechseln, verstecken, fremder Pfad, GUI-Fehler')
 
+-- Native tanker message: DcsAtc-Menu\*.nat -> net.dostring_in("server", code), file removed, bad lines ignored, errors logged
+local mdir = tmp .. '\\DcsAtc-Menu'
+os.execute('mkdir "' .. mdir .. '" 2>nul')
+local files, codes = { 'a.nat', 'b.nat', 'c.nat' }, {}
+lfs.attributes = function() return {} end
+lfs.dir = function(d) local i = 0 if d ~= mdir then return function() end end return function() i = i + 1 return files[i] end end
+net.dostring_in = function(env, code) codes[#codes + 1] = { env, code } return '', true end
+local function nat(f, s) local h = assert(io.open(mdir .. '\\' .. f, 'w')) h:write(s) h:close() end
+nat('a.nat', 'F18 "x"|Aerial-1|4125') nat('b.nat', 'U7|Aerial-1|4127') nat('c.nat', 'U7|Aerial-1|9999')
+clock = clock + 10
+cb.onSimulationFrame()
+local c1, c2 = codes[1] and codes[1][2] or '', codes[2] and codes[2][2] or ''
+check(#codes == 2 and codes[1][1] == 'server' and c1:find('sendMessage', 1, true) and c1:find('rc:tonumber())', 1, true) and c1:find('event = 4125', 1, true) and c1:find('Unit.getByName("F18 \\"x\\"")', 1, true) and c1:find('Group.getByName("Aerial-1")', 1, true) and c2:find('event = 4127', 1, true), 'Tankerbefehl: dostring_in server mit sendMessage, Event, Namen')
+check(not io.open(mdir .. '\\a.nat') and not io.open(mdir .. '\\c.nat'), 'Befehlsdateien entfernt')
+local nl = #logs
+net.dostring_in = function() return 'boom', false end
+nat('a.nat', 'U7|Aerial-1|4125') files = { 'a.nat' } clock = clock + 10
+cb.onSimulationFrame()
+check(#logs == nl + 1 and logs[#logs]:find('boom'), 'Fehler im Server-Code: eine Logzeile')
+lfs.attributes = function() return nil end lfs.dir = function() return function() end end
+print('OK   Hook Tankerbefehl: .nat -> net.dostring_in("server") mit sendMessage/tonumber/Event/Namen, Datei weg, Fehler im Log')
+
 -- Version check in multiplayer: server names its version once per player and mission; client compares, hints, reports "ATC>~version"
 local sdir = tmp .. '\\Scripts\\DcsAtc'
 os.execute('mkdir "' .. sdir .. '" 2>nul')
