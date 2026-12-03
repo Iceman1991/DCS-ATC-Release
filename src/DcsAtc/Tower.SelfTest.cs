@@ -3756,7 +3756,7 @@ public partial class Tower
                 var wbM = wb3T("P-51D", Phase.Away, 20); var wbM1 = wb3S(wbM, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 1);
                 wb3S(wbM, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 12);
                 var wbMf = wb3T("F-16C", Phase.Away, 20); var wbMf1 = wb3S(wbMf, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 1);
-                Check(wbM1.Contains("Nearest field Kutaisi, 20 miles, heading ") && wbM.Cmds.Count == 1 && wbM.Cmds[0].StartsWith("FLARE;red;") && wbM.Cmds[0].Split(';')[5] == "3" && wbM.Cmds[0].EndsWith(";orange") && !wbMf1.Contains("Nearest field") && wbMf.Cmds.Count == 0,
+                Check(wbM1.Contains("Nearest field Kutaisi, 20 miles, heading ") && wbM1.EndsWith("Switch to Channel B.") && wbM.WbDivert?.Name == "Kutaisi" && wbMf.WbDivert == null && wbM.Cmds.Count == 1 && wbM.Cmds[0].StartsWith("FLARE;red;") && wbM.Cmds[0].Split(';')[5] == "3" && wbM.Cmds[0].EndsWith(";orange") && !wbMf1.Contains("Nearest field") && wbMf.Cmds.Count == 0,
                       "Warbirds Mayday: naechster Platz mit Entfernung/Kurs, rote Fackeln + oranger Rauch einmal je Platz; F-16 nicht: " + wbM1 + " | " + string.Join(" | ", wbM.Cmds));
             }
             finally { Warbirds.Mode = wm0; Airfield.Theatre = wth0; ForceIfr = false; Airfield.OwnChart = null; }

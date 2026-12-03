@@ -123,6 +123,7 @@ sealed class Wheel : Form
     /// Warbirds (WWII) mode part 2: the wheel of a warbird pilot (Program sets it from the host's type): 1944 labels, no modern-only entries,
     /// Ground + Tower + Approach as one "Tower" (Inbound, Request Permission to Land, Clear of Traffic first), "Flight / Wingman", AWACS as "Fighter Control".
     public static Func<bool> Wb = () => false;
+    public static Func<bool> Crystals = () => false;   // part 4: this warbird slot has radio crystals (Program sets it): the airfield picker then sets Ch B instead of switching
     static Item[] Cur => Wb() ? WbAll : All;
     static string Rl(string role) => Wb() && role is "Ground" or "Approach" ? "Tower" : role;   // suggested role -> top level entry
     internal static readonly Lazy<Item[]> wbAll = new(() => Warbird(All));
@@ -137,7 +138,7 @@ sealed class Wheel : Form
             .Concat(t.Where(i => i.Role is "Ground" or "Tower" or "Approach").SelectMany(i => i.Sub ?? Array.Empty<Item>())).ToArray(), "Tower");
         var flight = new Item("Flight / Wingman", null, new (string L, string T)[] { ("Rejoin Formation", "rejoin"), ("Cover Me", "cover me"), ("Engage Bandits", "engage bandits"), ("Attack My Target", "attack my target"),
             ("Attack Ground Targets", "engage ground targets"), ("Finger Four", "finger four"), ("Return to Base", "return to base") }.Select(f => new Item(f.L, "Flight: " + f.T)).ToArray());   // Program.WingCmd -> DCS wingman radio menu
-        return t.Where(i => i.Role is not ("Ground" or "Tower" or "Approach")).Prepend(flight).Prepend(tower).ToArray();
+        return t.Where(i => i.Role is not ("Ground" or "Tower" or "Approach")).Select(i => i.Label == "General" ? i with { Sub = i.Sub!.Append(new Item("Show Radio Crystals", "check crystals")).ToArray() } : i).Prepend(flight).Prepend(tower).ToArray();
     }
     static Item[]? top;
     /// Range or Carrier only if the mission has one, AWACS or Tanker only if one of the own side is present, controller only with a fitting entry (R307)
@@ -476,7 +477,7 @@ sealed class Wheel : Form
         if (JtacPick(it) is { } jp) { (items, title, mark) = (jp, it.Label, 0); Render(); return; }
         if (it.Sub != null)
         {
-            items = it.Sub.Length > 0 ? Vis(Mod(it.Sub), Fits()) : it.Text == null ? Near().Select(f => new Item(f, "switch " + f)).ToArray() : Dests(it.Text); title = it.Label;
+            items = it.Sub.Length > 0 ? Vis(Mod(it.Sub), Fits()) : it.Text == null ? Near().Select(f => new Item(f, (Crystals() ? "channel B " : "switch ") + f)).ToArray() : Dests(it.Text); title = it.Label;
             mark = Math.Max(0, Array.FindIndex(items, x => sug != null && x.Text?.EndsWith(sug.Value.Text) == true));
             Render();
             return;

@@ -1602,9 +1602,17 @@ Part 3, arrival, landing and flares:
 - **Clear of Traffic** (*"clear of traffic"*, *"leaving the pattern"*, *"leaving frequency"* after departure): *"roger, clear of traffic, switch to Fighter Control"*. You leave Tower control.
 - **Runway clear** after landing (*"runway clear"*, *"clear of the runway"*): *"roger, clear of the runway, taxi to parking"* with the normal taxi-in instructions.
 - **Very flares** at the field, 52 m beside the runway centre, a few seconds after the spoken clearance: green for takeoff and landing clearance and once more on short final (within 1.8 NM, below 950 ft), red for go around and stop immediately, yellow for hold short and continue approach. Same colour at one field at most every 8 seconds. The mission script fires them, so this needs the DCS-ATC mission script (not only the app).
-- **Mayday:** the answer adds the nearest friendly airfield with distance and heading, and that field fires three red flares and orange smoke (once per field and 10 minutes). The Channel B lock of the addon follows with the radio crystals.
+- **Mayday:** the answer adds the nearest friendly airfield with distance and heading, and that field fires three red flares and orange smoke (once per field and 10 minutes). The reply ends with "Switch to Channel B." and Channel B is set to that field (see part 4).
 
-The Crew Chief menu, radio crystals and Fighter Control changes of the addon follow in later parts.
+Part 4, radio crystals (SCR-522, channels A to D):
+
+- **Where the channels come from:** the mission script reads channels 1 to 4 of your aircraft's radio from the mission (A to D); if the mission has none it uses the addon defaults for the type (for example 105.0, 124.0, 122.0, 125.0 for the P-51D). It also finds your home field (the airfield nearest to your spawn point, within 12 km) and the destination (the last landing waypoint of your route). This is done only for warbird slots.
+- **Who answers:** it is decided per pilot, the airfield frequencies of other pilots do not change. A call on **Channel A** goes to the Tower of your home field, on **Channel B** to the Tower of your arrival field, on **Channel C** to Fighter Control and on **Channel D** to your flight (wingman orders). The answer goes out on the channel you called on. A jet on the same frequency is handled as before. If A and B share a frequency, Channel A wins.
+- **Arrival field (Channel B):** the mission destination, unless you change it. Say *"channel B Azeville"*, *"set arrival Azeville"* or *"destination Azeville"*, or use the wheel entry **General > Set Arrival (Ch B)** (it replaces "Select airfield" for warbirds and lists the nearest airfields). The answer is *"Channel B set to Azeville Tower."* The field name is matched like in every other call; there is no fuzzy matching of misheard names.
+- **Show Radio Crystals** (wheel entry in General, or *"check crystals"*, *"radio card"*): *"Radio crystals: Channel A Kutaisi Tower, Channel B Senaki Tower, Channel C Fighter Control, Channel D Flight."* It is spoken and shown as text in the game.
+- **Mayday** sets Channel B to the nearest friendly field it names.
+
+The Crew Chief menu and Fighter Control changes of the addon follow in later parts.
 
 ## Carrier operations
 

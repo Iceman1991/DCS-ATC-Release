@@ -294,7 +294,7 @@ local function start()
       ["Hydraulic failure"] = "Hydraulic Failure", ["Hydraulik"] = "Hydraulic Failure", ["Battle damage"] = "Battle Damage", ["Gefechtsschaden"] = "Battle Damage",
       ["Medical"] = "Medical Emergency", ["Medizinisch"] = "Medical Emergency", ["Bird strike"] = "Bird Strike", ["Vogelschlag"] = "Bird Strike",
       ["Flameout, high key"] = "Engine Out - High Key", ["Cancel emergency"] = "Cancel Emergency", ["Notfall beenden"] = "Cancel Emergency",
-      ["Allgemein"] = "General", ["Select airfield"] = "Select Airfield", ["Platz wählen"] = "Select Airfield", ["QNH / weather"] = "Altimeter & Weather",
+      ["Allgemein"] = "General", ["Select airfield"] = "Set Arrival (Ch B)", ["Platz wählen"] = "Set Arrival (Ch B)", ["QNH / weather"] = "Altimeter & Weather",
       ["Einstellungen"] = "Settings",
     },
     hide = {
@@ -457,9 +457,44 @@ local function start()
       end
     end
   end
+  -- Warbirds (WWII) part 4: SCR-522 crystals of a warbird player slot -> "X;unit;type;home;dest;A;B;C;D" (MHz) for the app. Ch A-D = channels 1-4 of the unit's Radio table in the mission, otherwise per type;
+  -- home = airfield nearest to the spawn point (12 km), dest = last Land waypoint of the route (airdromeId, else nearest airfield within 10 km). Addon DCS-ATC-WWII by boatmpls (GPL-3.0).
+  local function normMhz(v)
+    local n = tonumber(v)
+    if not n or n <= 0 then return nil end
+    if n > 1000000 then n = n / 1000000 elseif n > 1000 then n = n / 1000 end
+    if n < 20 or n > 500 then return nil end
+    return math.floor(n * 1000 + 0.5) / 1000
+  end
+  local function crystalLine(u, g)
+    local ty = tostring(u.type or "")
+    local def = ty:find("^P%-47") and { 105, 124, 125, 126 } or ty:find("^Spitfire") and { 105, 124, 121, 131 } or { 105, 124, 122, 125 }
+    local ch = {}
+    for _, r in pairs(u.Radio or {}) do
+      for i = 1, 4 do if type(r) == "table" and type(r.channels) == "table" and not ch[i] then ch[i] = normMhz(r.channels[i] or r.channels[tostring(i)]) end end
+    end
+    local home = nearestField({ x = u.x or 0, z = u.y or 0 }, 12000)
+    local dest
+    local pts = g.route and g.route.points or {}
+    for i = #pts, 1, -1 do
+      local wp = pts[i]
+      if wp.type == "Land" or wp.action == "Landing" then
+        for _, f in ipairs(fields) do if wp.airdromeId and f.id == wp.airdromeId then dest = f end end
+        dest = dest or (wp.x and nearestField({ x = wp.x, z = wp.y }, 10000))
+        break
+      end
+    end
+    return string.format("X;%s;%s;%s;%s;%.3f;%.3f;%.3f;%.3f", clean(u.name), clean(ty), clean(home and home.name), clean(dest and dest.name), ch[1] or def[1], ch[2] or def[2], ch[3] or def[3], ch[4] or def[4])
+  end
   for _, coa in pairs(env.mission.coalition or {}) do
     for _, ctry in pairs(coa.country or {}) do
       for _, g in pairs(ctry.plane and ctry.plane.group or {}) do
+        for _, u in ipairs(g.units or {}) do
+          local ty = tostring(u.type or ""):lower()
+          if (u.skill == "Client" or u.skill == "Player") and u.name then
+            for _, x in ipairs(WB.types) do if ty:sub(1, #x) == x then beacons[#beacons + 1] = crystalLine(u, g) break end end
+          end
+        end
         scan(g.route or {}, g.name)
         if (g.task == "AWACS" or g.task == "Refueling") and g.frequency then beacons[#beacons + 1] = string.format("F;%s;%.3f%s", clean(g.name), g.frequency, g.task == "Refueling" and ";t" or "") end   -- AWACS/tanker radio (MHz)
       end

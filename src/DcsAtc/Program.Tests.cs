@@ -486,6 +486,32 @@ static partial class Program
             if (wf != "124/0/0/False") throw new Exception("Wingman-Frequenz: " + wf);
             Console.WriteLine("OK   Wingman-Frequenz: Flight-Frequenz der eigenen KI-Wingmen wird abgehoert, Lotsenfrequenz nicht doppelt");
         }
+        {   // Warbirds (WWII) part 4: SCR-522 crystals per pilot: Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control, Ch D flight; a jet on the same frequency keeps the normal routing
+            var (wf0, wc0, wm0) = (Fields, Warbirds.Cry, Warbirds.Mode);
+            Warbirds.Mode = "auto";
+            var wh = Airfield.Kutaisi(); var wa = new Airfield { Name = "Azeville" }; var wd = new Airfield { Name = "Cherbourg" };
+            Fields = new() { wh, wa, wd };
+            var wx = Warbirds.ParseX("X;WB1;P-51D;Kutaisi;Cherbourg;105.000;124.500;122.000;131.000".Split(';'));
+            Warbirds.Cry = new() { ["WB1"] = wx! };
+            var p51 = new Pilot { Unit = "WB1", Callsign = "Enfield 1-1", Type = "P-51D", Gid = 7, Id = 3 }; var f16 = new Pilot { Unit = "JET", Callsign = "Uzi 1-1", Type = "F-16C", Gid = 8, Id = 4 };
+            string Rt(Pilot p, double f) => CrystalRoute(p, f) is { } r ? $"{r.Via?.Name ?? "-"}/{r.Role ?? "-"}" : "none";
+            var rt = string.Join(" ", new[] { Rt(p51, 105), Rt(p51, 124.5), Rt(p51, 122), Rt(p51, 131), Rt(p51, 251), Rt(f16, 105), Rt(f16, 124.5), Rt(f16, 122) });
+            var cc0 = CrystalCall(p51, "Enfield 1-1, check crystals")?.Text; var ccJ = CrystalCall(f16, "check crystals");
+            var cb = CrystalCall(p51, "Enfield 1-1, channel B Azeville"); var rtB = Rt(p51, 124.5);
+            var cc1 = CrystalCall(p51, "radio card")?.Text; var cn = CrystalCall(p51, "channel B nowhere");
+            bool chat = WingChatter(131, p51, "nice weather") && !WingChatter(131, f16, "nice weather");   // Ch D: flight chatter, no controller
+            var wa0 = Tower.All; Tower.All = new List<Airfield> { wh };
+            p51.Tel = new Telemetry(600, 600, 60, 4.7, wh.X + 20 * NM, wh.Z, 0, 0, 101325);
+            Request(p51, "Kutaisi Approach, Enfield 1-1, mayday mayday mayday, engine failure", "T", false, wh);   // the mayday names the nearest field: Ch B goes there
+            var wmt = new List<Tx>(); while (SayQueue.TryTake(out var wq)) wmt.Add(wq);
+            Tower.All = wa0; Warbirds.Cry = wc0; Warbirds.Mode = wm0; Fields = wf0;
+            if (rt != "Kutaisi/- Cherbourg/- -/AWACS -/Flight none none none none" || cc0 != "Radio crystals: Channel A Kutaisi Tower, Channel B Cherbourg Tower, Channel C Fighter Control, Channel D Flight." || ccJ != null
+                || cb?.Text != "Enfield one one, Channel B set to Azeville Tower." || p51.Arrival != "Kutaisi" || rtB != "Azeville/-" || cn != null || !(cc1 ?? "").Contains("Channel B Azeville Tower")
+                || !chat || !wmt.Any(t => t.Text.Contains("Switch to Channel B."))
+                || Wheel.WbAll.First(i => i.Label == "General").Sub!.Select(i => i.Label + "/" + i.Text).Where(s => s.Contains("Crystals") || s.Contains("Arrival")).Count() != 2)
+                throw new Exception($"Warbirds Kristalle: {rt} | {cc0} | {cb?.Text} | {p51.Arrival} | {cc1} | {cn?.Text} | {string.Join(" / ", wmt.Select(t => t.Text))}");
+            Console.WriteLine("OK   Warbirds Kristalle: P-51 auf Ch A -> Heimat-Tower, Ch B -> Zielplatz (\"channel B Azeville\"), Ch C -> Fighter Control, Ch D -> Flight; F-16 auf denselben Frequenzen unveraendert; Karte; Mayday setzt Ch B");
+        }
         // Debug log: format "HH:mm:ss.fff [KAT] Text", via TraceMax to .old.txt, off/tests (SimLog) without a line
         var (tp, tm, to, sl0) = (TracePath, TraceMax, TraceOn, SimLog);
         var dir = Directory.CreateTempSubdirectory("dcsatc-trace").FullName;

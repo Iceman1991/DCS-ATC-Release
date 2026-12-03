@@ -77,6 +77,7 @@ static partial class Program
         var llg = new List<(double, double, double, double)>();   // FI2: L lines
         var jl = new List<Ops.Leader>(); var jt = new List<Ops.Trg>(); var jn = new List<(int, string, double, double)>();   // J/Q/N: JTAC leaders, their targets, navigation points
         var rz = new List<Ops.Zone>();   // A17: mission without range zone (mission change) -> no range controller any more
+        var cry = new Dictionary<string, Warbirds.Crystals>();
         foreach (var line in lines)
         {
             var p = line.Split(';');
@@ -95,6 +96,7 @@ static partial class Program
                         Ops.Beacons[p[1]] = p[2];
                         if (p.Length > 3 && p[3] != "") Ops.Tracks[p[1]] = p[3];
                         break;
+                    case "X" when Warbirds.ParseX(p) is { } wc: cry[p[1]] = wc; break;   // Warbirds part 4: X;unit;type;home;dest;A;B;C;D crystals of a warbird slot
                     case "F" when p.Length >= 3: FreqLine(p); break;   // AWACS radio frequency (mission), "t": tanker (TP7)
                     case "C" when p.Length >= 12:   // C;unit;group;type;x;z;hdg;speed;side;freq;tacan;icls;wx;wz;pa;noTurn (carrier)
                         boats.Add(new(p[1], p[2], p[3], D(4), D(5), D(6), D(7), int.Parse(p[8]), D(9), p[10], p[11], p.Length > 13 ? D(12) : 0, p.Length > 13 ? D(13) : 0, p.Length > 14 ? D(14) : 0, p.Length > 15 && p[15] == "1"));
@@ -152,6 +154,7 @@ static partial class Program
         double dt = Now() - aiAt; aiAt = Now();
         Ai = ai.Select(a => dt is > 0.2 and < 30 && Ai.FirstOrDefault(o => o.Id == a.Id) is { } o ? a with { Vs = (a.AltMsl - o.AltMsl) / dt } : a).ToList();   // Climb rate from the last state
         Wx = wx;
+        Warbirds.Cry = cry;
         Ops.Detected = det;
         Ops.Gci = gci;
         Ops.Ranges = rz;

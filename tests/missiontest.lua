@@ -140,6 +140,13 @@ env.mission.coalition.blue.country[1].ship = { group = { { name = "CVN", units =
 env.mission.coalition.blue.country[1].plane.group[2] = { name = "Hornet CV", units = { {} }, route = { points = { { type = "Land", linkUnit = 501 } } } }
 plane("Hornet CV", 3000, 2000).air = true
 env.mission.coalition.blue.country[1].plane.group[3] = { name = "Viper", frequency = 141, task = "CAP", units = { {} } }   -- AI radio: flight frequency, editor task (R376)
+env.mission.coalition.blue.country[1].plane.group[4] = { name = "Warbirds", units = {   -- Warbirds part 4: crystals of the player slots (X line)
+  { skill = "Client", type = "P-51D", name = "WB1", x = 500, y = 0, Radio = { [1] = { channels = { [1] = 105, [2] = 124500000, [3] = 122, [4] = 131 } } } },   -- Hz are normalised
+  { skill = "Client", type = "F-16C_50", name = "Jet1", x = 600, y = 0, Radio = { [1] = { channels = { [1] = 124 } } } },   -- a jet gets none
+  { skill = "High", type = "P-51D", name = "AI51", x = 700, y = 0 } },
+  route = { points = { { type = "TakeOffParking", airdromeId = 26 }, { type = "Land", airdromeId = 23 } } } }
+env.mission.coalition.blue.country[1].plane.group[5] = { name = "Warbirds2", units = { { skill = "Client", type = "P-47D-30", name = "WB2", x = 0, y = 100300 } },   -- no Radio table: type defaults
+  route = { points = { { type = "Turning Point" }, { type = "Land", x = 100, y = 100 } } } }   -- no airdromeId: nearest airfield to the Land point
 env.mission.coalition.blue.country[1].helicopter = { group = {   -- mission AI (airfield radio): round trip Kutaisi, air start to Senaki
   { name = "Mission Huey", units = { {} }, route = { points = { { type = "TakeOffParking", airdromeId = 26 }, { type = "Turning Point" }, { type = "Land", airdromeId = 26 } } } },
   { name = "Mission Hip", units = { {} }, route = { points = { { type = "Turning Point" }, { type = "Land", airdromeId = 23 } } } } } }
@@ -231,6 +238,13 @@ RADAR[1] = { object = low }
 run(T + 3); assert(stateFile():find("D;2;Bandit1;0", 1, true), "Erfassung fehlt: " .. stateFile())
 RADAR[1].type = true
 run(T + 3); assert(stateFile():find("D;2;Bandit1;1", 1, true), "Typ erkannt fehlt")
+-- Warbirds part 4: X line per warbird player slot: channels from the Radio table (Hz normalised) or the type defaults, home = airfield at the spawn point, dest = last Land point (airdromeId or nearest airfield)
+do
+  local s = "\n" .. stateFile()
+  assert(s:find("\nX;WB1;P-51D;Kutaisi;Senaki;105.000;124.500;122.000;131.000\n", 1, true), "X-Zeile WB1 (Radio-Tabelle, Hz): " .. s)
+  assert(s:find("\nX;WB2;P-47D-30;Senaki;Kutaisi;105.000;124.000;125.000;126.000\n", 1, true), "X-Zeile WB2 (Typ-Standard, naechster Platz): " .. s)
+  assert(not s:find("X;Jet1", 1, true) and not s:find("X;AI51", 1, true), "X-Zeile nur fuer Warbird-Spielerplaetze")
+end
 -- fog thickness without fog visibility (ATMOS-X): no "visibility 0 m"; real fog limits
 FOG[1], FOG[2] = 300, 0; run(T + 12); assert(stateFile():find("G;%d+;%d+;80000;"), "Nebel ohne Sichtweite: " .. stateFile())
 env.mission.weather.fog2 = { mode = 2 }   -- fog "auto" in the ME (fog off: see the end)
