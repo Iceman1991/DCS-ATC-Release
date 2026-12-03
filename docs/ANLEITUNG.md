@@ -1597,7 +1597,16 @@ Teil 2, Funkrad und F10-Menü eines Warbird-Piloten:
 - **F10-Menü:** gleiche Beschriftungen und dieselben ausgeblendeten Einträge, je Spieler beim Aufbau des Menüs entschieden (WWII-Karte oder Warbird-Typ). Das F10-Menü kennt die Einstellung `"Warbirds"` der config.jsonc nicht; um es dort zu erzwingen, setze `warbirds = "on"` oder `"off"` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua`.
 - Andere Flugzeuge behalten das normale Funkrad.
 
-Das Crew-Chief-Menü, Leuchtsignale, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
+Teil 3, Anflug, Landung und Leuchtsignale:
+
+- **Inbound** (*„inbound“*, *„returning to base“* oder der Funkrad-Eintrag): der Tower antwortet in einem Spruch, ohne Radarführung und ohne „contact Approach“. Du bekommst Entfernung und Kurs zum Platz (zwischen 1,5 und 120 NM), die Bahn in Benutzung, Linksplatzrunde oder Rechtsplatzrunde mit Höhe, Wind, Höhenmesser in inHg und den Verkehr in der Platzrunde innerhalb von 6 NM (*„Pattern is clear.“*, *„One aircraft in the pattern, 2 miles north of the field.“*, *„Two aircraft in the pattern.“*), dann *„Call for landing when in sight.“* Innerhalb von 4 NM geht der Anruf direkt in die Landefreigabe über.
+- **Request Permission to Land** (*„permission to land“*, *„request landing“*, *„field in sight“* oder der Funkrad-Eintrag): *„cleared to land, green flare“* aus jeder Entfernung; die üblichen Prüfungen (Bahn belegt, Nummer zwei in der Folge, Notfallverkehr) liefern statt dessen die üblichen Antworten.
+- **Clear of Traffic** (*„clear of traffic“*, *„leaving the pattern“*, *„leaving frequency“* nach dem Start): *„roger, clear of traffic, switch to Fighter Control“*. Du verlässt die Tower-Kontrolle.
+- **Runway clear** nach der Landung (*„runway clear“*, *„clear of the runway“*): *„roger, clear of the runway, taxi to parking“* mit den normalen Rollanweisungen.
+- **Very-Leuchtsignale** am Platz, 52 m neben der Bahnmitte, einige Sekunden nach der gesprochenen Freigabe: grün bei Start- und Landefreigabe und noch einmal im kurzen Endanflug (innerhalb von 1,8 NM, unter 950 ft), rot bei Durchstarten und „stop immediately“, gelb bei „hold short“ und „continue approach“. Dieselbe Farbe an einem Platz höchstens alle 8 Sekunden. Das Missionsskript feuert sie, dafür braucht es das DCS-ATC-Missionsskript (nicht nur die App).
+- **Mayday:** die Antwort nennt zusätzlich den nächsten eigenen Flugplatz mit Entfernung und Kurs, und dieser Platz schießt drei rote Leuchtkugeln und orangen Rauch (einmal je Platz und 10 Minuten). Die Kanal-B-Sperre des Addons folgt mit den Funkkristallen.
+
+Das Crew-Chief-Menü, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
 
 ## Carrier-Betrieb
 

@@ -3699,6 +3699,65 @@ public partial class Tower
                 string Int(Phase ph, string say, int nm) { var wi = new Tower("Enfield 1-1") { AcType = "P-51D" }; var tl = At(CX + nm * NM, CZ, 600, 270, 200); wi.Tick(tl, none, 0); wi.Phase = ph; var ri = wi.OnTranscript(say, tl, none, 1); return wi.lastIntent + "/" + (ri.Count > 0 && !ri[0].Text.Contains("say again")); }   // within 4 NM the Tower answers a landing request itself, further out it refers to Approach (existing behaviour)
                 var wbi = new[] { Int(Phase.Away, "Kutaisi Tower, Enfield 11, request landing", 3), Int(Phase.Away, "Kutaisi Approach, Enfield 11, inbound for landing", 6), Int(Phase.Pattern, "Kutaisi Tower, Enfield 11, leaving the pattern", 6) };
                 Check(wbi.SequenceEqual(new[] { "inbound/True", "inbound/True", "cancelapproach/True" }), "Warbirds Tower-Eintraege (Landeanfrage, Inbound, Clear of Traffic) = vorhandene Anrufe: " + string.Join(" | ", wbi));
+
+                // part 3: inbound answer, landing request at any distance, clear of traffic, runway clear, Very flares (colour, field, delay), mayday with nearest field
+                Tower wb3T(string ty, Phase ph, double nm) { var w = new Tower("Enfield 1-1") { AcType = ty }; w.Tick(At(CX + nm * NM, CZ, 600, 270, 200), none, 0); w.Phase = ph; return w; }
+                string wb3S(Tower w, string say, double nm, double now = 1, bool menu = false, params Traffic[] tr) => string.Join(" | ", w.OnTranscript(say, At(CX + nm * NM, CZ, 600, 270, 200), tr, now, menu).Select(m => m.Text));
+                flareAt.Clear(); Airfield.Theatre = "Caucasus";   // the F-16 is a modern pilot here
+                var wbP1 = new Traffic(41, "P-51D", CX + 2 * NM, CZ, 700, 0, 60); var wbP2 = new Traffic(42, "P-51D", CX, CZ + 3 * NM, 700, 0, 60);
+                var wbC0 = wb3T("P-51D", Phase.Away, 20); var wbI0 = wb3S(wbC0, "Kutaisi Tower, Enfield 11, inbound", 20);
+                var wbI1 = wb3S(wb3T("P-51D", Phase.Away, 20), "Kutaisi Tower, Enfield 11, returning to base", 20, 1, false, wbP1);
+                var wbI2 = wb3S(wb3T("P-51D", Phase.Away, 20), "Kutaisi Tower, Enfield 11, inbound", 20, 1, false, wbP1, wbP2);
+                var wbIf = wb3S(wb3T("F-16C", Phase.Away, 20), "Kutaisi Approach, Enfield 11, inbound for landing", 20);
+                Check(wbI0.Contains("roger inbound. Field is 20 miles, heading ") && wbI0.Contains("in use, ") && wbI0.Contains("hand pattern at ") && wbI0.Contains("wind ") && wbI0.Contains("Pattern is clear. Call for landing when in sight.")
+                      && Regex.IsMatch(wbI0, @"(?:altimeter|QNH) [a-z ]+\.") && !wbI0.Contains("hectopascal") && !wbI0.Contains("ontact") && !wbI0.Contains("radar") && !wbI0.Contains("ector") && wbC0.Phase == Phase.Away && wbC0.Cmds.Count == 0
+                      && wbI1.Contains("One aircraft in the pattern, 2 miles north of the field.") && wbI2.Contains("Two aircraft in the pattern.") && !wbIf.Contains("Call for landing when in sight"),
+                      "Warbirds Inbound: Tower antwortet mit Entfernung/Kurs, Bahn, Platzrunde, Wind, inHg, Verkehr; F-16 bleibt Approach: " + wbI0 + " | " + wbI1 + " | " + wbI2 + " | " + wbIf);
+
+                var wbL = wb3T("P-51D", Phase.Away, 8); var wbL1 = wb3S(wbL, "Kutaisi Tower, Enfield 11, request permission to land", 8);
+                var wbLf = wb3T("F-16C", Phase.Away, 8); var wbL2 = wb3S(wbLf, "Kutaisi Tower, Enfield 11, request landing", 8);
+                var wbLm = wb3T("P-51D", Phase.Away, 8); flareAt.Clear(); wb3S(wbLm, "Kutaisi Tower, Enfield 11, request landing", 8, 1, true);
+                var wbN = wb3T("P-51D", Phase.Away, 3); var wbL3 = wb3S(wbN, "Kutaisi Tower, Enfield 11, inbound", 3);
+                string[] fl(Tower w) => w.Cmds.Count > 0 ? w.Cmds[0].Split(';') : new string[9];
+                Check(wbL1.Contains("cleared to land, green flare.") && !wbL1.Contains("ontact") && wbL.Phase == Phase.ClearedLand && wbL.Cmds.Count == 1 && fl(wbL)[1] == "green" && fl(wbL)[5] == "2"
+                      && double.Parse(fl(wbL)[4], CultureInfo.InvariantCulture) is >= 4 and <= 11 && double.Parse(fl(wbLm)[4], CultureInfo.InvariantCulture) >= 8
+                      && Math.Abs(double.Parse(fl(wbL)[2], CultureInfo.InvariantCulture) - (K.End(wbL.Runway).CX + 52 * K.End(wbL.Runway).Dz)) < 1
+                      && wbL3.Contains("cleared to land") && wbN.Phase == Phase.ClearedLand
+                      && !wbL2.Contains("green flare") && !wbL2.Contains("cleared to land") && wbLf.Cmds.Count == 0,
+                      "Warbirds Landeanfrage in 8 NM: cleared to land + gruene Fackel (Feld/Farbe/Verzoegerung), unter 4 NM Inbound = Landung, F-16 keine Fackel: " + wbL1 + " | " + string.Join(";", fl(wbL)) + " | " + wbL2 + " | " + wbL3);
+
+                var wbT = string.Join(" | ", Enumerable.Range(1, 8).SelectMany(i => wbL.Tick(At(CX + (8 - 0.5 * i) * NM, CZ, 600, 270, 200), none, 1 + 5 * i)).Select(m => m.Text));   // the normal tick keeps working after the clearance from far out
+                Check(!Regex.IsMatch(wbT, "negative|check runway|go around|don't have you|contact") && wbL.Phase == Phase.ClearedLand, "Warbirds nach der Landefreigabe aus der Ferne: Tick bleibt ruhig: " + wbT);
+                var wbO = wb3T("P-51D", Phase.Departing, 6); var wbO1 = wb3S(wbO, "Kutaisi Tower, Enfield 11, leaving frequency", 6);
+                var wbO2 = wb3S(wb3T("P-51D", Phase.Away, 9), "Kutaisi Tower, Enfield 11, clear of traffic", 9);
+                Check(wbO1.Contains("roger, clear of traffic, switch to Fighter Control.") && wbO.Phase == Phase.Away && wbO.Released && wbO2.Contains("clear of traffic, switch to Fighter Control."), "Warbirds Clear of Traffic: Abmeldung zu Fighter Control: " + wbO1 + " | " + wbO2);
+
+                var wbV = new Tower("Enfield 1-1") { AcType = "P-51D" }; wbV.Tick(hold, none, 0); wbV.Phase = Phase.ClearedLand;
+                var wbV1 = string.Join(" | ", wbV.OnTranscript("Kutaisi Tower, Enfield 11, runway clear", hold, none, 1).Select(m => m.Text));
+                Check(wbV1.Contains("roger, clear of the runway, taxi to") && wbV.Phase == Phase.TaxiIn && !wbV1.Contains("ontact"), "Warbirds Runway clear: Rollen zum Parken ueber den vorhandenen Taxi-in-Weg: " + wbV1);
+
+                // flares from the reply texts: green clearance, red go-around, yellow hold short, deduped 8 s per field and colour; none for the F-16
+                flareAt.Clear();
+                var wbF = new Tower("Enfield 1-1") { AcType = "P-51D" }; var wbG = new Tower("Enfield 1-1") { AcType = "F-16C" };
+                wbF.callAt = 100; wbG.callAt = 100;
+                wbF.Say("Enfield 1-1, runway 25, cleared for takeoff."); wbF.Say("Enfield 1-1, go around."); wbF.Say("Enfield 1-1, hold short runway 25."); wbF.Say("Enfield 1-1, runway 25, cleared for takeoff."); wbG.Say("Enfield 1-1, runway 25, cleared for takeoff.");
+                wbF.callAt = 109; wbF.Say("Enfield 1-1, runway 25, cleared for takeoff.");
+                var wbCol = wbF.Cmds.Select(c => c.Split(';')[1]).ToList();
+                Check(string.Join(",", wbCol) == "green,red,yellow,green" && wbF.Cmds[2].Split(';')[5] == "1" && wbF.Cmds[1].Split(';')[5] == "2" && wbG.Cmds.Count == 0, "Warbirds Fackeln aus den Antworten: gruen/rot/gelb, 8 s Sperre je Feld und Farbe, F-16 keine: " + string.Join(" | ", wbF.Cmds));
+
+                // short final: one green flare within 1.8 NM below 950 ft after the landing clearance
+                flareAt.Clear();
+                var wbS = wb3T("P-51D", Phase.ClearedLand, 1.5); wbS.callAt = 500;
+                wbS.Tick(At(CX + 1.5 * NM, CZ, 200, 270, 200), none, 500); var wbS1 = wbS.Cmds.Count; wbS.Tick(At(CX + 1.2 * NM, CZ, 150, 270, 200), none, 510);
+                Check(wbS1 == 1 && wbS.Cmds.Count == 1 && wbS.Cmds[0].StartsWith("FLARE;green;"), "Warbirds kurzer Endanflug: eine gruene Fackel: " + string.Join(" | ", wbS.Cmds));
+
+                // mayday: nearest friendly field named with distance and heading, 3 red flares + orange smoke there once per 600 s
+                flareAt.Clear();
+                var wbM = wb3T("P-51D", Phase.Away, 20); var wbM1 = wb3S(wbM, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 1);
+                wb3S(wbM, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 12);
+                var wbMf = wb3T("F-16C", Phase.Away, 20); var wbMf1 = wb3S(wbMf, "Kutaisi Approach, Enfield 11, mayday mayday mayday, engine failure", 20, 1);
+                Check(wbM1.Contains("Nearest field Kutaisi, 20 miles, heading ") && wbM.Cmds.Count == 1 && wbM.Cmds[0].StartsWith("FLARE;red;") && wbM.Cmds[0].Split(';')[5] == "3" && wbM.Cmds[0].EndsWith(";orange") && !wbMf1.Contains("Nearest field") && wbMf.Cmds.Count == 0,
+                      "Warbirds Mayday: naechster Platz mit Entfernung/Kurs, rote Fackeln + oranger Rauch einmal je Platz; F-16 nicht: " + wbM1 + " | " + string.Join(" | ", wbM.Cmds));
             }
             finally { Warbirds.Mode = wm0; Airfield.Theatre = wth0; ForceIfr = false; Airfield.OwnChart = null; }
         }

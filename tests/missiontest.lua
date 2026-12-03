@@ -513,6 +513,16 @@ trigger.action.signalFlare = function(p, c) SIG[#SIG + 1] = string.format("flare
 files["9-90.cmd"] = "SIGNAL;61200;450;smoke"; run(T + 1)
 files["9-91.cmd"] = "SIGNAL;-300;-20;flare"; run(T + 1)
 assert(table.concat(SIG, ",") == "smoke 61200 450 3,flare -300 -20 1", "SIGNAL Rauch/Leuchtkugel: " .. table.concat(SIG, ","))
+-- Warbirds part 3: FLARE from the app -> after the delay n Very flares 7 m apart along the runway (1.5 s stagger), orange smoke with the first one; green / red / yellow
+for k in pairs(SIG) do SIG[k] = nil end
+trigger.flareColor = { Green = 0, Red = 1, White = 2, Yellow = 3 }
+files["9-92.cmd"] = "FLARE;red;1000;2000;4.0;3;0.000;1.000;orange"; run(T + 1)
+assert(#SIG == 0, "FLARE: nothing before the delay: " .. table.concat(SIG, ","))
+run(T + 5); run(T + 1.5); run(T + 1.5)
+assert(table.concat(SIG, ",") == "flare 1000 2000 1,smoke 1000 2000 3,flare 1000 2007 1,flare 1000 2014 1", "FLARE rot + oranger Rauch: " .. table.concat(SIG, ","))
+for k in pairs(SIG) do SIG[k] = nil end
+files["9-93.cmd"] = "FLARE;green;1000;2000;4.0;2;0.000;1.000"; files["9-94.cmd"] = "FLARE;yellow;-50;60;4.0;1;1.000;0.000"; run(T + 1); run(T + 5); run(T + 1.5)
+assert(table.concat(SIG, ",") == "flare -50 60 3,flare 1000 2000 0,flare 1000 2007 0", "FLARE gruen/gelb: " .. table.concat(SIG, ","))
 -- F10 map: DRAW from the app -> circle, text and line marks (departure leg dashed); the next DRAW removes the previous drawing
 local MARKS, GONE = {}, {}
 trigger.action.circleToAll = function(_, id, p, r, _, _, lt) MARKS[#MARKS + 1] = string.format("C%d %.0f %.0f %.0f %d", id, p.x, p.z, r, lt) end

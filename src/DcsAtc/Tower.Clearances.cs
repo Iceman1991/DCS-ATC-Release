@@ -195,7 +195,7 @@ public partial class Tower
             Phase = Phase.ClearedLand;
             return Say($"{c}, runway {RwSay(EmergencyRunway(t))}, {Wind(t)}, cleared to land, emergency services standing by.", "Tower");
         }
-        bool lined = t != null && (OnFinalLoose(t, rw) || OnLongFinal(t, rw) || baseCall);
+        bool lined = t != null && (OnFinalLoose(t, rw) || OnLongFinal(t, rw) || baseCall || wbLand);   // wbLand: warbird asks for landing at any distance
         if (Phase == Phase.ClearedLand && lined) return Say($"{c}, roger, runway {RwSay(rw)}, {ClearText()}.");   // R336: runway first (FAA JO 7110.65 3-10-5 a)   // already cleared (tick): confirm briefly, not everything again
         // A43: no landing clearance on the initial, first the break and "base" (FAA JO 7110.65 3-10); tick switches to Pattern on downwind
         if (Phase == Phase.Initial && !baseCall && (t == null || lined) && !(t != null && StraightIn(t, rw))) return Say($"{c}, {OneOf("roger", "copy")}, report base.");
@@ -363,7 +363,7 @@ public partial class Tower
     double heavyDepAt = -999;   // R205: last seen Heavy in takeoff roll/departure of the runway (2-min interval)
     /// R201: wheels-down check before every landing clearance without reported gear (FAA JO 7110.65 2-1-24), R261: also low approach/SFO, not for the low pass.
     /// No check for helicopters/types with fixed gear.
-    string Wheels() => gearDown || option == "low pass" || Regex.IsMatch(AcType, @"^(UH-|Mi-8|AH-|CH-|OH|SA342|AS532|Christen)") ? "" : "check wheels down, ";
+    string Wheels() => gearDown || wbLand || option == "low pass" || Regex.IsMatch(AcType, @"^(UH-|Mi-8|AH-|CH-|OH|SA342|AS532|Christen)") ? "" : "check wheels down, ";
     /// Reporting point for the landing report: visual pattern "base" (R200), straight-in/instrument approach "final". R212: circling likewise "base".
     string RepPt() => (Ifr || wantStraight) && navName != "circle" || Phase == Phase.Entering && navName == "six mile final" ? "final" : "base";
     /// Violation only into the debriefing (without "possible pilot deviation" in the call), once per kind like Dev.

@@ -1595,7 +1595,16 @@ Part 2, the radio wheel and the F10 menu of a warbird pilot:
 - **F10 menu:** same labels and the same hidden entries, decided per player when the menu is built (WWII map or warbird type). The F10 menu does not know the `"Warbirds"` setting of config.jsonc; to force it there, set `warbirds = "on"` or `"off"` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua`.
 - Other aircraft keep the normal wheel.
 
-The Crew Chief menu, flares, radio crystals and Fighter Control changes of the addon follow in later parts.
+Part 3, arrival, landing and flares:
+
+- **Inbound** (*"inbound"*, *"returning to base"* or the wheel entry): the Tower answers in one call, no radar vectors and no "contact Approach". You get distance and heading to the field (between 1.5 and 120 NM), the runway in use, left or right hand pattern with its altitude, wind, altimeter in inHg and the pattern traffic within 6 NM (*"Pattern is clear."*, *"One aircraft in the pattern, 2 miles north of the field."*, *"Two aircraft in the pattern."*), then *"Call for landing when in sight."* Inside 4 NM the call goes straight to the landing clearance.
+- **Request Permission to Land** (*"permission to land"*, *"request landing"*, *"field in sight"* or the wheel entry): *"cleared to land, green flare"* at any distance, with the usual checks (runway occupied, number two in the sequence, emergency traffic) giving the usual answers instead.
+- **Clear of Traffic** (*"clear of traffic"*, *"leaving the pattern"*, *"leaving frequency"* after departure): *"roger, clear of traffic, switch to Fighter Control"*. You leave Tower control.
+- **Runway clear** after landing (*"runway clear"*, *"clear of the runway"*): *"roger, clear of the runway, taxi to parking"* with the normal taxi-in instructions.
+- **Very flares** at the field, 52 m beside the runway centre, a few seconds after the spoken clearance: green for takeoff and landing clearance and once more on short final (within 1.8 NM, below 950 ft), red for go around and stop immediately, yellow for hold short and continue approach. Same colour at one field at most every 8 seconds. The mission script fires them, so this needs the DCS-ATC mission script (not only the app).
+- **Mayday:** the answer adds the nearest friendly airfield with distance and heading, and that field fires three red flares and orange smoke (once per field and 10 minutes). The Channel B lock of the addon follows with the radio crystals.
+
+The Crew Chief menu, radio crystals and Fighter Control changes of the addon follow in later parts.
 
 ## Carrier operations
 
