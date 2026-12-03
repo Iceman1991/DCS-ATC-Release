@@ -124,7 +124,8 @@ class Pilot
     public Phase LastPhase;
     public DateTime? Airborne;                        // start of the flight (debrief)
     public readonly Dictionary<(int, string), double> LitAt = new();   // (airfield ID, atc|dep) -> time of the last DCS-ATC request (lighting)
-    public Tower? Pinned;                             // airfield selected in the radio wheel, valid until the next landing
+    public string? Arrival;                           // Warbirds part 4: Ch B arrival field (voice, wheel, mayday), null = mission destination
+    public Tower? Pinned;                           // airfield selected in the radio wheel, valid until the next landing
     public double[]? PinFreqs;                        // Pinned by a call on the airfield frequency: SRS frequencies included, valid until turning away from the airfield (null = selected in the radio wheel)
     public double[]? LastFq; public Airfield? Fresh;   // last reported SRS frequencies; airfield most recently tuned in (wins when several are tuned)
     public double TankMenuAt = -1e9, TankFq;         // R304: last press in the DCS tanker menu; frequency DCS (Easy Comms) tuned itself afterwards (mission frequency of the tanker, 0 = none)
@@ -349,7 +350,8 @@ static partial class Program
         };
         Wheel.Cv = () => Carrier.Boats.Count > 0;
         Wheel.Wb = () => { lock (TowerLock) return Host() is { } h && Warbirds.Is(h.Type); };   // Warbirds (WWII): 1944 wheel for this pilot
-        Wheel.Cen = () => { lock (TowerLock) { var h = Host(); return h != null && Tower.CenterName(h.Coalition) != null; } };   // Center: the map has one for the own side (module on)
+        Wheel.Crystals = () => { lock (TowerLock) return Host() is { } h && Warbirds.Mode != "off" && Warbirds.Cry.ContainsKey(h.Unit); };   // Warbirds part 4
+        Wheel.Cen =() => { lock (TowerLock) { var h = Host(); return h != null && Tower.CenterName(h.Coalition) != null; } };   // Center: the map has one for the own side (module on)
         Wheel.Jtac = () => { lock (TowerLock) { var h = Host(); return h != null && Ops.Leaders.Any(l => l.Alive && l.Side == h.Coalition); } };   // J11
         Wheel.Jtacs = () => { lock (TowerLock) { var h = Host(); return h == null ? Array.Empty<(string, double)>() : Ops.JtacList(h.Coalition, h.Tel); } };   // several JTAC / FAC(A): check in picks one
         Wheel.Log = Log;   // screenshot (press with wheel open) into atc-log

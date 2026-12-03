@@ -26,7 +26,7 @@ static class Warbirds
         ["Hydraulic failure"] = "Hydraulic Failure", ["Hydraulik"] = "Hydraulic Failure", ["Battle damage"] = "Battle Damage", ["Gefechtsschaden"] = "Battle Damage",
         ["Medical"] = "Medical Emergency", ["Medizinisch"] = "Medical Emergency", ["Bird strike"] = "Bird Strike", ["Vogelschlag"] = "Bird Strike",
         ["Flameout, high key"] = "Engine Out - High Key", ["Cancel emergency"] = "Cancel Emergency", ["Notfall beenden"] = "Cancel Emergency",
-        ["Allgemein"] = "General", ["Select airfield"] = "Select Airfield", ["Platz wählen"] = "Select Airfield", ["QNH / weather"] = "Altimeter & Weather",
+        ["Allgemein"] = "General", ["Select airfield"] = "Set Arrival (Ch B)", ["Platz wählen"] = "Set Arrival (Ch B)", ["QNH / weather"] = "Altimeter & Weather",
         ["Einstellungen"] = "Settings",
     };
     internal static readonly string[] HiddenPrefixes = { "Tanker:", "Center:", "pan pan" };   // no tanker, no en-route radar control, no PAN PAN (MAYDAY only)
@@ -52,6 +52,18 @@ static class Warbirds
 
     /// The current map is a WWII map (mode not off): airfield defaults like the 1000 ft pattern.
     public static bool WwiiMap => Mode != "off" && Maps.Contains(Airfield.Theatre, StringComparer.OrdinalIgnoreCase);
+
+    /// Part 4: the SCR-522 crystals of one player aircraft (mission line X;unit;type;home;dest;A;B;C;D, MHz): Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control, Ch D own flight.
+    /// Only warbird slots get one (DcsAtcMission.lua), so a jet on the same frequency keeps the normal routing. ponytail: A = B on one frequency goes to Ch A; no shift of clashing stock frequencies.
+    internal record Crystals(string Home, string Dest, double[] Ch);
+    internal static Dictionary<string, Crystals> Cry = new();   // unit name -> crystals, replaced with every state reading
+    internal static Crystals? ParseX(string[] p) =>
+        p.Length >= 9 && p[5..9].Select(x => double.TryParse(x, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0).ToArray() is { } ch && ch.All(f => f > 0) ? new(p[3], p[4], ch) : null;
+    /// Index 0-3 (Ch A-D) of the crystal a call was made on, -1 = none.
+    internal static int Channel(Crystals c, double mhz) => Array.FindIndex(c.Ch, f => Math.Abs(f - mhz) < 0.01);
+    /// "Show Radio Crystals": the spoken (and shown) card; arrival = Ch B field (changed by voice or wheel, otherwise the mission destination).
+    internal static string Card(Crystals c, string arrival) => $"Radio crystals: Channel A {Name(c.Home, "Nearest")} Tower, Channel B {Name(arrival, "Selected")} Tower, Channel C Fighter Control, Channel D Flight.";
+    static string Name(string f, string none) => f == "" ? none : f.Replace('-', ' ');
 
     static Regex R(string p, RegexOptions o = RegexOptions.IgnoreCase) => new(p, o);
     static readonly Regex Station = R(@"\b([A-Z][\w'-]*(?: [A-Z][\w'-]*)*) (?:Ground|Departure|Approach)\b", RegexOptions.None);   // "<field> Ground/Approach/Departure" -> "<field> Tower"

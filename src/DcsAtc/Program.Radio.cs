@@ -30,11 +30,13 @@ static partial class Program
         bool script;
         lock (TowerLock) { p = PilotFor(tx); script = p == null && IsScriptSender(tx); }
         if (script) { Trace("SRS", $"{tx.FreqMHz:0.000} MHz unit {tx.UnitId} '{tx.Name}': Skript-Sender (MOOSE/ExternalAudio) ignoriert, nicht transkribiert"); return; }   // Forum (Killg0re NL, 2026-11-28)
-        var role = SrsRole(p, tx.FreqMHz);
-        Airfield? via = null;   // airfield frequency: this airfield, controller by content (Ground/Tower/Approach) or the one with its own frequency
+        (Airfield? Via, string? Role)? cry;
+        lock (TowerLock) cry = CrystalRoute(p, tx.FreqMHz);   // Warbirds part 4: the crystal decides, in front of the frequency lookup
+        var role = cry != null ? cry.Value.Role : SrsRole(p, tx.FreqMHz);
+        Airfield? via = cry?.Via;   // airfield frequency: this airfield, controller by content (Ground/Tower/Approach) or the one with its own frequency
         (Airfield? Via, string? Role) shared = (null, null);   // station frequency an airfield also uses (Krasnodar 251.0 = AWACS 251.0): the call decides, otherwise ask
-        if (role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role);
-        else lock (TowerLock) shared = FreqRoute(tx.FreqMHz, null);
+        if (cry == null && role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role);
+        else if (cry == null) lock (TowerLock) shared = FreqRoute(tx.FreqMHz, null);
         role ??= via == null ? "Tower" : null;
         var (text, conf) = Transcribe(SaveWav(tx.Pcm), p, role: shared.Via != null ? null : role ?? "Tower", via: via ?? shared.Via);   // LF1: prompt of the frequency (shared: airfield plus AWACS/tanker)
         var who = p == null ? "Rufzeichen im Spruch" : !MissionData ? "Host" : tx.UnitId != 0 && p.Id == tx.UnitId ? "Unit-ID" : p.Name == tx.Name ? "SRS-Name" : "einziger Spieler";   // Debug log
@@ -119,6 +121,29 @@ static partial class Program
         : Pilots.Values.FirstOrDefault(x => tx.UnitId != 0 && x.Id == tx.UnitId)
           ?? Pilots.Values.FirstOrDefault(x => x.Name == tx.Name)
           ?? (Pilots.Count == 1 && tx.UnitId == 0 ? Pilots.Values.First() : null);
+
+    /// Warbirds part 4 (under TowerLock): the crystal a warbird pilot called on decides the station, whatever frequencies the airfields have (the other pilots are untouched):
+    /// Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control (AWACS), Ch D own flight. null = no crystals for the sender, another frequency, or the field is unknown (normal routing).
+    internal static (Airfield? Via, string? Role)? CrystalRoute(Pilot? p, double mhz)
+    {
+        if (p == null || Warbirds.Mode == "off" || !Warbirds.Cry.TryGetValue(p.Unit, out var c)) return null;
+        Airfield? Fld(string n) => Fields.FirstOrDefault(f => f.Name == n);
+        return Warbirds.Channel(c, mhz) switch { 0 when Fld(c.Home) is { } h => (h, null), 1 when Fld(p.Arrival ?? c.Dest) is { } a => (a, null), 2 => (null, "AWACS"), 3 => (null, "Flight"), _ => null };
+    }
+
+    /// Warbirds part 4 (under TowerLock): "channel B <field>" / "set arrival ..." sets Ch B (arrival), "check crystals" / "radio card" reads the card; null = something else.
+    static Tx? CrystalCall(Pilot p, string spoken)
+    {
+        if (Warbirds.Mode == "off" || !Warbirds.Cry.TryGetValue(p.Unit, out var c)) return null;
+        var n = Tower.Normalize(spoken);
+        Airfield? Fld(string name) => Fields.FirstOrDefault(f => f.Name == name);
+        if (Regex.IsMatch(n, @"\b(?:(?:check|show|read)(?: my)?(?: radio)? crystals?|radio card)\b"))
+            return new Tx(Warbirds.Card(c, p.Arrival ?? c.Dest), "Tower", Fld(c.Home)?.Station ?? "Tower", p.Gid, Freqs: new[] { c.Ch[0] }, Side: p.Coalition);
+        if (Regex.Match(n, @"\b(?:channel (?:b|bravo)|set arrival|destination|landing field|alternate)\b(.*)$") is not { Success: true } m
+            || Tower.ByName(Fields.Where(f => Served(p.Coalition, f)), w => Regex.IsMatch(m.Groups[1].Value, $@"\b{w}\b")) is not { } to) return null;   // ponytail: exact name words only, no fuzzy match (addon: Levenshtein)
+        p.Arrival = to.Name;
+        return new Tx($"{Tower.SpokenCallsign(p.Callsign)}, Channel B set to {to.Name.Replace('-', ' ')} Tower.", "Tower", to.Station, p.Gid, Freqs: new[] { c.Ch[1] }, Side: p.Coalition);
+    }
 
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
@@ -476,6 +501,7 @@ static partial class Program
             if (fromMenu && spoken == "report airspeed" && p.Tel is { } it) (spoken, text) = (Tower.IasSay(it), $"{to ?? "Approach"}: {Tower.IasSay(it)}");   // R129: radio wheel "Fahrt melden" -> "340 knots"
             if (fromMenu && to == "JTAC" && p.Ops.CasWheel(spoken) is { } cw) (spoken, text) = (cw, "JTAC: " + cw);   // J11: readback with lines 4/6, IN / OFF with direction
             if (fromMenu && spoken == "mark log") { SayQueue.Add(MarkReq(p)); return; }
+            if (CrystalCall(p, spoken) is { } ct) { SayQueue.Add(ct); return; }   // Warbirds part 4: Ch B arrival, radio crystals card
             if (Regex.IsMatch(spoken, @"^\s*debrief", RegexOptions.IgnoreCase)) { SayQueue.Add(DebriefTx(p, false)); return; }
             if (Regex.IsMatch(spoken, @"\bcheck ?ride\b|\bcheck flight\b", RegexOptions.IgnoreCase)) { SayQueue.Add(CheckrideReq(p, spoken)); return; }
             if (CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
@@ -629,6 +655,7 @@ static partial class Program
             }
             else msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu);   // uncertain recognition: ask back instead of acting
             foreach (var cm in tw.Cmds) AiCmd(cm); tw.Cmds.Clear();   // Warbirds part 3: Very flares at the field
+            if (tw.WbDivert is { } wdv) { p.Arrival = wdv.Name; tw.WbDivert = null; }   // Warbirds part 4: mayday names the nearest field, Ch B goes there
             TraceState($"Spruch an {tw.F.Name}, Intent {intent}" + (conf < MinConf ? ", unsicher -> say again" : other != null ? $", anderer Platz {other.Name}" : ""));
             if (fromMenu && Cfg.PilotVoice != "")
             {
@@ -818,7 +845,7 @@ static partial class Program
         : Flights.Units.Values.Where(u => u.Gid == h.Gid && u.Freq > 0).Select(u => u.Freq).Distinct().Where(f => !other.Any(o => Math.Abs(o - f) < 0.005)).ToArray();
     /// A call on the flight frequency that is no wingman order of the host: flight chatter, no controller answers.
     internal static bool WingChatter(double mhz, Pilot? p, string text) =>
-        WingFq.Any(f => Math.Abs(f - mhz) < 0.005) && (p == null || p != Host() || WingCmd(Tower.Normalize(text), p.Callsign) == null);
+        (WingFq.Any(f => Math.Abs(f - mhz) < 0.005) || p != null && Warbirds.Cry.TryGetValue(p.Unit, out var c) && Warbirds.Channel(c, mhz) == 3) && (p == null || p != Host() || WingCmd(Tower.Normalize(text), p.Callsign) == null);
 
     static readonly string WingFile =Path.Combine(Path.GetTempPath(), "DcsAtc-Wing.txt");   // DcsAtcHook.lua performs the radio menu item, reply as event "WING;result;par;msg"
 

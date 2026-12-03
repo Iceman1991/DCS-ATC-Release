@@ -9,6 +9,7 @@ public partial class Tower
     /// FLARE commands for the mission script (Program drains them after Tick and OnTranscript): FLARE;colour;x;z;delay;count;dx;dz[;orange]
     public readonly List<string> Cmds = new();
     static readonly Dictionary<(string, string), double> flareAt = new();   // (field, colour or "mayday") -> time of the last request
+    public Airfield? WbDivert;   // part 4: field named by the last mayday; Program sets it as the pilot's Ch B (arrival) and clears it
     bool wbMenu, wbLand, wbVac, wbFinal;   // call came from the wheel / landing clearance wanted at any distance / runway clear call / short final flare done
     static readonly Regex WbIn = new(@"\b(?:inbound|returning to base|returning home|coming home)\b");
     static readonly Regex WbLandRx = new(@"\b(?:permission to land|(?:request|requesting) (?:landing|to land)|field in sight|coming in for final|straight in)\b");
@@ -82,7 +83,8 @@ public partial class Tower
     {
         var f = All.Prepend(F).Where(x => x.Ends.Count > 0 && !x.Off && !Hostile(x)).MinBy(x => Dist(t.X, t.Z, x.X, x.Z));
         if (f == null || r.Count == 0 || r[0].Role == "Info") return r;
-        var s = r[0].Text + $" Nearest field {f.Name.Replace('-', ' ')}, {MilesTxt(Dist(t.X, t.Z, f.X, f.Z))}, {HdgSay(Bearing(t.X, t.Z, f.X, f.Z))}.";
+        var s = r[0].Text + $" Nearest field {f.Name.Replace('-', ' ')}, {MilesTxt(Dist(t.X, t.Z, f.X, f.Z))}, {HdgSay(Bearing(t.X, t.Z, f.X, f.Z))}. Switch to Channel B.";
+        WbDivert = f;
         WbSend("red", f, Math.Round(Math.Clamp(s.Length / 18.0, 4, 11), 1), 3, true);
         r[0] = last = r[0] with { Text = s };
         return r;

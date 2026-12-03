@@ -1604,9 +1604,17 @@ Teil 3, Anflug, Landung und Leuchtsignale:
 - **Clear of Traffic** (*„clear of traffic“*, *„leaving the pattern“*, *„leaving frequency“* nach dem Start): *„roger, clear of traffic, switch to Fighter Control“*. Du verlässt die Tower-Kontrolle.
 - **Runway clear** nach der Landung (*„runway clear“*, *„clear of the runway“*): *„roger, clear of the runway, taxi to parking“* mit den normalen Rollanweisungen.
 - **Very-Leuchtsignale** am Platz, 52 m neben der Bahnmitte, einige Sekunden nach der gesprochenen Freigabe: grün bei Start- und Landefreigabe und noch einmal im kurzen Endanflug (innerhalb von 1,8 NM, unter 950 ft), rot bei Durchstarten und „stop immediately“, gelb bei „hold short“ und „continue approach“. Dieselbe Farbe an einem Platz höchstens alle 8 Sekunden. Das Missionsskript feuert sie, dafür braucht es das DCS-ATC-Missionsskript (nicht nur die App).
-- **Mayday:** die Antwort nennt zusätzlich den nächsten eigenen Flugplatz mit Entfernung und Kurs, und dieser Platz schießt drei rote Leuchtkugeln und orangen Rauch (einmal je Platz und 10 Minuten). Die Kanal-B-Sperre des Addons folgt mit den Funkkristallen.
+- **Mayday:** die Antwort nennt zusätzlich den nächsten eigenen Flugplatz mit Entfernung und Kurs, und dieser Platz schießt drei rote Leuchtkugeln und orangen Rauch (einmal je Platz und 10 Minuten). Die Antwort endet mit „Switch to Channel B.“ und Kanal B wird auf diesen Platz gesetzt (siehe Teil 4).
 
-Das Crew-Chief-Menü, Funkkristalle und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
+Teil 4, Funkkristalle (SCR-522, Kanäle A bis D):
+
+- **Woher die Kanäle kommen:** das Missionsskript liest die Kanäle 1 bis 4 des Funkgeräts deines Flugzeugs aus der Mission (A bis D); hat die Mission keine, nimmt es die Addon-Standardwerte je Typ (zum Beispiel 105,0 / 124,0 / 122,0 / 125,0 für die P-51D). Dazu findet es deinen Heimatplatz (der Flugplatz am nächsten zum Startpunkt, im Umkreis von 12 km) und das Ziel (der letzte Landepunkt deiner Route). Das gilt nur für Warbird-Slots.
+- **Wer antwortet:** das wird je Pilot entschieden, die Platzfrequenzen der anderen Piloten ändern sich nicht. Ein Ruf auf **Kanal A** geht an den Tower deines Heimatplatzes, auf **Kanal B** an den Tower deines Zielplatzes, auf **Kanal C** an Fighter Control und auf **Kanal D** an deine Flight (Wingman-Befehle). Die Antwort kommt auf dem Kanal, auf dem du gerufen hast. Ein Jet auf derselben Frequenz wird wie bisher behandelt. Teilen sich A und B eine Frequenz, gewinnt Kanal A.
+- **Zielplatz (Kanal B):** das Missionsziel, solange du es nicht änderst. Sage *„channel B Azeville“*, *„set arrival Azeville“* oder *„destination Azeville“*, oder nimm im Funkrad **Allgemein > Set Arrival (Ch B)** (ersetzt für Warbirds „Platz wählen“ und listet die nächsten Flugplätze). Die Antwort ist *„Channel B set to Azeville Tower.“* Der Platzname wird wie in jedem anderen Funkspruch erkannt; falsch verstandene Namen werden nicht unscharf zugeordnet.
+- **Show Radio Crystals** (Funkrad-Eintrag in Allgemein, oder *„check crystals“*, *„radio card“*): *„Radio crystals: Channel A Kutaisi Tower, Channel B Senaki Tower, Channel C Fighter Control, Channel D Flight.“* Es wird gesprochen und als Text im Spiel angezeigt.
+- **Mayday** setzt Kanal B auf den genannten nächsten eigenen Platz.
+
+Das Crew-Chief-Menü und die Fighter-Control-Änderungen des Addons folgen in späteren Teilen.
 
 ## Carrier-Betrieb
 
