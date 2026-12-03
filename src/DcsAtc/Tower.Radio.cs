@@ -468,7 +468,7 @@ public partial class Tower
                 var go = TaxiOut(home, rw, RwSay(rw), IsHeli);   // R347: helicopter air taxi (FAA JO 7110.65 3-11-1); K29: named holding point from the chart
                 taxiSaid = go + hx;
                 return Say($"{hdr}, {rwAck}{(first && StartReq(n) ? "start up approved, " : "")}{go}{hx}{(hp != null ? ", " + hp : "")}" +
-                           $"{(first && !AtisHeard(n) ? $", {Wind(t)}, {Qnh(t)}.{AtisNote(n)}" : ".")}{(depClr ? "" : $" Squawk {Digits(TakeSquawk())}.")}" +
+                           $"{(first && !AtisHeard(n) ? $", {Wind(t)}, {Qnh(t)}.{AtisNote(n)}" : ".")}{(depClr || Warbird ? "" : $" Squawk {Digits(TakeSquawk())}.")}" +
                            (SameFreq("Tower") ? $" Hold short runway {RwSay(rw)}, report ready for departure." : $" Hold short runway {RwSay(rw)}, contact {Contact("Tower")} when ready for departure.") + TaxiNote(home, rw));   // R104: no change to the same frequency
             }
 

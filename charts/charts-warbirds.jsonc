@@ -1,0 +1,5738 @@
+// Charts by boatmpls (DCS-ATC-WWII addon, GPL-3.0), shipped with DCS-ATC's Warbirds mode.
+// DCS-ATC WWII Warbirds Charts (1944 USAAF Edition — Normandy 2.0 & The Channel)
+// Validated against DcsAtc.Airfield.ApplyChart()
+// - Pattern altitude: 1,000 ft AGL (converted to MSL per airfield elevation)
+// - Initial Point (IP): 3.0 NM for all runway ends (WWII fighter overhead break)
+// - Tactical Position Reports: 29 major geographic boundaries spaced 15-25+ NM apart
+{
+  "Saint Pierre du Mont": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Lignerolles": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Cretteville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "COUTANCES": [
+        -52000,
+        -82000
+      ]
+    },
+    "rwy": {
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "SAINT_LO": {},
+          "COUTANCES": {}
+        }
+      },
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "SAINT_LO": {},
+          "COUTANCES": {}
+        }
+      }
+    }
+  },
+  "Maupertus": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "CHERBOURG": [
+        16500,
+        -92000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ]
+    },
+    "rwy": {
+      "28": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "CHERBOURG": {},
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {}
+        }
+      },
+      "10": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "CHERBOURG": {},
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {}
+        }
+      }
+    }
+  },
+  "Brucheville": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Meautis": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "COUTANCES": [
+        -52000,
+        -82000
+      ]
+    },
+    "rwy": {
+      "26": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "SAINT_LO": {},
+          "COUTANCES": {}
+        }
+      },
+      "08": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "SAINT_LO": {},
+          "COUTANCES": {}
+        }
+      }
+    }
+  },
+  "Cricqueville-en-Bessin": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "35": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "17": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Lessay": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "COUTANCES": [
+        -52000,
+        -82000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ]
+    },
+    "rwy": {
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "COUTANCES": {},
+          "SAINT_LO": {},
+          "UTAH_BEACH": {}
+        }
+      },
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "COUTANCES": {},
+          "SAINT_LO": {},
+          "UTAH_BEACH": {}
+        }
+      }
+    }
+  },
+  "Sainte-Laurent-sur-Mer": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Biniville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "CHERBOURG": [
+        16500,
+        -92000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ]
+    },
+    "rwy": {
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      },
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      }
+    }
+  },
+  "Cardonville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "15": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "33": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Deux Jumeaux": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "10": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "28": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Chippelle": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ]
+    },
+    "rwy": {
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_LO": {},
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {}
+        }
+      },
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_LO": {},
+          "OMAHA_BEACH": {},
+          "UTAH_BEACH": {}
+        }
+      }
+    }
+  },
+  "Beuzeville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "05": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "23": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Azeville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "CHERBOURG": [
+        16500,
+        -92000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ]
+    },
+    "rwy": {
+      "07": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      },
+      "25": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      }
+    }
+  },
+  "Picauville": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ],
+      "CHERBOURG": [
+        16500,
+        -92000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "UTAH_BEACH": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "UTAH_BEACH": {},
+          "CHERBOURG": {},
+          "OMAHA_BEACH": {}
+        }
+      }
+    }
+  },
+  "Le Molay": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ],
+      "UTAH_BEACH": [
+        -6000,
+        -70000
+      ]
+    },
+    "rwy": {
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {},
+          "UTAH_BEACH": {}
+        }
+      },
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          },
+          "UTAH_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {},
+          "UTAH_BEACH": {}
+        }
+      }
+    }
+  },
+  "Longues-sur-Mer": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Carpiquet": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ]
+    },
+    "rwy": {
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "FALAISE": {},
+          "OMAHA_BEACH": {}
+        }
+      },
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "FALAISE": {},
+          "OMAHA_BEACH": {}
+        }
+      }
+    }
+  },
+  "Bazenville": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "05": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "23": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Sainte-Croix-sur-Mer": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Beny-sur-Mer": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ]
+    },
+    "rwy": {
+      "35": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "FALAISE": {}
+        }
+      },
+      "17": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "FALAISE": {}
+        }
+      }
+    }
+  },
+  "Rucqueville": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      },
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Sommervieu": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      },
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "OMAHA_BEACH": {},
+          "ORNE_ESTUARY": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Lantheuil": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "OMAHA_BEACH": [
+        -13500,
+        -41000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      },
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "OMAHA_BEACH": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ORNE_ESTUARY": {},
+          "OMAHA_BEACH": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Evreux": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "Chailey": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "15": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "33": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Needs Oar Point": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Funtington": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "33": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {},
+          "GUILDFORD": {}
+        }
+      },
+      "15": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Tangmere": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ]
+    },
+    "rwy": {
+      "34": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "GUILDFORD": {},
+          "THE_NEEDLES": {}
+        }
+      },
+      "16": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "GUILDFORD": {},
+          "THE_NEEDLES": {}
+        }
+      }
+    }
+  },
+  "Ford": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ]
+    },
+    "rwy": {
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "GUILDFORD": {},
+          "THE_NEEDLES": {}
+        }
+      },
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "GUILDFORD": {},
+          "THE_NEEDLES": {}
+        }
+      }
+    }
+  },
+  "Argentan": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Goulet": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "03": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "21": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Barville": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "33": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "15": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Essay": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Hauterive": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Lymington": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Vrigny": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ARGENTAN": {},
+          "FALAISE": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Odiham": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ]
+    },
+    "rwy": {
+      "28": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {}
+        }
+      },
+      "10": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {}
+        }
+      }
+    }
+  },
+  "Conches": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "West Malling": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      },
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Villacoublay": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "EVREUX": [
+        -47000,
+        108000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      }
+    }
+  },
+  "Kenley": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ]
+    },
+    "rwy": {
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "THAMES_ESTUARY": {},
+          "BEACHY_HEAD": {}
+        }
+      },
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "THAMES_ESTUARY": {},
+          "BEACHY_HEAD": {}
+        }
+      }
+    }
+  },
+  "Beauvais-Tille": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "AMIENS": [
+        54000,
+        186000
+      ]
+    },
+    "rwy": {
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEAUVAIS": {},
+          "PARIS_WEST": {},
+          "AMIENS": {}
+        }
+      },
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEAUVAIS": {},
+          "PARIS_WEST": {},
+          "AMIENS": {}
+        }
+      }
+    }
+  },
+  "Cormeilles-en-Vexin": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "EVREUX": [
+        -47000,
+        108000
+      ]
+    },
+    "rwy": {
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      }
+    }
+  },
+  "Creil": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "AMIENS": [
+        54000,
+        186000
+      ]
+    },
+    "rwy": {
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEAUVAIS": {},
+          "PARIS_WEST": {},
+          "AMIENS": {}
+        }
+      },
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEAUVAIS": {},
+          "PARIS_WEST": {},
+          "AMIENS": {}
+        }
+      }
+    }
+  },
+  "Guyancourt": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "EVREUX": [
+        -47000,
+        108000
+      ]
+    },
+    "rwy": {
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      }
+    }
+  },
+  "Lonrai": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Dinan-Trelivan": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "MONT_SAINT_MICHEL": [
+        -96000,
+        -88000
+      ],
+      "COUTANCES": [
+        -52000,
+        -82000
+      ],
+      "JERSEY": [
+        -36000,
+        -133000
+      ]
+    },
+    "rwy": {
+      "07": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "MONT_SAINT_MICHEL": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "JERSEY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "MONT_SAINT_MICHEL": {},
+          "COUTANCES": {},
+          "JERSEY": {}
+        }
+      },
+      "25": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "MONT_SAINT_MICHEL": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "JERSEY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "MONT_SAINT_MICHEL": {},
+          "COUTANCES": {},
+          "JERSEY": {}
+        }
+      }
+    }
+  },
+  "Heathrow": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ]
+    },
+    "rwy": {
+      "10": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "BEACHY_HEAD": {}
+        }
+      },
+      "28": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "BEACHY_HEAD": {}
+        }
+      }
+    }
+  },
+  "Fecamp-Benouville": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "LE_HAVRE": [
+        7000,
+        38000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ]
+    },
+    "rwy": {
+      "18": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      },
+      "36": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      }
+    }
+  },
+  "Farnborough": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ]
+    },
+    "rwy": {
+      "17": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {}
+        }
+      },
+      "35": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {}
+        }
+      }
+    }
+  },
+  "Friston": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ]
+    },
+    "rwy": {
+      "06": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "DUNGENESS": {},
+          "SELSEY_BILL": {}
+        }
+      },
+      "24": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "DUNGENESS": {},
+          "SELSEY_BILL": {}
+        }
+      }
+    }
+  },
+  "Deanland": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ]
+    },
+    "rwy": {
+      "23": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "DUNGENESS": {},
+          "SELSEY_BILL": {}
+        }
+      },
+      "05": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "BEACHY_HEAD": {},
+          "DUNGENESS": {},
+          "SELSEY_BILL": {}
+        }
+      }
+    }
+  },
+  "Triqueville": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "LE_HAVRE": [
+        7000,
+        38000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ]
+    },
+    "rwy": {
+      "34": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      },
+      "16": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      }
+    }
+  },
+  "Poix": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "AMIENS": [
+        54000,
+        186000
+      ],
+      "ABBEVILLE": [
+        78000,
+        147000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ]
+    },
+    "rwy": {
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "AMIENS": {},
+          "ABBEVILLE": {},
+          "BEAUVAIS": {}
+        }
+      },
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "AMIENS": {},
+          "ABBEVILLE": {},
+          "BEAUVAIS": {}
+        }
+      }
+    }
+  },
+  "Orly": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "PARIS_WEST": [
+        -65000,
+        182000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ],
+      "EVREUX": [
+        -47000,
+        108000
+      ]
+    },
+    "rwy": {
+      "07": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      },
+      "25": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "PARIS_WEST": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          },
+          "EVREUX": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "PARIS_WEST": {},
+          "BEAUVAIS": {},
+          "EVREUX": {}
+        }
+      }
+    }
+  },
+  "Stoney Cross": {
+    "pattern_ft": 1400,
+    "arrdep_max_ft": 1900,
+    "ctr_top_ft": 2400,
+    "crp": {
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "19": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "01": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Amiens-Glisy": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "AMIENS": [
+        54000,
+        186000
+      ],
+      "ABBEVILLE": [
+        78000,
+        147000
+      ],
+      "BEAUVAIS": [
+        4000,
+        172000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "AMIENS": {},
+          "ABBEVILLE": {},
+          "BEAUVAIS": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "BEAUVAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "AMIENS": {},
+          "ABBEVILLE": {},
+          "BEAUVAIS": {}
+        }
+      }
+    }
+  },
+  "Ronai": {
+    "pattern_ft": 1900,
+    "arrdep_max_ft": 2400,
+    "ctr_top_ft": 2900,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Rouen-Boos": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "Deauville": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "LE_HAVRE": [
+        7000,
+        38000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ]
+    },
+    "rwy": {
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      },
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "LE_HAVRE": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "LE_HAVRE": {},
+          "ORNE_ESTUARY": {},
+          "ROUEN": {}
+        }
+      }
+    }
+  },
+  "Saint-Aubin": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "DIEPPE": [
+        54000,
+        99000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "ABBEVILLE": [
+        78000,
+        147000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DIEPPE": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DIEPPE": {},
+          "ROUEN": {},
+          "ABBEVILLE": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DIEPPE": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DIEPPE": {},
+          "ROUEN": {},
+          "ABBEVILLE": {}
+        }
+      }
+    }
+  },
+  "Flers": {
+    "pattern_ft": 1700,
+    "arrdep_max_ft": 2200,
+    "ctr_top_ft": 2700,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "23": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "SAINT_LO": {}
+        }
+      },
+      "05": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Avranches Le Val-Saint-Pere": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "MONT_SAINT_MICHEL": [
+        -96000,
+        -88000
+      ],
+      "COUTANCES": [
+        -52000,
+        -82000
+      ],
+      "SAINT_LO": [
+        -42000,
+        -56000
+      ]
+    },
+    "rwy": {
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "MONT_SAINT_MICHEL": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "MONT_SAINT_MICHEL": {},
+          "COUTANCES": {},
+          "SAINT_LO": {}
+        }
+      },
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "MONT_SAINT_MICHEL": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          },
+          "SAINT_LO": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "MONT_SAINT_MICHEL": {},
+          "COUTANCES": {},
+          "SAINT_LO": {}
+        }
+      }
+    }
+  },
+  "Gravesend": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "18": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      },
+      "36": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Beaumont-le-Roger": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "23": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "05": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "Broglie": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "FALAISE": [
+        -64000,
+        4000
+      ],
+      "ARGENTAN": [
+        -95000,
+        20000
+      ],
+      "ORNE_ESTUARY": [
+        -20500,
+        -2000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "FALAISE": {
+            "via": "overhead"
+          },
+          "ARGENTAN": {
+            "via": "overhead"
+          },
+          "ORNE_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "FALAISE": {},
+          "ARGENTAN": {},
+          "ORNE_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Bernay Saint Martin": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "18": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "36": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "Saint-Andre-de-lEure": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "EVREUX": [
+        -47000,
+        108000
+      ],
+      "ROUEN": [
+        -3000,
+        101000
+      ],
+      "LE_HAVRE": [
+        7000,
+        38000
+      ]
+    },
+    "rwy": {
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      },
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "EVREUX": {
+            "via": "overhead"
+          },
+          "ROUEN": {
+            "via": "overhead"
+          },
+          "LE_HAVRE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "EVREUX": {},
+          "ROUEN": {},
+          "LE_HAVRE": {}
+        }
+      }
+    }
+  },
+  "Biggin Hill": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ]
+    },
+    "rwy": {
+      "20": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "GUILDFORD": {},
+          "BEACHY_HEAD": {}
+        }
+      },
+      "02": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "GUILDFORD": {},
+          "BEACHY_HEAD": {}
+        }
+      }
+    }
+  },
+  "Manston": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DOVER": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DOVER": {},
+          "THAMES_ESTUARY": {},
+          "DUNGENESS": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DOVER": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DOVER": {},
+          "THAMES_ESTUARY": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Detling": {
+    "pattern_ft": 1600,
+    "arrdep_max_ft": 2100,
+    "ctr_top_ft": 2600,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      },
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Lympne": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "DOVER": {},
+          "THAMES_ESTUARY": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "DOVER": {},
+          "THAMES_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Abbeville Drucat": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "ABBEVILLE": [
+        78000,
+        147000
+      ],
+      "AMIENS": [
+        54000,
+        186000
+      ],
+      "DIEPPE": [
+        54000,
+        99000
+      ]
+    },
+    "rwy": {
+      "31": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "DIEPPE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ABBEVILLE": {},
+          "AMIENS": {},
+          "DIEPPE": {}
+        }
+      },
+      "13": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "DIEPPE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ABBEVILLE": {},
+          "AMIENS": {},
+          "DIEPPE": {}
+        }
+      },
+      "20": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "DIEPPE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ABBEVILLE": {},
+          "AMIENS": {},
+          "DIEPPE": {}
+        }
+      },
+      "02": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "AMIENS": {
+            "via": "overhead"
+          },
+          "DIEPPE": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "ABBEVILLE": {},
+          "AMIENS": {},
+          "DIEPPE": {}
+        }
+      }
+    }
+  },
+  "Saint-Omer Wizernes": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "DUNKIRK": [
+        183000,
+        176000
+      ],
+      "SAINT_OMER": [
+        135000,
+        176000
+      ],
+      "CALAIS": [
+        166000,
+        149000
+      ]
+    },
+    "rwy": {
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNKIRK": {},
+          "SAINT_OMER": {},
+          "CALAIS": {}
+        }
+      },
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNKIRK": {},
+          "SAINT_OMER": {},
+          "CALAIS": {}
+        }
+      }
+    }
+  },
+  "Merville Calonne": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "SAINT_OMER": [
+        135000,
+        176000
+      ],
+      "DUNKIRK": [
+        183000,
+        176000
+      ],
+      "CALAIS": [
+        166000,
+        149000
+      ]
+    },
+    "rwy": {
+      "25": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "DUNKIRK": {},
+          "CALAIS": {}
+        }
+      },
+      "07": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "DUNKIRK": {},
+          "CALAIS": {}
+        }
+      },
+      "32": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "DUNKIRK": {},
+          "CALAIS": {}
+        }
+      },
+      "14": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "DUNKIRK": {},
+          "CALAIS": {}
+        }
+      }
+    }
+  },
+  "High Halden": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ]
+    },
+    "rwy": {
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {},
+          "DOVER": {}
+        }
+      },
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {},
+          "DOVER": {}
+        }
+      }
+    }
+  },
+  "Dunkirk-Mardyck": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "CALAIS": [
+        166000,
+        149000
+      ],
+      "DUNKIRK": [
+        183000,
+        176000
+      ],
+      "SAINT_OMER": [
+        135000,
+        176000
+      ]
+    },
+    "rwy": {
+      "08": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "CALAIS": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "SAINT_OMER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "CALAIS": {},
+          "DUNKIRK": {},
+          "SAINT_OMER": {}
+        }
+      },
+      "26": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "CALAIS": {
+            "via": "overhead"
+          },
+          "DUNKIRK": {
+            "via": "overhead"
+          },
+          "SAINT_OMER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "CALAIS": {},
+          "DUNKIRK": {},
+          "SAINT_OMER": {}
+        }
+      }
+    }
+  },
+  "Lashenden": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ]
+    },
+    "rwy": {
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {},
+          "DOVER": {}
+        }
+      },
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {},
+          "DOVER": {}
+        }
+      }
+    }
+  },
+  "Eastchurch": {
+    "pattern_ft": 1000,
+    "arrdep_max_ft": 1500,
+    "ctr_top_ft": 2000,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "10": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      },
+      "28": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Hawkinge": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ]
+    },
+    "rwy": {
+      "04": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DOVER": {},
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {}
+        }
+      },
+      "22": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "DOVER": {},
+          "DUNGENESS": {},
+          "THAMES_ESTUARY": {}
+        }
+      }
+    }
+  },
+  "Guernsey": {
+    "pattern_ft": 1300,
+    "arrdep_max_ft": 1800,
+    "ctr_top_ft": 2300,
+    "crp": {
+      "GUERNSEY": [
+        -10000,
+        -162000
+      ],
+      "JERSEY": [
+        -36000,
+        -133000
+      ],
+      "CHERBOURG": [
+        16500,
+        -92000
+      ]
+    },
+    "rwy": {
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUERNSEY": {},
+          "JERSEY": {},
+          "CHERBOURG": {}
+        }
+      },
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUERNSEY": {},
+          "JERSEY": {},
+          "CHERBOURG": {}
+        }
+      }
+    }
+  },
+  "Jersey": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "JERSEY": [
+        -36000,
+        -133000
+      ],
+      "GUERNSEY": [
+        -10000,
+        -162000
+      ],
+      "COUTANCES": [
+        -52000,
+        -82000
+      ]
+    },
+    "rwy": {
+      "26": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "COUTANCES": {}
+        }
+      },
+      "08": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "COUTANCES": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "COUTANCES": {}
+        }
+      }
+    }
+  },
+  "Alderney": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "JERSEY": [
+        -36000,
+        -133000
+      ],
+      "GUERNSEY": [
+        -10000,
+        -162000
+      ],
+      "CHERBOURG": [
+        16500,
+        -92000
+      ]
+    },
+    "rwy": {
+      "08": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "CHERBOURG": {}
+        }
+      },
+      "26": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "CHERBOURG": {}
+        }
+      },
+      "03": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "CHERBOURG": {}
+        }
+      },
+      "21": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "JERSEY": {
+            "via": "overhead"
+          },
+          "GUERNSEY": {
+            "via": "overhead"
+          },
+          "CHERBOURG": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "JERSEY": {},
+          "GUERNSEY": {},
+          "CHERBOURG": {}
+        }
+      }
+    }
+  },
+  "Headcorn": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "DOVER": [
+        188000,
+        106000
+      ],
+      "DUNGENESS": [
+        161000,
+        83000
+      ]
+    },
+    "rwy": {
+      "09": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      },
+      "27": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "DOVER": {
+            "via": "overhead"
+          },
+          "DUNGENESS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THAMES_ESTUARY": {},
+          "DOVER": {},
+          "DUNGENESS": {}
+        }
+      }
+    }
+  },
+  "Saint-Pol-Bryas": {
+    "pattern_ft": 1500,
+    "arrdep_max_ft": 2000,
+    "ctr_top_ft": 2500,
+    "crp": {
+      "SAINT_OMER": [
+        135000,
+        176000
+      ],
+      "ABBEVILLE": [
+        78000,
+        147000
+      ],
+      "CALAIS": [
+        166000,
+        149000
+      ]
+    },
+    "rwy": {
+      "20": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "ABBEVILLE": {},
+          "CALAIS": {}
+        }
+      },
+      "02": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SAINT_OMER": {
+            "via": "overhead"
+          },
+          "ABBEVILLE": {
+            "via": "overhead"
+          },
+          "CALAIS": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SAINT_OMER": {},
+          "ABBEVILLE": {},
+          "CALAIS": {}
+        }
+      }
+    }
+  },
+  "Northolt": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "GUILDFORD": [
+        194000,
+        -29000
+      ],
+      "THAMES_ESTUARY": [
+        219000,
+        66000
+      ],
+      "BEACHY_HEAD": [
+        140000,
+        33000
+      ]
+    },
+    "rwy": {
+      "26": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "THAMES_ESTUARY": {},
+          "BEACHY_HEAD": {}
+        }
+      },
+      "08": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "GUILDFORD": {
+            "via": "overhead"
+          },
+          "THAMES_ESTUARY": {
+            "via": "overhead"
+          },
+          "BEACHY_HEAD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "GUILDFORD": {},
+          "THAMES_ESTUARY": {},
+          "BEACHY_HEAD": {}
+        }
+      }
+    }
+  },
+  "Holmsley South": {
+    "pattern_ft": 1200,
+    "arrdep_max_ft": 1700,
+    "ctr_top_ft": 2200,
+    "crp": {
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "29": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "11": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "35": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      },
+      "17": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "THE_NEEDLES": {},
+          "SELSEY_BILL": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  },
+  "Bembridge": {
+    "pattern_ft": 1100,
+    "arrdep_max_ft": 1600,
+    "ctr_top_ft": 2100,
+    "crp": {
+      "SELSEY_BILL": [
+        136000,
+        -38000
+      ],
+      "THE_NEEDLES": [
+        129000,
+        -89000
+      ],
+      "GUILDFORD": [
+        194000,
+        -29000
+      ]
+    },
+    "rwy": {
+      "30": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {},
+          "GUILDFORD": {}
+        }
+      },
+      "12": {
+        "hand": "left",
+        "initial_nm": 3.0,
+        "entry": {
+          "SELSEY_BILL": {
+            "via": "overhead"
+          },
+          "THE_NEEDLES": {
+            "via": "overhead"
+          },
+          "GUILDFORD": {
+            "via": "overhead"
+          }
+        },
+        "exit": {
+          "SELSEY_BILL": {},
+          "THE_NEEDLES": {},
+          "GUILDFORD": {}
+        }
+      }
+    }
+  }
+}

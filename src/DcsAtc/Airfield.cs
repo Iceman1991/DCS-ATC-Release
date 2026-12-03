@@ -513,7 +513,7 @@ public class Airfield
         if (f.Ends.Count > 0) { f.X = f.Ends.Average(e => e.CX); f.Z = f.Ends.Average(e => e.CZ); }
         // Runway numbers are often old (Batumi "31" -> -4°, real +6°): Caucasus fixed like Kutaisi; live from DCS overrides (Program, export telemetry)
         f.MagVar = Theatre == "Caucasus" ? 6 : vars.Count > 0 ? Math.Clamp(Math.Round(vars.Average()), -20, 20) : 0;
-        f.PatternFt = Math.Round((elev / Ft + 1500) / 100) * 100;
+        f.PatternFt = Math.Round((elev / Ft + (Warbirds.WwiiMap ? 1000 : 1500)) / 100) * 100;   // WWII maps: 1000 ft AGL pattern (a chart's pattern_ft overrides)
         f.MaxFt = f.PatternFt + 500;
         return f;
     }

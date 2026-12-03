@@ -731,6 +731,8 @@ static class Settings
         kofi.Click += (_, _) => Process.Start(new ProcessStartInfo("https://ko-fi.com/christianwagner") { UseShellExecute = true });
         kofi.Margin = new Padding(0, 10, 0, 4);
         Wide(kofi);
+        Group(L("Mitwirkende", "Contributors"));
+        Note(L("Warbirds-Modus (WWII): Code, Charts, Handbuch und Kneeboard aus dem Addon DCS-ATC-WWII von boatmpls (GPL-3.0)", "Warbirds mode (WWII): code, charts, manual and kneeboard from the DCS-ATC-WWII addon by boatmpls (GPL-3.0)"));
         // supporters also in the sidebar below the page buttons: in view on every page
         if (Supporters.Length > 0)
         {

@@ -437,6 +437,8 @@ static partial class Program
         void Say(Tx tx)
         {
             Heard(tx);   // Question to a player: radio wheel Enter suggests the answer
+            if (Warbirds.Rewrite(tx, TypeOf(tx)) is not { } wb) return;   // warbird pilot: 1944 wording after the controller logic, alerts without radar are not said
+            tx = wb;
             bool info = tx.Role == "Info";
             double freq = FreqOf(tx);
             var label = info ? "" : tx.Pilot || freq < 0 ? $"{tx.Station}: " : RadioLabel(tx.Station, freq);
@@ -479,6 +481,9 @@ static partial class Program
                       tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx)) : -1, mod, AspectKey(tx));   // LD4: re-spoken if the BRAA has changed
         }
     }
+
+    /// Aircraft type of the addressed pilot (own group, otherwise you); null = unknown.
+    static string? TypeOf(Tx tx) { lock (TowerLock) return (tx.Gid > 0 ? Pilots.Values.FirstOrDefault(p => p.Gid == tx.Gid) : Host())?.Type; }
 
     static int PrioOf(Tx tx) => tx.Prio == 1 && (tx.Station == "Paddles" || Urgent.IsMatch(tx.Text)) ? 0 : tx.Prio;   // A19: LSO calls (not AI radio, prio 2) before everything else, without "stand by"
 
