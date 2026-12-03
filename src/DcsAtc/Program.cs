@@ -199,7 +199,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); FunkTest(); ConfigTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RadioGraphTest(); Update.Test(); AtisTest(); CrewTest(); MissionSayTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); FunkTest(); ConfigTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RadioGraphTest(); Update.Test(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS-ATC erneut starten.", "\nCorrect the file, save it and restart DCS-ATC.");
@@ -977,6 +977,13 @@ static partial class Program
 
     /// Settings window has saved: apply immediately what works without restart (microphone, keys, language, SRS only at the next start).
     static void ReloadLive()
+    {
+        var mo = missionOpts;   // B3: the mission's options come off the config values being reloaded, back on afterwards
+        DropMissionOpts();
+        try { ReloadLive2(); } finally { if (mo != null) ApplyMissionOpts(mo); }
+    }
+
+    static void ReloadLive2()
     {
         var old = Cfg;
         if (LoadConfig() is { } error)

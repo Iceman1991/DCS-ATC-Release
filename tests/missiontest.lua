@@ -187,6 +187,7 @@ REDSHIPS = { { getUnits = function() return { ship1 } end, getUnit = function() 
   getController = function() return { getDetectedTargets = function() return {} end } end } }
 DCSATC_SPAWNTEST = true   -- since 0.9.4 the mod spawns nothing; the spawn code is still tested here
 DCSATC_OPTIONS = { arrivals = { Senaki = 2 }, crew = true }   -- Ground crew is off by default, test it here too   -- Arrivals at mission start
+DCSATC_CONFIG = { Frequencies = { AWACS = 252.5, Tanker = "bad", Range = 5 }, Notams = { Kutaisi = { "runway 07 closed" } }, Bogus = 1 }   -- B3: set by the mission before DCS-ATC starts
 dofile(arg[1])
 -- R313: silent already on load (starting lineup) and immediately on birth, without a timer
 assert(gSilent["Hornet CV"] == true and gNoWp["Hornet CV"] == true, "R313: Startaufstellung nicht beim Laden stumm")
@@ -202,6 +203,13 @@ assert(DCSATC, "DCSATC fehlt")
 local p1 = plane("P1", 0, 0, "Player1")
 plane("RwyStart", 1500, 0)   -- #26: stands on the runway spawn point, gets no ground crew (the count below stays 1)
 assert(cvSilent == nil); run(18); assert(cvSilent == true, "DCS-ATC des Trägers nicht stumm"); assert(#find("ATC GC") == 2 and has("C;P1;crew"), "Crew P1 fehlt: GC=" .. #find("ATC GC") .. " ev=" .. table.concat(events, ","))
+-- B3: DCSATC_CONFIG set before DCS-ATC started -> exactly one CFG line (bad types and unknown key dropped), none again while unchanged
+do
+  local function cfgs() local l = {} for _, x in ipairs(events) do if x:find("^CFG;") then l[#l + 1] = x end end return l end
+  local l = cfgs()
+  assert(#l == 1 and l[1] == 'CFG;{"Frequencies":{"AWACS":252.500},"Notams":{"Kutaisi":["runway 07 closed"]}}', "B3: CFG vor dem Start: " .. table.concat(l, " | "))
+  DCSATC_CONFIG = nil   -- mission drops it again: the next tick sends "{}" (clears the overlay), checked below
+end
 -- Forum (A-10C): each soldier is its own group; when the aircraft rolls (> 0.7 m/s) both walk sideways out of the wing span, never along the nose
 do
   local half = p1:getDesc().box.max.z
@@ -861,6 +869,23 @@ do
     { text = "x", freq = 251, group = -1 }, { text = "x", freq = 251, voice = "a;b" }, { text = "x", freq = 251, voice = "bryce@9" }, { text = "x", freq = 251, from = string.rep("f", 41) }, { text = 5, freq = 251 } }
   for i, b in ipairs(bad) do DCSATC.say(b) assert(#events == n0 + 3, "B1: schlechte Eingabe " .. i .. " ergibt eine Zeile: " .. tostring(events[#events])) end
   groups["SayGrp"] = nil
+end
+-- B3: DCSATC_CONFIG set while running: one CFG line per change, an equal table sends nothing, bad types / out of range / unknown keys dropped (never an error)
+do
+  local function cfgs() local l = {} for _, x in ipairs(events) do if x:find("^CFG;") then l[#l + 1] = x end end return l end
+  assert(cfgs()[#cfgs()] == "CFG;{}", "B3: Entfernen vor dem Test sendet {}")
+  local n0 = #cfgs()
+  DCSATC_CONFIG = { CenterSectors = { { Name = "Magic; \"Control\"", Freq = 262.5, Lat = 42.1, Lon = 41.9, RadiusNm = 200, Side = "blue", Gci = true }, { Name = "NoFreq" }, "x", { Name = "Far", Freq = 5 } },
+    Frequencies = { Tanker = 256.0 }, Notams = { Senaki = { "ILS 09 unserviceable", 5, "" }, Batumi = "x" } }
+  run(T + 6)
+  local l = cfgs()
+  assert(#l == n0 + 1 and l[#l] == 'CFG;{"Frequencies":{"Tanker":256.000},"CenterSectors":[{"Name":"Magic  \\"Control\\"","Freq":262.500,"Lat":42.100000,"Lon":41.900000,"RadiusNm":200,"Side":"blue","Gci":true}],"Notams":{"Senaki":["ILS 09 unserviceable"]}}', "B3: CFG zur Laufzeit: " .. tostring(l[#l]))
+  run(T + 20); assert(#cfgs() == n0 + 1, "B3: gleiche Tabelle sendet nichts")
+  DCSATC_CONFIG.Frequencies.Tanker = 257.0; run(T + 6)
+  assert(#cfgs() == n0 + 2 and cfgs()[n0 + 2]:find('"Tanker":257.000', 1, true), "B3: Aenderung sendet eine neue Zeile")
+  DCSATC_CONFIG = "kaputt"; run(T + 6)
+  assert(#cfgs() == n0 + 3 and cfgs()[n0 + 3] == "CFG;{}", "B3: Nicht-Tabelle wirkt wie nicht gesetzt")
+  DCSATC_CONFIG = nil; run(T + 6); assert(#cfgs() == n0 + 3, "B3: nichts mehr")
 end
 -- A1/A2: ground radar stations (E lines): contact only after two sweeps, gone after two missed ones, floor above ground, 2D radar gives no height, own pilot seen
 do

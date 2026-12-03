@@ -82,7 +82,8 @@ public partial class Tower
             (depAt, nav, navName) = (0, (dr.Pts[0].X, dr.Pts[0].Z), sp ?? "");
             if (depClr && depSaid == dr) return $"{c}, after departure fly the {CrpSay(dr.Name)} departure, {clr}";   // #31 (log Nellis): Ground already cleared it by name, no second reading of the fixes
             var cross = CrossTxt(dr);
-            return $"{c}, after departure {(sp != null ? $"{CrpSay(dr.Name)} departure, proceed direct {sp}" : $"fly the {CrpSay(dr.Name)} departure")}{(cross != "" ? ", cross " + cross : "")}, " +
+            var hl = HdgTxt(dr);   // #73: heading legs first
+            return $"{c}, after departure {(sp != null ? $"{CrpSay(dr.Name)} departure, {(hl != "" ? hl + ", then " : "")}proceed direct {sp}" : $"fly the {CrpSay(dr.Name)} departure{(hl != "" ? ", " + hl : "")}")}{(cross != "" ? ", cross " + cross : "")}, " +
                    $"then {(depClr ? $"climb and maintain {AltNum(depFt)}" : "own navigation")}, {clr}";
         }
         if (depClr)

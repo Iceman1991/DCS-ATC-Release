@@ -21,13 +21,80 @@ static partial class Program
     static (bool Clouds, double BaseM, double VisM) Sky = (false, 0, 80000);
     static bool MissionData => (Clock - stateTime).TotalSeconds < 5;
 
+    // B3: options of the mission (DCSATC_CONFIG in a trigger -> "CFG;{json}" from DcsAtcMission.lua). Applied on top of config.jsonc for this mission only, never written to disk;
+    // dropped at the next mission start (SESSION line, run time jump back). Whitelist: Frequencies (existing keys), CenterSectors, Notams. Mission authors write it: anything odd is ignored.
+    static string? missionOpts;
+    static Dictionary<string, double>? baseFreqs;
+    static Dictionary<string, List<string>>? baseNotams;
+    static List<CenterSector> missionSectors = new();
+    static bool missionNotams;
+
+    internal static void DropMissionOpts()
+    {
+        if (missionOpts == null) return;
+        missionOpts = null;
+        if (baseFreqs != null) { Cfg.Frequencies.Clear(); foreach (var x in baseFreqs) Cfg.Frequencies[x.Key] = x.Value; }
+        var notams = missionNotams;
+        missionNotams = false;
+        if (baseNotams != null) Cfg.Notams = baseNotams;
+        (baseFreqs, baseNotams) = (null, null);
+        missionSectors = new();
+        Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).ToList();
+        if (notams) SetNotams();
+        Log("[Mission] options from the mission dropped, config.jsonc values again");
+    }
+
+    internal static void ApplyMissionOpts(string json)
+    {
+        DropMissionOpts();
+        var notes = new List<string>();
+        JsonElement root;
+        try { root = JsonDocument.Parse(json).RootElement; } catch (JsonException) { Log("[Mission] options from the mission: not valid JSON, ignored"); return; }
+        if (root.ValueKind != JsonValueKind.Object) { Log("[Mission] options from the mission: not a table, ignored"); return; }
+        missionOpts = json;
+        baseFreqs = new(Cfg.Frequencies);
+        baseNotams = Cfg.Notams;
+        Cfg.Notams = Cfg.Notams.ToDictionary(x => x.Key, x => x.Value);
+        bool notamsChanged = false;
+        foreach (var (key, v) in root.EnumerateObject().Select(x => (x.Name, x.Value)))
+        {
+            if (key == "Frequencies" && v.ValueKind == JsonValueKind.Object)
+                foreach (var f in v.EnumerateObject())
+                {
+                    var k = Cfg.Frequencies.Keys.FirstOrDefault(c => c.Equals(f.Name, StringComparison.OrdinalIgnoreCase));
+                    if (k != null && f.Value.ValueKind == JsonValueKind.Number && f.Value.GetDouble() is >= 30 and <= 400 and var mhz) { Cfg.Frequencies[k] = mhz; notes.Add($"{k}={mhz.ToString("0.0##", CultureInfo.InvariantCulture)}"); }
+                    else notes.Add($"Frequencies.{f.Name} ignored");
+                }
+            else if (key == "CenterSectors" && v.ValueKind == JsonValueKind.Array)
+                foreach (var e in v.EnumerateArray().Take(20))
+                {
+                    CenterSector? s = null;
+                    try { s = e.Deserialize<CenterSector>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); } catch (JsonException) { }
+                    if (s != null && s.Name.Trim() != "" && s.Freq is >= 30 and <= 400 && s.RadiusNm is > 0 and <= 1000 && s.Side.ToLowerInvariant() is "" or "blue" or "red") { missionSectors.Add(s); notes.Add($"sector {s.Name}{(s.Gci ? " (GCI)" : "")}"); }
+                    else notes.Add("a CenterSectors entry ignored");
+                }
+            else if (key == "Notams" && v.ValueKind == JsonValueKind.Object)
+                foreach (var f in v.EnumerateObject())
+                {
+                    var af = Fields.FirstOrDefault(a => a.Name.Equals(f.Name, StringComparison.OrdinalIgnoreCase));
+                    var list = f.Value.ValueKind == JsonValueKind.Array ? f.Value.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!.Trim()).Where(x => x != "" && x.Length <= 200).Take(10).ToList() : new();
+                    if (af != null && list.Count > 0) { Cfg.Notams[af.Name] = list; notamsChanged = true; notes.Add($"NOTAM {af.Name} x{list.Count}"); }
+                    else notes.Add($"Notams.{f.Name} ignored");
+                }
+            else notes.Add($"{key} ignored (unknown or wrong type)");
+        }
+        Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).Concat(missionSectors).ToList();
+        if (notamsChanged) { missionNotams = true; SetNotams(); }
+        Log("[Mission] options from the mission: " + string.Join("; ", notes));
+    }
+
     static double missionSec = -1;   // Mission run time (timer.getTime) of the last state
     /// R120: mission run time jumps back = new mission or restart: old identifiers gone, the first ATIS with fresh weather gets exactly one identifier.
     /// Not after a wall-clock gap: pause (ESC) halts the mission clock and writing, the identifier stays.
     static void MissionGap(double sec)
     {
         if (sec < missionSec && Atis.Count > 0) { Atis.Clear(); Log("[ATIS] neue Mission (Laufzeit zurückgesprungen) -> Kennungen neu"); }
-        if (sec < missionSec) { Tower.Sky = null; Carrier.NewMission(); }   // new mission: weather of the old one is gone   // Review l4: R229 "99" state reset per ship
+        if (sec < missionSec) { DropMissionOpts(); Tower.Sky = null; Carrier.NewMission(); }   // new mission: weather of the old one is gone   // Review l4: R229 "99" state reset per ship
         missionSec = sec;
     }
 

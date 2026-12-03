@@ -188,7 +188,7 @@ static partial class Program
                 foreach (var rt in routes.Values)
                 {
                     var pts = rt.Pts.Select(p => (p.X, p.Z)).ToList();
-                    foreach (var p in rt.Pts) Point(style, p.Fix, p.X, p.Z);
+                    foreach (var p in rt.Pts.Where(p => p.Cross != "hdg")) Point(style, p.Fix, p.X, p.Z);   // #73: a heading leg has no point to label
                     if (rt.To != "" && f.Crp.TryGetValue(rt.To, out var to)) pts.Add(to);
                     for (int i = 1; i < pts.Count; i++)
                         if (seen.Add($"L;{N(pts[i - 1].X)};{N(pts[i - 1].Z)};{N(pts[i].X)};{N(pts[i].Z)}"))
@@ -282,7 +282,7 @@ static partial class Program
                           $"[ATC] frequencies.jsonc: {hit[0].Name} \"{role}\": {v} – {(r == null ? "unknown controller (ATIS, Ground, Tower, Departure, Approach)" : "no frequency 30–400 MHz")}, ignored"));
             }
         }
-        Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).ToList();
+        Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).Concat(missionSectors).ToList();
         if (only)
         {
             foreach (var f in fields) f.Off = f.Own.Count == 0;

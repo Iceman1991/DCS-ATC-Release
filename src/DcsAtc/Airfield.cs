@@ -388,6 +388,9 @@ public class Airfield
                     var (to, rws) = (dep ? "" : rv.GetProperty("to").GetString()!, rv.GetProperty("rwy").EnumerateArray().Select(v => v.GetString()!).ToArray());
                     var pts = (rv.TryGetProperty("pts", out var ptj) ? ptj.EnumerateArray().ToArray() : Array.Empty<JsonElement>()).Select(p =>
                     {
+                        if (p.TryGetProperty("hdg", out var hg))   // #73 (LtJaeger): heading leg { "hdg": 266, "until": 5800 | "untilNm": 12, "turn": "left" }, departures only; position is set below
+                            return ($"_HDG {hg.GetInt32()}{(p.TryGetProperty("turn", out var tn) ? " " + tn.GetString() : "")}", 0.0, 0.0, p.TryGetProperty("until", out var ul) ? ul.GetDouble() : 0.0, "hdg",
+                                p.TryGetProperty("untilNm", out var un) ? un.GetDouble() : 0.0);
                         var (x, z) = Pos(p.GetProperty("pos"));
                         var (cross, ft) = new[] { ("above", "at or above"), ("at", "at"), ("below", "at or below") }
                             .Select(k => p.TryGetProperty(k.Item1, out var v) ? (k.Item2, v.GetDouble()) : default).FirstOrDefault(k => k.Item1 != null, ("", 0));
@@ -403,6 +406,13 @@ public class Airfield
                     if (rv.TryGetProperty("after", out var aft))   // #73 (LtJaeger): "after": "FYTTR FIVE" = the points of that (earlier) entry for this runway come first, "pts" continue it
                         pts = ((dep ? Departures : Routes).Values.FirstOrDefault(o => string.Equals(o.Name, aft.GetString(), StringComparison.OrdinalIgnoreCase) && o.Rwy.Intersect(rws).Any())
                             ?? throw new FormatException($"{Name} {key} {r.Name}: \"after\": \"{aft.GetString()}\" is not defined above for runway {string.Join("/", rws)}")).Pts.Concat(pts).ToArray();
+                    for (int i = 0; i < pts.Length; i++)   // #73: heading leg = a far point on that heading from the point before (the field), steered to until the altitude / distance is reached
+                        if (pts[i].Item5 == "hdg")
+                        {
+                            if (!dep || pts[i].Item4 <= 0 && pts[i].Item6 <= 0) throw new FormatException($"{Name} {key} {r.Name}: \"hdg\" only in departures and with \"until\" (ft) or \"untilNm\"");
+                            var (px, pz, b) = (i > 0 ? pts[i - 1].Item2 : X, i > 0 ? pts[i - 1].Item3 : Z, (int.Parse(Regex.Match(pts[i].Item1, @"\d+").Value) + MagVar) * Math.PI / 180);
+                            pts[i] = (pts[i].Item1, px + 30 * 1852 * Math.Cos(b), pz + 30 * 1852 * Math.Sin(b), pts[i].Item4, "hdg", pts[i].Item6);
+                        }
                     if (pts.Length == 0) throw new FormatException($"{Name} {key} {r.Name}: \"pts\" is empty");
                     if (!dep && rws.FirstOrDefault(rw => !(Entry.TryGetValue(rw, out var en) && en.Any(e => e.Crp == to))) is { } bad)
                         throw new FormatException($"{Name} route {r.Name}: \"to\": \"{to}\" is no entry of runway {bad}");

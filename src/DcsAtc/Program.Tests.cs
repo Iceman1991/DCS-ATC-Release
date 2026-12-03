@@ -174,6 +174,29 @@ static partial class Program
         Console.WriteLine("OK   DCSATC.say: eine SAY-Zeile = genau eine Durchsage auf der Frequenz mit der Stimme, Text an Seite/Gruppe, Intercom je Pilot, schlechte Zeilen verworfen");
     }
 
+    /// Self-test B3: "CFG;{json}" of DCSATC_CONFIG -> GCI station from the mission and frequency override on top of config.jsonc; unknown key / bad values ignored; SESSION (next mission) -> config.jsonc values again.
+    static void MissionOptsTest()
+    {
+        var (fr, secs) = (new Dictionary<string, double>(Cfg.Frequencies), Tower.CenterSectors);
+        var awacs0 = Cfg.Frequencies["AWACS"];
+        try
+        {
+            var n0 = Tower.CenterSectors.Count(s => s.Gci);
+            OnEvent("CFG;{\"Frequencies\":{\"AWACS\":262.5,\"Tanker\":5,\"Nope\":251,\"range\":268.0},\"CenterSectors\":[{\"Name\":\"Mission CRC; test\",\"Freq\":262.5,\"RadiusNm\":300,\"Gci\":true,\"Side\":\"blue\"},{\"Name\":\"NoFreq\"},{\"Name\":\"Far\",\"Freq\":251,\"Side\":\"green\"}],\"Bogus\":1,\"Notams\":{\"NoSuchField\":[\"x\"]}}");
+            if (Cfg.Frequencies["AWACS"] != 262.5 || Cfg.Frequencies["Range"] != 268.0 || Cfg.Frequencies["Tanker"] != fr["Tanker"] || Cfg.Frequencies.ContainsKey("Nope")
+                || Tower.CenterSectors.Count(s => s.Gci) != n0 + 1 || Tower.CenterSectors.Count != secs.Count + 1 || !Tower.CenterSectors.Any(s => s.Name == "Mission CRC; test" && s.Gci && s.Freq == 262.5))
+                throw new Exception($"Missionsoptionen nicht angewendet: AWACS {Cfg.Frequencies["AWACS"]}, Sektoren {Tower.CenterSectors.Count} statt {secs.Count + 1}");
+            OnEvent("CFG;{\"Frequencies\":{\"AWACS\":263.0}}");   // changed: replaces the first, no stacking
+            if (Cfg.Frequencies["AWACS"] != 263.0 || Cfg.Frequencies["Range"] != fr["Range"] || Tower.CenterSectors.Count != secs.Count) throw new Exception("Missionsoptionen: neue Zeile ersetzt die alte nicht");
+            OnEvent("CFG;not json"); OnEvent("CFG;[1]");   // garbage: nothing changes, no crash
+            OnEvent("CFG;{\"Frequencies\":{\"AWACS\":262.5},\"CenterSectors\":[{\"Name\":\"Again\",\"Freq\":262.5,\"Gci\":true}]}");
+            OnEvent("SESSION;Caucasus;Next;1");   // next mission
+            if (Cfg.Frequencies["AWACS"] != awacs0 || !Cfg.Frequencies.OrderBy(x => x.Key).SequenceEqual(fr.OrderBy(x => x.Key)) || Tower.CenterSectors.Count != secs.Count) throw new Exception("Missionsoptionen: nach Missionsende nicht wieder config.jsonc");
+        }
+        finally { DropMissionOpts(); Cfg.Frequencies.Clear(); foreach (var x in fr) Cfg.Frequencies[x.Key] = x.Value; Tower.CenterSectors = secs; }
+        Console.WriteLine("OK   Missionsoptionen (DCSATC_CONFIG): GCI-Station und Frequenz aus der Mission, unbekannter Schlüssel/schlechte Werte ignoriert, Missionsende = wieder config.jsonc");
+    }
+
     /// Self-test B2: voice files for the mission editor: only licensed voices (no alan, no ElevenLabs), batch lines "file;voice;text", and where Piper and ffmpeg are there a real .ogg.
     static void VoiceFileTest()
     {
@@ -971,7 +994,8 @@ static partial class Program
                   "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "below": 5000 }, { "fix": "ECHO", "pos": [11, 12], "above": 5000, "below": 7000 } ] },
                                   "MUTE": { "rwy": ["09"], "pts": [ { "fix": "DELTA", "pos": [9, 10], "at": 3000 }, { "fix": "FOXTROT", "pos": [13, 14], "at": 6000, "silent": true } ] },
                                   "VAR": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "ECHO", "pos": [11, 12] } ] }, { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "DELTA", "pos": [9, 10] } ] }, { "rwy": ["09"], "pts": [ { "fix": "ALPHA", "pos": [5, 6] } ] } ],
-                                  "LONG": { "rwy": ["09"], "after": "flex", "pts": [ { "fix": "GOLF", "pos": [15, 16] } ] } } } }
+                                  "LONG": { "rwy": ["09"], "after": "flex", "pts": [ { "fix": "GOLF", "pos": [15, 16] } ] },
+                                  "LEGS": { "rwy": ["09"], "pts": [ { "hdg": 90, "until": 5800 }, { "hdg": 240, "turn": "left", "untilNm": 12 }, { "fix": "ECHO", "pos": [11, 12] } ] } } } }
                 """);   // forum Lt_Jaeger 2026-12-01: "ifr" per variant
             Airfield.OwnChart = OwnChart(ownF);
             var ed = Airfield.FromDcs("Banias", 22735.7, 5935.4, 8, rw).ApplyChart();
@@ -990,6 +1014,14 @@ static partial class Program
             var mu = ed.Departures["MUTE"];
             if (mu.Pts[1].Fix != "_FOXTROT" || Tower.CrossTxt(mu) != "Delta at 3000" || !Kneeboard.RouteLines(new[] { ed }).Any(l => l.Contains("FOXTROT 6000")) || Kneeboard.RouteLines(new[] { ed }).Any(l => l.Contains("_FOXTROT")))
                 throw new Exception($"silent: {mu.Pts[1].Fix} / {Tower.CrossTxt(mu)}");
+            // #73 (LtJaeger): heading legs { "hdg", "until" | "untilNm", "turn" }: silent leg point 30 NM out on that (true = magnetic + variation) heading, from the field, then from the leg before
+            var lg = ed.Departures["LEGS"].Pts;
+            double legB = (90 + ed.MagVar) * Math.PI / 180, legD = Math.Sqrt(Math.Pow(lg[0].X - ed.X, 2) + Math.Pow(lg[0].Z - ed.Z, 2));
+            if (lg.Length != 3 || lg[0].Fix != "_HDG 90" || lg[0].Cross != "hdg" || lg[0].Ft != 5800 || lg[1].Fix != "_HDG 240 left" || lg[1].Ft2 != 12 || lg[2].Fix != "ECHO" || Math.Abs(legD - 30 * 1852) > 1
+                || Math.Abs(lg[0].X - ed.X - 30 * 1852 * Math.Cos(legB)) > 1 || Tower.CrossTxt(ed.Departures["LEGS"]) != "")
+                throw new Exception($"hdg-Strecke: {string.Join(" | ", lg)}");
+            File.WriteAllText(ownF, """{ "Banias": { "crp": { "TEST": [1, 2] }, "rwy": { "09": { "entry": { "TEST": { "via": "initial" } }, "exit": { "TEST": {} } } }, "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "hdg": 90 } ] } } } }""");
+            if (OwnChart(ownF) != null) throw new Exception("hdg-Strecke ohne until nicht erkannt");
             File.WriteAllText(ownF, """{ "Banias": { "crp": { "TEST": [1, 2] }, "rwy": { "09": { "entry": { "TEST": { "via": "initial" } }, "exit": { "TEST": {} } } }, "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "fix": "ECHO", "pos": [11, 12], "above": 7000, "below": 5000 } ] } } } }""");
             if (OwnChart(ownF) != null) throw new Exception("Hoehe between: above > below nicht erkannt");   // OwnChart reports format errors and drops the file
             Console.WriteLine("OK   Verfahrens-Editor: Platzdaten als JSON mit dem Eintrag wie geschrieben, Eintrag der Seite (Punkt, An- und Abflugroute) wird gelesen");

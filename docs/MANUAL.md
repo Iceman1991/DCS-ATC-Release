@@ -2948,6 +2948,10 @@ To continue an existing departure or route instead of copying its points, add `"
 "GATE 4": { "rwy": ["03L", "03R"], "after": "FYTTR FIVE", "pts": [ { "fix": "FLUSH", "pos": "36°50.816'N 116°20.559'W", "below": 18000 } ] }
 ```
 
+A departure point can also be a heading leg instead of a fix: `{ "hdg": 266, "until": 5800 }` flies magnetic heading 266 until 5800 ft, `{ "hdg": 240, "turn": "left", "untilNm": 12 }` turns left to 240 and holds it until 12 NM from the field. `"turn"` is `"left"` or `"right"` and optional, one of `"until"` and `"untilNm"` is required, and legs work in departures only. The clearance reads them ("fly runway heading until 5800, then turn left heading two four zero until 12 miles, then proceed direct FYTTR"; the heading of the runway in use is said as "runway heading"). The leg is done at the altitude or distance, then the controller continues with the next point. On the F10 map the leg is a line without a label.
+
+For a VFR flight on a chart departure say "request VFR clearance to Three Lakes Range via FYTTR" (or "request VFR departure to ..."). The controller answers "cleared VFR departure to Three Lakes Range via the FYTTR departure, radar service until Fyttr, squawk ...". There is no IFR lock and no cleared altitude. After the takeoff clearance Departure follows you along the departure and ends radar service at its last spoken point ("radar service terminated, squawk 7000, frequency change approved", or "contact" the AWACS when one is in range), not only at 15 NM. In instrument weather the request is refused.
+
 #### Chart editor
 
 The chart editor is a page in the browser that writes reporting points and routes for `charts.jsonc`, so you don't have to measure coordinates by hand.
@@ -3050,6 +3054,28 @@ end
 | `fx` | `"radio"` (default, with the radio effect), `"none"` (clean), `"intercom"` (only the pilots of `group` or `side` hear it in their cockpit; `freq` is required but not used) |
 
 Anything invalid (missing text or frequency, text too long, unknown group) is skipped and `dcs.log` gets a line starting `DCS-ATC: say verworfen`; the mission is not affected. Voices from your ElevenLabs account are used only through the voice table in the settings, not by name here.
+
+#### Options for this mission only
+
+A mission can carry its own DCS-ATC settings, so the server owner does not have to edit `config.jsonc` per mission. They apply on top of `config.jsonc` while this mission runs; when it ends or another one starts they are gone, and the file on disk is never changed. Use a trigger of type **ONCE** (any time, before or after DCS-ATC has started) with the action **DO SCRIPT**. Set the separate variable `DCSATC_CONFIG`; do not create `DCSATC` yourself, that would stop DCS-ATC from starting.
+
+```lua
+DCSATC_CONFIG = {
+  Frequencies = { AWACS = 252.5, Tanker = 256.0 },
+  CenterSectors = {
+    { Name = "Magic", Freq = 262.5, Lat = 42.2, Lon = 42.7, RadiusNm = 250, Side = "blue", Gci = true },
+  },
+  Notams = { Kutaisi = { "runway 07 closed", "bird activity" } },
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `Frequencies` | changes entries of the `Frequencies` table in `config.jsonc` (`AWACS`, `Tanker`, `Center`, `JTAC`, ...), 30 to 400 MHz; unknown names are ignored |
+| `CenterSectors` | extra Center or GCI/CRC stations, same fields as `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` or `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), at most 20 |
+| `Notams` | NOTAM lines per airfield, as the `Notams` option in `config.jsonc`, at most 10 per airfield |
+
+Everything else is ignored, with one line in `dcs.log` (`DCS-ATC: DCSATC_CONFIG ignored: ...`); wrong types or values only drop that entry. The change is sent once when `DCSATC_CONFIG` appears or changes (checked every 5 seconds). The log of DCS-ATC shows what was taken over in one line starting `[Mission] options from the mission:`. A frequency set this way is announced and used by the controllers; a new SRS frequency is only monitored after a restart of DCS-ATC, so prefer frequencies DCS-ATC already listens on.
 
 #### Voice files for the mission editor
 
