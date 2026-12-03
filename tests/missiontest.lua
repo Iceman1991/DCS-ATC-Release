@@ -223,6 +223,9 @@ assert(#find("ATC Senaki ARR") == 2, "Startanflüge Senaki: " .. #find("ATC Sena
 -- R8: F10 Ground -> IFR clearance: without destination, then own/neutral airfields without the own one (Kutaisi under 5 km)
 local ifr = {} for _, m in ipairs(MENU) do if type(m.arg) == "table" and tostring(m.arg.text):find("IFR clearance", 1, true) then ifr[#ifr + 1] = m.arg.text end end
 assert(table.concat(ifr, "|") == "Ground: request IFR clearance|Ground: request IFR clearance to Senaki", "F10 IFR clearance: " .. table.concat(ifr, "|"))
+-- F10 General -> Select airfield: nearest own/neutral airfields, text "switch <field>" like the radio wheel
+local sel = {} for _, m in ipairs(MENU) do if type(m.arg) == "table" and tostring(m.arg.text):find("^switch ") then sel[#sel + 1] = m.arg.text end end
+assert(table.concat(sel, "|") == "switch Senaki", "F10 Select airfield: " .. table.concat(sel, "|"))
 
 -- Tanker + AWACS (mission has none)
 assert(#find("ATC Texaco") == 1 and #find("ATC Arco") == 1 and #find("ATC Overlord") == 1, "Tanker/AWACS fehlen")
@@ -842,6 +845,84 @@ do   -- JTAC/FAC(A) born during the mission (forum Killg0re NL): "JTAC" in the n
   REDGROUND, land.isVisible, coord.LLtoMGRS = red0, land0, mgrs0
   for _, g in ipairs(born) do g:destroy() end
   pl[#pl], pl[#pl - 1] = nil, nil
+end
+-- B1: DCSATC.say{} from a mission trigger: exactly one SAY line for good input (one line even with ";" / newline in the text), none for bad input
+do
+  groups["SayGrp"] = { getID = function() return 77 end }
+  local n0 = #events
+  DCSATC.say{ text = "Batumi Coast Guard,\ntraffic in the bay; stay clear.", freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2, group = "SayGrp" }
+  assert(#events == n0 + 1 and events[#events] == "SAY;251.000;2;77;radio;bryce;Batumi Coast Guard;Batumi Coast Guard, traffic in the bay  stay clear.", "B1: SAY-Zeile: " .. tostring(events[#events]))
+  DCSATC.say{ text = "Ship to shore.", freq = 305.5, fx = "none" }
+  assert(#events == n0 + 2 and events[#events] == "SAY;305.500;0;0;none;;Radio;Ship to shore.", "B1: Standardwerte: " .. tostring(events[#events]))
+  DCSATC.say{ text = "Inside.", freq = 124, group = 5, fx = "intercom" }
+  assert(#events == n0 + 3 and events[#events] == "SAY;124.000;0;5;intercom;;Radio;Inside.", "B1: Gruppe als Zahl: " .. tostring(events[#events]))
+  local bad = { "text", {}, { freq = 251 }, { text = "x" }, { text = "  ", freq = 251 }, { text = "x", freq = "251" }, { text = "x", freq = 10 }, { text = "x", freq = 1e6 }, { text = "x", freq = 0 / 0 },
+    { text = string.rep("a", 501), freq = 251 }, { text = "x", freq = 251, fx = "bogus" }, { text = "x", freq = 251, side = 3 }, { text = "x", freq = 251, group = "NoSuch" },
+    { text = "x", freq = 251, group = -1 }, { text = "x", freq = 251, voice = "a;b" }, { text = "x", freq = 251, voice = "bryce@9" }, { text = "x", freq = 251, from = string.rep("f", 41) }, { text = 5, freq = 251 } }
+  for i, b in ipairs(bad) do DCSATC.say(b) assert(#events == n0 + 3, "B1: schlechte Eingabe " .. i .. " ergibt eine Zeile: " .. tostring(events[#events])) end
+  groups["SayGrp"] = nil
+end
+-- A1/A2: ground radar stations (E lines): contact only after two sweeps, gone after two missed ones, floor above ground, 2D radar gives no height, own pilot seen
+do
+  local function ewr(gname, utype, x)
+    local u = unit(gname .. " radar", x, 0, nil, 1); u.group = gname
+    function u:getTypeName() return utype end
+    function u:hasAttribute(a) return a == "EWR" end
+    local ctl = { det = {}, own = {}, calls = 0 }
+    function ctl:getDetectedTargets() self.calls = self.calls + 1 return self.det end
+    function ctl:isTargetDetected(o) return self.own[o] or false end
+    REDGROUND[#REDGROUND + 1] = { getUnits = function() return { u } end, getUnit = function() return u end, getName = function() return gname end, getController = function() return ctl end }
+    return ctl
+  end
+  local function jet(name, alt) local u = unit(name, 20000, 0, nil, 2); u.air = true; u.p.y = alt return u end
+  local k2d, m3d = ewr("Kingpin", "1L13 EWR", 0), ewr("Moscow 2", "FPS-117", 30000)
+  local hi, lo, both = jet("StnHigh", 3000), jet("StnLow", 100), jet("StnBoth", 3000)
+  local function sweeps(ctl, n) local i = 0 while ctl.calls < n do run(T + 2.2) i = i + 1 assert(i < 200, "keine Sweeps") end end
+  local function line(s, pre) return s:match("\n(" .. pre .. "[^\n]*)") end
+  k2d.det = { { object = hi, type = true }, { object = lo, type = true }, { object = both, type = true } }
+  sweeps(k2d, 1)
+  local s = "\n" .. stateFile()
+  assert(s:find("\nE;1;Kingpin;1L13 EWR;0;0;2;0.000;", 1, true) and not s:find("StnHigh", 1, true), "A1: E-Zeile je Station, ein Sweep reicht nicht: " .. s)
+  sweeps(k2d, 2)
+  local e1 = line("\n" .. stateFile(), "E;1;Kingpin")
+  assert(e1:find("StnHigh", 1, true) and e1:find("StnBoth", 1, true), "A1/A2: nach dem zweiten Sweep ist der Kontakt da: " .. e1)
+  assert(not e1:find("StnLow", 1, true) and not stateFile():find("StnLow", 1, true), "A2: unter der Mindesthoehe (100 m < 200 m) kein Kontakt: " .. stateFile())
+  m3d.det = { { object = both, type = false }, { object = lo, type = true } }
+  sweeps(m3d, m3d.calls + 2)
+  s = "\n" .. stateFile()
+  assert(s:find("\nD;1;StnHigh;1;0\n", 1, true), "A2: nur ein 2D-Radar sieht ihn -> Hoehe unbekannt (Feld 0): " .. s)
+  assert(s:find("\nD;1;StnBoth;1;1\n", 1, true), "A2: auch ein 3D-Radar sieht ihn -> Hoehe bekannt (Feld 1): " .. s)
+  assert(not s:find("StnLow", 1, true), "A2: 100 m liegt auch unter der Mindesthoehe des 3D-Radars? (150 m)")
+  local sw = k2d.calls
+  k2d.det = { { object = both, type = true } }   -- StnHigh and StnLow are gone from its list
+  sweeps(k2d, sw + 1)
+  assert(line("\n" .. stateFile(), "E;1;Kingpin"):find("StnHigh", 1, true), "A2: ein verpasster Sweep: Kontakt bleibt")
+  sweeps(k2d, sw + 2)
+  e1 = line("\n" .. stateFile(), "E;1;Kingpin")
+  assert(not e1:find("StnHigh", 1, true) and e1:find("StnBoth", 1, true), "A2: zwei verpasste Sweeps: Kontakt weg, der gesehene bleibt: " .. e1)
+  local pl = jet("StnPilot", 3000)   -- own pilot of the side seen by the station (isTargetDetected), then the station sweeps at its full rate
+  coalition.getPlayers = function(side) return side == 1 and { pl } or {} end
+  k2d.own[pl] = true
+  sw = k2d.calls
+  sweeps(k2d, sw + 2)
+  assert(line("\n" .. stateFile(), "E;1;Kingpin"):find("StnPilot", 1, true), "A1: eigener Pilot in der Liste der Station: " .. stateFile())
+  -- own players: seen by geometry alone (isTargetDetected says no): range, line of sight, radar horizon
+  local pA, pB, pC = jet("GeoNear", 3000), jet("GeoBlocked", 3000), jet("GeoFar", 3000)
+  pC.p.x = 260000   -- beyond the horizon (about 241 km for a 20 m mast and 3000 m height) although inside the 300 km range
+  local vis0 = land.isVisible
+  land.isVisible = function(_, p) return p ~= pB.p end
+  k2d.own = {}
+  coalition.getPlayers = function(side) return side == 1 and { pA, pB, pC } or {} end
+  sw = k2d.calls
+  sweeps(k2d, sw + 2)
+  e1 = line("\n" .. stateFile(), "E;1;Kingpin")
+  assert(e1:find("GeoNear", 1, true), "A1: Pilot in Reichweite mit Sicht, isTargetDetected nein -> gesehen: " .. e1)
+  assert(not e1:find("GeoBlocked", 1, true), "A1: hinter Gelaende (land.isVisible false) -> nicht gesehen: " .. e1)
+  assert(not e1:find("GeoFar", 1, true), "A1: hinter dem Radarhorizont -> nicht gesehen: " .. e1)
+  land.isVisible = vis0
+  coalition.getPlayers = nil
+  for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
+  run(T + 3); assert(not stateFile():find("E;1;", 1, true), "A1: ohne EWR keine E-Zeile")
 end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsAtc-..., autostart/session/DCS folder never arrived)
 local opened = {}

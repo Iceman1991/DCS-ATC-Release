@@ -20,7 +20,7 @@ Funk ist Englisch: Alle Funksprüche, die du sagst oder hörst, stehen in diesem
 5. [AWACS, Tanker und Range](#awacs-tanker-und-range)
    - [AWACS](#awacs) · [Tanker](#tanker) · [Range](#range) · [JTAC und FAC(A)](#jtac-und-faca) · [KI-Flüge im Funk](#ki-flüge-im-funk) · [Deine KI-Rottenflieger befehlen](#deine-ki-rottenflieger-befehlen) · [CSAR (Hubschrauber)](#csar-hubschrauber) · [Bodenpersonal und Crew Chief](#bodenpersonal-und-crew-chief)
 6. [Multiplayer, Dedicated Server, eigene Frequenzen und andere Karten](#multiplayer-dedicated-server-eigene-frequenzen-und-andere-karten)
-   - [So funktioniert Multiplayer](#so-funktioniert-multiplayer) · [Dedicated Server einrichten](#dedicated-server-einrichten) · [Eigene Frequenzen je Platz](#eigene-frequenzen-je-platz) · [Eigene Platzverfahren](#eigene-platzverfahren-chartsjsonc) · [Kneeboard-Seiten](#kneeboard-seiten) · [Zeichnungen auf der F10-Karte](#zeichnungen-auf-der-f10-karte) · [Andere Karten als Kaukasus](#andere-karten-als-kaukasus)
+   - [So funktioniert Multiplayer](#so-funktioniert-multiplayer) · [Dedicated Server einrichten](#dedicated-server-einrichten) · [Eigene Frequenzen je Platz](#eigene-frequenzen-je-platz) · [Eigene Platzverfahren](#eigene-platzverfahren-chartsjsonc) · [Kneeboard-Seiten](#kneeboard-seiten) · [Zeichnungen auf der F10-Karte](#zeichnungen-auf-der-f10-karte) · [Andere Karten als Kaukasus](#andere-karten-als-kaukasus) · [Für Missionsbauer](#für-missionsbauer)
 7. [Anhang: Einstellungen, Logs und Fehlersuche](#anhang-einstellungen-logs-und-fehlersuche)
    - [Das Einstellungsfenster](#das-einstellungsfenster) · [config.jsonc-Referenz](#configjsonc-referenz) · [Lagebild im Browser](#lagebild-im-browser) · [Logdateien](#logdateien) · [Fehlersuche](#fehlersuche)
 
@@ -630,7 +630,7 @@ In jeder Mission mit DCS-ATC bekommt jede Spielergruppe **F10 Andere → DCS-ATC
 | Allgemein | Radio check · Say again · QNH / weather · ATIS hören · Request zone transit · Prüfflug an/aus · Debriefing / Log |
 | Einstellungen | Bodenpersonal an/aus · Anzeigen |
 
-F10-Sprüche werden wie Rad-Sprüche behandelt, mit Pilotenstimme und Platzwahl. Das F10-Menü hat dieselben Gruppen, Namen und Texte wie das Rad, höchstens 9 Einträge je Ebene; nur *Platz wählen* fehlt (dafür das Rad nehmen oder den Platznamen sagen). Das Rad blendet Einträge aus, die zu deinem Flugzustand nicht passen, F10 zeigt immer alle; ein unpassender Ruf wird wie gewohnt beantwortet (z. B. *unable*).
+F10-Sprüche werden wie Rad-Sprüche behandelt, mit Pilotenstimme und Platzwahl. Das F10-Menü hat dieselben Gruppen, Namen und Texte wie das Rad, höchstens 9 Einträge je Ebene; *Allgemein → Platz wählen* listet die 8 nächsten eigenen oder neutralen Plätze, wie sie beim Aufbau deines Menüs lagen (Träger: das Rad nehmen oder den Namen sagen). Das Rad blendet Einträge aus, die zu deinem Flugzustand nicht passen, F10 zeigt immer alle; ein unpassender Ruf wird wie gewohnt beantwortet (z. B. *unable*).
 
 Läuft DCS-ATC nicht, kommt *„DCS-ATC läuft nicht – Startmenü -> DCS-ATC starten, dann erneut senden.“*
 
@@ -2070,6 +2070,8 @@ Sagst du *„radio check“* oder *„how do you read“* zu einer dieser Statio
 
 - **Rufname:** aus dem DCS-Rufzeichen des Missions-AWACS (Magic, Overlord, Darkstar, Wizard, Focus …). Ein Zahlen-Rufzeichen wird ziffernweise gesprochen („two four seven“). Ohne Rufzeichen heißt das AWACS **Overlord**.
 - **GCI:** hat deine Seite kein AWACS, aber ein Frühwarnradar, antwortet ein GCI: **Magic** für Blau, **Moscow** für Rot. Wird das AWACS abgeschossen oder landet es, übernimmt das GCI und gibt jedem Eingecheckten *„radar contact“* und ein Picture.
+- **Radarstationen:** Jede Bodengruppe mit Frühwarnradar (EWR) ist eine eigene Station. Sie heißt wie die Gruppe, wenn der Name wie ein Rufname aussieht („Kingpin“, „Moscow 2“, nicht „Group-1“ oder „EWR-2“), sonst „<nächster Platz> Radar“, sonst Magic / Moscow. Sie nutzt die Funkfrequenz der Gruppe, wenn die Mission eine gesetzt hat, sonst `"AWACS"`. Du gehörst zu der Station, die dich sieht und dir am nächsten ist; wechselt das, übergibt sie dich einmal („Enfield one one, Kingpin, contact Darkstar two six two decimal one“). Wird eine Station zerstört, meldet es die nächste („Kingpin off the air, Darkstar has control“). Ein `CenterSectors`-Eintrag mit `"Gci": true` hat weiter Vorrang.
+- **Radarabdeckung:** Gelände und Radarhorizont liefert DCS. Dazu hat jeder Radartyp eine Mindesthöhe über Grund (ein Tiefflieger darunter wird nicht gesehen), eine Sweepzeit (ein Kontakt wird nach zwei Sweeps gemeldet und nach zwei verpassten verloren) und ist 2D oder 3D. Sehen einen Kontakt nur 2D-Radare (1L13, 55G6, P-19, Dog Ear), heißt die Höhe „low / medium / high altitude“ statt einer Zahl. Sieht dich keine Station, wird der Check-in mit „no radar contact, climb angels 5 for contact“ beantwortet; später folgen „radar contact lost“ und „radar contact“. Eine verschwundene feindliche Gruppe wird wie bisher als „faded“ gemeldet.
 - **Radarumlauf:** neue und verschwundene Gruppen meldet das AWACS mit dem nächsten Umlauf seines Radars (alle 10 s); eine pop-up group nahe bei dir sofort.
 - **Was es sieht:** nur Flugzeuge, die die Sensoren deiner Seite tatsächlich erfasst haben, innerhalb 250 NM um dich. Ein erfasster, aber nicht identifizierter Kontakt heißt **bogey** und hat keinen Typ.
 - **Erst bogey, dann hostile:** Jeder neue Kontakt ist zuerst **bogey**. Ist sein Typ erkannt und verfolgt ihn das AWACS etwa 40 s (die ID-Kriterien), oder sofort, wenn er auf deine Seite schießt, erklärt das AWACS ihn für alle auf der Frequenz: *„Overlord, north group, hostile.“* Ein *declare* antwortet mit dem aktuellen Stand.
@@ -2502,6 +2504,8 @@ Deine KI-Rottenflieger nehmen Befehle per Sprache an, wie im DCS-Funkmenü (Wing
 **Welche Frequenz:** Sag den Befehl auf der eigenen Frequenz deines Flights (die Frequenz deiner Gruppe im Missionseditor, auf der du deine Rottenflieger hörst) oder auf irgendeiner Frequenz, auf der ein DCS-ATC-Lotse sitzt. Auf der Flight-Frequenz reagiert DCS-ATC nur auf Wingman-Befehle; alles andere dort ist Rottenfunk, kein Lotse antwortet. Die Flight-Frequenz muss AM sein.
 
 **Voraussetzung: eine Zeile in `autoexec.lua`.** Das Funkmenü liegt in der Skriptumgebung der Simulation, nicht in der des DCS-ATC-Hooks. Setup fügt deshalb bei der Admin-Abfrage auch eine Zeile ans Ende von `<DCS-Ordner>\Scripts\autoexec.lua` an, die nur `Scripts\DcsAtc\DcsAtcWing.lua` aus Saved Games lädt. DCS liest diese Datei nur beim Start: nach der Installation DCS einmal neu starten. Kommt der Befehl nicht an, sagt DCS-ATC *„Wingman: Befehl nicht angekommen …“*; dann **Startmenü → DCS-ATC → Nach DCS-Update reparieren** und DCS neu starten. Deinstallieren entfernt die Zeile wieder.
+
+**Andere Spieler (neu, in DCS noch nicht getestet):** jeder Spieler, für den dieser PC keine Tasten drücken kann (andere Multiplayer-Spieler, alle Spieler auf einem dedizierten Server), bekommt dieselben gesprochenen Befehle nativ: DCS-ATC lässt den Server den Befehl vom Flugzeug des Spielers an die Rottenflieger seiner Gruppe senden („Flight“ erreicht alle), ohne Menü und ohne `autoexec.lua`-Zeile bei ihm. Dasselbe gilt für „abort refuel“ und „complete“ an den Tanker, die den DCS-Tanker freigeben. Die DCS-Bodencrew (Aufmunitionieren, Bodenstrom, Reparatur) ist nicht dabei: diese Einträge gehen an die Bodencrew des Platzes, und DCS-ATC weiß nicht, wie man sie vom Server aus anspricht.
 
 | Sag | Befehl im DCS-Menü |
 |---|---|
@@ -2940,6 +2944,12 @@ Haben ein VFR- und ein IFR-Abflug denselben Namen, aber verschiedene Routen, leg
 ]
 ```
 
+Um einen bestehenden Abflug oder eine Route fortzusetzen, statt ihre Punkte zu kopieren, schreibst du `"after": "FYTTR FIVE"` in die Variante: Zuerst kommen die Punkte dieses Eintrags (weiter oben in der Datei, gleiche Bahn), danach deine `"pts"`. Gibt es den Eintrag nicht, wird die Datei mit dieser Meldung im Log abgelehnt.
+
+```jsonc
+"GATE 4": { "rwy": ["03L", "03R"], "after": "FYTTR FIVE", "pts": [ { "fix": "FLUSH", "pos": "36°50.816'N 116°20.559'W", "below": 18000 } ] }
+```
+
 #### Verfahrens-Editor
 
 Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für `charts.jsonc` schreibt. Koordinaten musst du damit nicht mehr von Hand messen.
@@ -3014,6 +3024,57 @@ Die erzeugten Zeilen in `frequencies.jsonc` enthalten die Platznamen schon. Sons
 - **Stationsnamen klingen auf manchen Karten seltsam.** Auf Karten wie dem Persischen Golf haben die DCS-Funkdaten nur ICAO-Codes oder zusammengeschriebene Namen. DCS-ATC bildet den Stationsnamen dann aus dem DCS-Platznamen, etwa „Al Dhafra AB Tower“. Die Spracherkennung erwartet, dass du auch diesen Namen sagst.
 - **Spracherkennung und ungewöhnliche Namen:** lange oder nicht-englische Platznamen werden schlechter erkannt. Im Zweifel Funkrad oder F10-Menü nehmen.
 - **Deine DCS-Installation muss gefunden werden.** Frequenzen, Stationsnamen und Funkfeuer kommen daher. Findet DCS-ATC sie nicht, meldet `atc-log.txt` „DCS-Installation nicht gefunden: Frequenzen aus Ersatzdaten“, und es gelten die gemeinsamen Ersatzfrequenzen aus config.jsonc.
+
+### Für Missionsbauer
+
+Eine Mission kann DCS-ATC sprechen lassen: eine Küstenwache, ein Schiff, eine Bodentruppe, eine geskriptete Warnung. DCS-ATC spricht den Funkspruch einmal über SRS auf der angegebenen Frequenz mit der gewählten Stimme und zeigt den Text im Spiel.
+
+Im Missionseditor einen Trigger vom Typ **ONCE** mit der Bedingung **TIME MORE** 10 (Sekunden) und der Aktion **DO SCRIPT** anlegen:
+
+```lua
+if DCSATC then
+  DCSATC.say{ text = "Batumi Coast Guard, vessel on your left, stay clear of the harbour.",
+              freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2 }
+end
+```
+
+- `if DCSATC then ... end` lässt die Mission auf einem PC oder Server ohne DCS-ATC einfach weiterlaufen.
+- Die Verzögerung ist wichtig: DCS-ATC startet etwa eine Sekunde nach der Mission, frühere Aufrufe werden ignoriert.
+- Es funktioniert auf dem PC oder Server, auf dem DCS-ATC läuft (Mission-Host).
+
+| Feld | Bedeutung |
+|---|---|
+| `text` | was gesagt wird, Pflicht, höchstens 500 Zeichen |
+| `freq` | Frequenz in MHz (30 bis 400), Pflicht |
+| `from` | Stationsname für den Text im Spiel, Standard `Radio` |
+| `voice` | eine installierte Stimme, der Kurzname genügt (`bryce`, `joe`, `ryan`, `ljspeech`, `alan`); ohne Angabe wählt DCS-ATC eine |
+| `side` | `1` Rot oder `2` Blau: nur diese Koalition sieht den Text; ohne Angabe alle auf der Frequenz |
+| `group` | Gruppenname (oder Gruppen-ID): nur diese Gruppe sieht den Text |
+| `fx` | `"radio"` (Standard, mit Funkklang), `"none"` (klar), `"intercom"` (nur die Piloten von `group` oder `side` hören es im Cockpit; `freq` ist Pflicht, wird aber nicht benutzt) |
+
+Ungültige Angaben (Text oder Frequenz fehlt, Text zu lang, unbekannte Gruppe) werden übersprungen, `dcs.log` bekommt eine Zeile mit `DCS-ATC: say verworfen`; die Mission läuft unverändert weiter. Stimmen aus deinem ElevenLabs-Konto gelten nur über die Stimmentabelle in den Einstellungen, nicht per Name hier.
+
+#### Sprachdateien für den Missionseditor
+
+Für feste Durchsagen, die auch ohne DCS-ATC laufen (Aktion „Sound to coalition“ oder „Transmit message“), erzeugst du eine Audiodatei mit den DCS-ATC-Stimmen: Einstellungsfenster, Seite **Stimmen**, Gruppe *Sprachdatei für den Missionseditor*. Text eingeben, Stimme wählen, Funkklang an oder aus und **Als .ogg speichern**. Die Datei fügst du im Missionseditor bei *Sound to ...* oder *Transmit message* hinzu (sie liegt dann in der .miz).
+
+Für viele Dateien auf einmal **Stapel aus Textdatei**. Die Textdatei hat eine Zeile je Datei, `datei;stimme;text`; leere Zeilen und Zeilen mit `#` am Anfang werden übersprungen. Danach wählst du einen Ordner; gleichnamige Dateien darin werden ersetzt.
+
+```
+coast1;bryce;Batumi Coast Guard, vessel on your left, stay clear of the harbour.
+coast2;joe;Batumi Coast Guard, harbour is closed until further notice.
+```
+
+Welche Stimmen in eine Missionsdatei dürfen, hängt von ihrer Lizenz ab. Live über SRS sprechen ist davon nicht betroffen, dort geht jede Stimme.
+
+| Stimme | Lizenz | In einer Missionsdatei |
+|---|---|---|
+| joe | CC0 | ja |
+| bryce | Public Domain | ja |
+| ljspeech | Public Domain (LJ Speech) | ja |
+| ryan | CC BY-NC-SA 4.0 (RyanSpeech) | nur nicht kommerziell, Namensnennung „RyanSpeech“, unter derselben Lizenz weitergeben; das Fenster zeigt diesen Hinweis |
+| alan | alle Rechte vorbehalten (Mycroft AI), nicht für kommerzielle Nutzung | wird nicht angeboten |
+| ElevenLabs-Stimmen | Bedingungen deines ElevenLabs-Kontos | wird nicht angeboten |
 
 ## Anhang: Einstellungen, Logs und Fehlersuche
 
@@ -3113,7 +3174,7 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `Callsign` | `"Enfield 1-1"` | Nur ohne Missionsdaten oder für einen Slot ohne westliches Rufzeichen. Normalerweise kommt das Rufzeichen aus deinem DCS-Slot. |
 | `MyCallsign` | `""` | Eigenes Rufzeichen statt des Slot-Rufzeichens. `""` = aus DCS. |
 | `CallsignFromUnit` | `false` | Rufzeichen aus dem Unitnamen der Mission (`VICTORY 9-1`, `WOLF-2-1`) statt aus dem DCS-Slot. Andere Unitnamen behalten das DCS-Rufzeichen. |
-| `CallsignFromPlayer` | `false` | Rufzeichen aus dem DCS-Spielernamen: Teil vor dem Strich (`GUARDIAN 1-1 \| Christian`) oder ganzer Name (`Guardian 9-1`). Vor `CallsignFromUnit`; `MyCallsign` gilt für den Host zuerst. Andere Namen behalten Unitnamen oder DCS-Rufzeichen. |
+| `CallsignFromPlayer` | `false` | Rufzeichen aus dem DCS-Spielernamen: Teil vor dem Strich (`GUARDIAN 1-1 \| Christian`) oder ganzer Name (`Guardian 9-1`). Leerzeichen um den Strich setzen: DCS entfernt einen Strich ohne Leerzeichen (`WICHITA 5-1 | MONTY` geht, `WICHITA 5-1|MONTY` nicht). Vor `CallsignFromUnit`; `MyCallsign` gilt für den Host zuerst. Andere Namen behalten Unitnamen oder DCS-Rufzeichen. |
 | `Mode` | `"host"` | `"client"` = nur Funkrad, Anfragen gehen über DCS an den Host. DCS-ATC schaltet von selbst in den Client-Modus, wenn du einem fremden Server beitrittst. |
 | `Dedicated` | `false` | Dedicated Server ohne jemanden am PC: kein Rad, keine Tasten, kein Mikrofon, kein SRS-Client. Schaltet sich automatisch ein, wenn `DCS_server.exe` ohne `DCS.exe` läuft. |
 

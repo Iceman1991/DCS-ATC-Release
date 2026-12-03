@@ -474,7 +474,7 @@ static partial class Program
             var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : VoiceFor(tx.Role, tx.Station));
             if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
             var sw = Stopwatch.StartNew();
-            sec = Synth(tx.Text, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot);
+            sec = Synth(tx.Text, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot, tx.NoFx ? false : null);
             airSec = sec;
             Trace("TTS", FormattableString.Invariant($"{Path.GetFileName(mp3)} {tx.Role}{tx.Station} {freq:0.0##}{(freq2 > 0 ? $"/{freq2:0.0##}" : "")} gid {tx.Gid} prio {PrioOf(tx)} Seite {tx.Side} Stimme {voice} Tempo {(tx.Pilot ? 1.0 : Cfg.SpeechRate) * (tx.Stress ? 0.85 : 1) * PaceOf(tx):0.00} {sec:0.0} s, Synth {sw.ElapsedMilliseconds} ms, Rückstau {Backlog(freq):0} s: {tx.Text}"));
             if (!Sendable(mp3, sec)) { Trace("FEHLER", $"{Path.GetFileName(mp3)}: keine Sprachdatei, nur Text"); Show(); return; }
@@ -607,19 +607,21 @@ static partial class Program
     }
 
     /// Filter graph of one transmission: the radio effect (SCR-522 for a warbird pilot) or, with RadioFx off, only the limiter.
-    internal static string GraphFor(string pre, bool stress, bool warbird) =>
-        Cfg.RadioFx ? RadioGraph(pre, stress, warbird) : $"[0:a]{pre}aresample=48000,alimiter=limit=0.5:level=disabled[out]";
+    internal static string GraphFor(string pre, bool stress, bool warbird, bool? radio = null) =>
+        radio ?? Cfg.RadioFx ?RadioGraph(pre, stress, warbird) : $"[0:a]{pre}aresample=48000,alimiter=limit=0.5:level=disabled[out]";
 
     const string StrongBursts = "anoisesrc=r=48000:c=white:a=0.12:d=0.09,highpass=f=300,lowpass=f=3000,afade=t=out:st=0.03:d=0.06[s0];anoisesrc=r=48000:c=white:a=0.12:d=0.16,highpass=f=300,lowpass=f=3000,afade=t=out:st=0.04:d=0.12[s1];[s0][m][s1]concat=n=3:v=0:a=1,alimiter=limit=0.5:level=disabled[out]";
 
-    static double Synth(string text,string voice, string mp3, bool pilot = false, bool stress = false, double pace = 1, bool warbird = false)
+    /// mp3 = output file; ".ogg" (B2 voice files for the mission editor) is encoded as Vorbis and never cached. radio: null = Cfg.RadioFx, otherwise on/off for this call.
+    static double Synth(string text,string voice, string mp3, bool pilot = false, bool stress = false, double pace = 1, bool warbird = false, bool? radio = null)
     {
         if (!voice.StartsWith("el:")) voice = SafeVoice(voice);   // every path ends here: no empty model for piper
-        var key = FormattableString.Invariant($"{text}|{voice}|{pilot}|{stress}|{pace}|{warbird}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
+        bool ogg = mp3.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase);
+        var key = FormattableString.Invariant($"{text}|{voice}|{pilot}|{stress}|{pace}|{warbird}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{radio ?? Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
         lock (SynthCache)
-            if (SynthCache.TryGetValue(key, out var hit) && File.Exists(hit.Mp3))
+            if (!ogg && SynthCache.TryGetValue(key, out var hit) && File.Exists(hit.Mp3))
                 try { File.Copy(hit.Mp3, mp3, true); return hit.Sec; } catch (IOException) { }
-        var wav = Path.ChangeExtension(mp3, ".wav");
+        var wav = ogg ? Path.Combine(Root, "tmp", "export.wav") : Path.ChangeExtension(mp3, ".wav");   // never next to the user's file: a .wav of theirs with that name stays
         bool el = false, fell = false;   // ElevenLabs: "el:id#piper", on failure this call uses the Piper voice after the #
         double rest = 1;
         if (voice.StartsWith("el:") && voice.IndexOf('#') is var h and > 0)
@@ -647,10 +649,10 @@ static partial class Program
         // ponytail: Piper medium models deliver 22050 Hz; other rate -> pitch slightly different
         var pre = Math.Abs(pitch - 1) > 0.01 ? FormattableString.Invariant($"asetrate={22050 * pitch:0},atempo={1 / pitch:0.###},") : "";
         if (el && Math.Abs(rest - 1) > 0.01) { pre += FormattableString.Invariant($"atempo={rest:0.###},"); sec /= rest; }   // beyond the API range 0.7-1.2; duration follows
-        var graph = GraphFor(pre, stress, warbird);
+        var graph = GraphFor(pre, stress, warbird, radio);
         if (Run(Ffmpeg, null, "-y", "-loglevel", "error", "-i", wav, "-filter_complex", graph, "-map", "[out]", "-ac", "1",
-            "-codec:a", "libmp3lame", "-q:a", "3", mp3).exit != 0) return 0;
-        if (text.Length <= 30 && !fell)   // remember short fixed phrases (LSO, "Roger ball."): no Piper/ffmpeg the next time
+            "-codec:a", ogg ? "libvorbis" : "libmp3lame", "-q:a", ogg ? "4" : "3", mp3).exit != 0) return 0;
+        if (text.Length <= 30 && !fell && !ogg)   // remember short fixed phrases (LSO, "Roger ball."): no Piper/ffmpeg the next time
             try
             {
                 lock (SynthCache)

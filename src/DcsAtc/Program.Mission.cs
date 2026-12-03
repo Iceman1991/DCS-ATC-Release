@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -71,6 +71,7 @@ static partial class Program
         var wx = new Dictionary<string, (double, double, double, double)>();
         var det = new Dictionary<int, Dictionary<int, bool>>();   // Radar picture per side (V9)
         var gci = new HashSet<int>();
+        var stn = new Dictionary<int, List<Ops.Station>>(); var noAlt = new HashSet<int>();   // A1/A2: ground radar stations per side, units only 2D radars see
         var boats = new List<Carrier.Boat>();
         var radars = new List<Carrier.RadarShip>();
         var fu = new Dictionary<string, Flights.Unit>();
@@ -109,7 +110,9 @@ static partial class Program
                     case "D" when p.Length >= 2:                                                 // D;side[;unit;type known]
                         if (!det.TryGetValue((int)D(1), out var ds)) det[(int)D(1)] = ds = new();
                         if (p.Length >= 4) ds[p[2].GetHashCode()] = p[3] == "1";
+                        if (p.Length >= 5 && p[4] == "0") noAlt.Add(p[2].GetHashCode());
                         break;
+                    case "E" when p.Length >= 8: { var (es, st) = Ops.StationLine(p); if (!stn.TryGetValue(es, out var el)) stn[es] = el = new(); el.Add(st); break; }   // A1: E;side;group;type;x;z;dim;freq;units seen
                     case "W" when p.Length >= 6:   // W;name;wx;wz;t;p[;side]
                         wx[p[1]] = (D(2), D(3), D(4), D(5));
                         if (p.Length > 6) FieldSide(p[1], (int)D(6));
@@ -158,12 +161,15 @@ static partial class Program
         Wx = wx;
         Warbirds.Cry = cry;
         Warbirds.Ground = gnd;
+        foreach (var (es, el) in stn) Ops.NameStations(el, es, Tower.All);
+        (Ops.Stations, Ops.NoAlt) = (stn, noAlt);
         Ops.Detected = det;
         Ops.Gci = gci;
         Ops.Ranges = rz;
         (Ops.Leaders, Ops.Targets, Ops.NavPts) = (jl, jt, jn);
         if (llg.Count > 0) LlGrid = llg.ToArray();
         Ops.DefFreq = Cfg.Frequencies.GetValueOrDefault("JTAC", 133.5);
+        Ops.GciFreq = Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5);
         foreach (var l in jl.Where(l => l.Alive && JtacSeen.Add(l.Id)))   // forum Killg0re NL: one console line per controller (also one a script spawns later), so he sees it was recognised
             Log($"[JTAC] {l.Cs} ({Ops.KindTxt(l)}, {l.Id}) {Ops.FreqTxt(l)}");
         JtacSeen.IntersectWith(jl.Where(l => l.Alive).Select(l => l.Id));

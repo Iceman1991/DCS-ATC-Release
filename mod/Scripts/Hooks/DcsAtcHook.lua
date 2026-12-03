@@ -171,7 +171,18 @@ end
 local NATIVE = [[local s, g = Unit.getByName(%q), Group.getByName(%q)
 local r = g and g:getUnits()[1]
 local sc, rc = s:getCommunicator(), r:getCommunicator()
-sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = %d, sender = sc, receiver = rc, parameters = {} }, rc:tonumber())]]
+sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = %s, sender = sc, receiver = rc, parameters = {} }, rc:tonumber())]]
+-- Leader-to-wingman orders: "unit|par|wMsgLeader..." (par as in the DCS radio menu: 1-3 = wingman 2-4, 5 = all wingmen); the sender's group supplies the receivers.
+-- Message names from <DCS>\Scripts\Speech\common_events.lua (numbers are not in the DCS files, the server environment resolves Message.<name>); only these names are sent.
+local NATIVEW = [[local s = Unit.getByName(%q)
+local g, sc = s:getGroup(), s:getCommunicator()
+for i = %d, %d do local r = g:getUnit(i) if r then local rc = r:getCommunicator()
+sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = Message.%s, sender = sc, receiver = rc, parameters = {} }, rc:tonumber()) end end]]
+local WING, TANKER = {}, {}
+for n in ([[FulfilTheTaskAndJoinUp FulfilTheTaskAndReturnToBase EngageMyTarget MyEnemyAttack EngageAirDefenses EngageGroundTargets EngageNavalTargets EngageBandits CoverMe JoinUp
+LineAbreast GoTrail Wedge EchelonLeft EchelonRight FingerFour SpreadFour CloseFormation OpenFormation ReturnToBase FlyRoute AnchorHere GoRefueling RadarOn RadarOff
+DisturberOn DisturberOff SmokeOn SmokeOff JettisonWeapons PincerLeft PincerRight PincerHigh PincerLow FlightCheckIn]]):gmatch('%a+') do WING['wMsgLeader' .. n] = true end
+TANKER.wMsgLeaderAbortRefueling, TANKER.wMsgLeaderStopRefueling = true, true   -- Speech\common_events.lua lines 149 and 151
 local function nativePoll()
   if not lfs.attributes(inDir) then return end
   for f in lfs.dir(inDir) do
@@ -180,10 +191,17 @@ local function nativePoll()
       local h = io.open(path, 'r')
       local text = h and h:read('*a')
       if h then h:close() os.remove(path) end
-      local u, g, ev = (text or ''):match('^([^|]+)|([^|]+)|(%d+)$')
-      if u and (ev == '4125' or ev == '4127') then
-        local ok, res, good = pcall(net.dostring_in, 'server', string.format(NATIVE, u, g, tonumber(ev)))
-        if not ok or good == false then net.log('DcsAtcHook: Tankerbefehl: ' .. tostring(res)) end
+      local u, g, ev = (text or ''):match('^([^|]+)|([^|]+)|(%w+)$')
+      local code
+      if u and (ev == '4125' or ev == '4127') then code = string.format(NATIVE, u, g, ev)
+      elseif u and TANKER[ev] then code = string.format(NATIVE, u, g, 'Message.' .. ev)
+      elseif u and WING[ev] and g:match('^[1235]$') then
+        local par = tonumber(g)
+        code = string.format(NATIVEW, u, par == 5 and 2 or par + 1, par == 5 and 4 or par + 1, ev)
+      end
+      if code then
+        local ok, res, good = pcall(net.dostring_in, 'server', code)
+        if not ok or good == false then net.log('DcsAtcHook: Funkbefehl: ' .. tostring(res)) end
       end
     end
   end

@@ -19,7 +19,7 @@ if DCSATC then return end
 local io, os, lfs = io, os, lfs
 if not (io and os and lfs) then return end
 if pcall(function() assert(io.open(lfs.writedir() .. "Scripts\\DcsAtc\\DcsAtcOff.txt", "r")):close() end) then env.info("DCS-ATC: aus (Einstellungen)") return end   -- forum 0.13: switched off in the settings window, no AI muting, no F10 menu, no files
-DCSATC = { ai = {} }   -- ai[groupName] = "dep|dep-go|arr|arr-hold:airfield"
+DCSATC = { ai = {}, say = function() end }   -- ai[groupName] = "dep|dep-go|arr|arr-hold:airfield"; say: no-op until start() (1 s) replaces it, so a mission trigger never fails on it
 
 -- DCS radio of the AI muted (R308/R312/R313), already from loading: DCS-ATC speaks for AWACS, tanker and AI flights.
 -- Options as numbers like in the mission editor (me_action_db: SILENCE = 7, PROHIBIT_WP_PASS_REPORT = 19), not via AI.Option.Air.id.
@@ -126,6 +126,25 @@ local function start()
     os.rename(f .. ".tmp", f .. ext)
   end
   local function evt(line) drop(line, ".evt") end
+  -- For mission builders: DCSATC.say{ text, freq [, from, voice, side, group, fx] } -> one SAY line, the app speaks it over SRS on freq (B1).
+  -- Input comes from mission authors: anything odd is dropped (log line), never half-sent. voice = installed model or its short name ("bryce"); side 1 red / 2 blue / nil all; group name or id; fx radio | intercom | none
+  function A.say(t)
+    local function no(why) log("say verworfen: " .. why) end
+    if type(t) ~= "table" then return no("Tabelle erwartet") end
+    local text, freq, from, voice, fx, side = type(t.text) == "string" and clean(t.text):match("^%s*(.-)%s*$") or "", t.freq, t.from == nil and "Radio" or t.from, t.voice == nil and "" or t.voice, t.fx or "radio", t.side or 0
+    if text == "" or #text > 500 then return no("text leer oder ueber 500 Zeichen") end
+    if type(freq) ~= "number" or not (freq >= 30 and freq <= 400) then return no("freq fehlt oder nicht 30-400 MHz") end
+    if type(from) ~= "string" or #from > 40 or type(voice) ~= "string" or #voice > 40 or not voice:match("^[%w_%-%.]*$") then return no("from/voice ungueltig") end
+    if fx ~= "radio" and fx ~= "intercom" and fx ~= "none" then return no("fx radio, intercom oder none") end
+    if side ~= 0 and side ~= 1 and side ~= 2 then return no("side 1 oder 2") end
+    local gid = 0
+    if t.group ~= nil then
+      local ok, g = pcall(function() return type(t.group) == "string" and Group.getByName(t.group):getID() or t.group end)
+      if not (ok and type(g) == "number" and g > 0) then return no("group unbekannt") end
+      gid = g
+    end
+    evt(string.format("SAY;%.3f;%d;%d;%s;%s;%s;%s", freq, side, gid, fx, voice, clean(from), text))
+  end
 
   -- Airfields ---------------------------------------------------------------------------------------------
   local fields = {}
@@ -197,7 +216,7 @@ local function start()
   -- F10 menu per player group (same entries and names as the app's radio wheel, Wheel.cs; parity test in the app's selftest) --------------
   -- Entry: { label, text } = command; { label, nil, { entries } } = group; { label, text, nil, "immediate"|"priority" } = emergency with type submenu;
   -- ifr = true: airfield list instead of a fixed command (R8). F10 allows 9 entries per level (R390): longer lists go into subgroups.
-  -- Deliberately not here: "Select airfield" and "Settings" of the wheel (own windows of the app; F10 has "Settings" below ATC).
+  -- Deliberately not here: "Settings" of the wheel (own window of the app; F10 has "Settings" below ATC). "Select airfield": sel = true, list of the nearest airfields.
   local HAS = {}   -- range zone / carrier in the mission (set below): the groups only appear then, like in the wheel
   HAS.center = (function() local th = tostring(env.mission and env.mission.theatre or "") return not (th == "Normandy" or th == "TheChannel" or th:find("WWII")) end)()   -- Center: not on Normandy / The Channel / WWII maps (like Tower.CenterName)
   local MENU = {
@@ -268,13 +287,14 @@ local function start()
       { "Radio check", "radio check" }, { "Say again", "say again" }, { "QNH / weather", "request weather" },
       { L("ATIS hören", "Listen to ATIS"), "atis" }, { "Request zone transit", "Approach: request zone transit" },
       { L("Prüfflug an/aus", "Checkride on/off"), "checkride" },
+      { "Select airfield", nil, sel = true },   -- airfield list instead of a fixed command (no text: not in the F10 parity list)
       { "Debriefing / Log", nil, { { "Debriefing", "debrief" }, { L("Log markieren", "Mark log"), "mark log" } } } } },   -- "mark log": time stamp in atc-log.txt for bug reports
   }
   local function prune(items)   -- modules: drop entries of deselected modules, then empty groups
     for j = #items, 1, -1 do
       local c = items[j]
       if c[3] then prune(c[3]) end
-      if (c[3] and #c[3] == 0) or (not c[3] and not textOn(c[2])) then table.remove(items, j) end
+      if (c[3] and #c[3] == 0) or (not c[3] and not textOn(c.sel and "switch" or c[2])) then table.remove(items, j) end
     end
   end
   prune(MENU)
@@ -381,6 +401,15 @@ local function start()
     missionCommands.addCommandForGroup(gid, L("Anzeigen", "Show"), m, showOpt, gid)
   end
   local built, roots, subs = {}, {}, {}
+  local function nearest(u, minM)   -- own/neutral airfields farther than minM from the unit, nearest first: { f = field, d = distance² }
+    local p, side, l = u:getPoint(), u:getCoalition(), {}
+    for _, f in ipairs(fields) do
+      local fc = f.ab:getCoalition()
+      if (fc == side or fc == 0) and d2(f.p, p) > minM ^ 2 then l[#l + 1] = { f = f, d = d2(f.p, p) } end
+    end
+    table.sort(l, function(x, y) return x.d < y.d end)
+    return l
+  end
   local function addItems(gid, parent, items, gname, unit, u)
     for _, c in ipairs(items) do
       local a = { gid = gid, gname = gname, unit = unit, text = c[2] }
@@ -395,13 +424,15 @@ local function start()
             missionCommands.addCommandForGroup(gid, c.wb and WB.labels[x[1]] or x[1], k, send, { gid = gid, gname = gname, unit = unit, text = c[2] .. (fuel and " fuel" or "") .. ", " .. x[2] .. ", request " .. c[4] .. " landing" })
           end
         end
-      elseif c.ifr then   -- R8: en-route clearance with destination: own/neutral airfields by distance from spawn, first without destination (app: nearest in departure direction)
-        local k, p, side, l = missionCommands.addSubMenuForGroup(gid, c[1], parent), u:getPoint(), u:getCoalition(), {}
-        for _, f in ipairs(fields) do
-          local fc = f.ab:getCoalition()
-          if (fc == side or fc == 0) and d2(f.p, p) > 5000 ^ 2 then l[#l + 1] = { f = f, d = d2(f.p, p) } end
+      elseif c.sel then   -- Select airfield (not warbirds: Ch B there): the 8 nearest own/neutral airfields from spawn, text "switch <field>" like the wheel (carriers: wheel or by name)
+        if not c.wb then
+          local k, l = missionCommands.addSubMenuForGroup(gid, c[1], parent), nearest(u, 0)
+          for i = 1, math.min(8, #l) do
+            missionCommands.addCommandForGroup(gid, l[i].f.name, k, send, { gid = gid, gname = gname, unit = unit, text = "switch " .. l[i].f.name })
+          end
         end
-        table.sort(l, function(x, y) return x.d < y.d end)
+      elseif c.ifr then   -- R8: en-route clearance with destination: own/neutral airfields by distance from spawn, first without destination (app: nearest in departure direction)
+        local k, l = missionCommands.addSubMenuForGroup(gid, c[1], parent), nearest(u, 5000)
         missionCommands.addCommandForGroup(gid, L("Nächster in Abflugrichtung", "Next in departure direction"), k, send, a)
         for i = 1, math.min(8, #l) do
           missionCommands.addCommandForGroup(gid, l[i].f.name, k, send, { gid = gid, gname = gname, unit = unit, text = c[2] .. " to " .. l[i].f.name })
@@ -535,7 +566,7 @@ local function start()
   HAS.redcrown = next(radar) ~= nil   -- F10 Red Crown entries only with such a ship in the mission
   for _, coa in pairs(env.mission.coalition or {}) do
     for _, ctry in pairs(coa.country or {}) do
-      for _, cat in ipairs({ "plane", "helicopter" }) do
+      for _, cat in ipairs({ "plane", "helicopter", "vehicle" }) do
         for _, g in pairs(ctry[cat] and ctry[cat].group or {}) do
           for _, p in ipairs(g.route and g.route.points or {}) do
             if p.type == "Land" and (cvUnits[p.linkUnit] or cvUnits[p.helipadId]) then cvBound[g.name] = true end
@@ -1436,32 +1467,100 @@ local function start()
 
   -- Status to the app, commands/texts from the app ------------------------------------------------------------
   -- Radar picture (V9): what own AWACS/EWR/ships have detected (DCS computes terrain and radar horizon).
-  -- "D;side" = side queried, "D;side;unit;1|0" = detected, type known yes/no
-  local D, dTime = {}, -100
-  local function detected()
+  -- "D;side" = side queried, "D;side;unit;1|0[;0]" = detected, type known yes/no[, height unknown: only 2D radars see it]
+  -- A1/A2: every EWR ground group is a station "E;side;group;type;x;z;dim;freq;unit|unit" with the units it sees. Per type: 2D/3D, floor above ground (ground echo),
+  -- sweep time; a contact counts after two sweeps in a row and goes after two missed ones. Stations with no player of the side in the air sweep half as often.
+  -- type, 2D/3D, floor (m AGL), sweep (s), range (km), antenna mast (m); other types: 3D, 150 m, 10 s, 200 km, 15 m. Rough public figures, not exact data.
+  local D, dTime, detected = {}, -100
+  do   -- station helpers in their own block: start() is at Lua 5.1's limit of 200 locals
+  local RTYPES ={ { "1L13", 2, 200, 12, 300, 20 }, { "55G6", 2, 250, 12, 400, 25 }, { "p%-19", 2, 300, 10, 160, 15 }, { "Dog Ear", 2, 100, 6, 40, 10 }, { "FPS%-117", 3, 150, 12, 370, 20 } }
+  local STN = {}   -- group name -> station { g, u, type, dim, floor, sweep, range, mast, at, trk, seen }
+  local function geoSees(st, o)   -- own player: floor, range, radar horizon (4/3 earth, km = 4.12 * (sqrt(h1) + sqrt(h2)), heights above ground) and line of sight; no reliance on DCS detection of friendly aircraft
+    local a, p = st.u:getPoint(), o:getPoint()
+    local h, d = p.y - land.getHeight({ x = p.x, y = p.z }), math.sqrt((p.x - a.x) ^ 2 + (p.z - a.z) ^ 2)
+    if h < st.floor or d > st.range * 1000 or d > 4120 * (math.sqrt(st.mast) + math.sqrt(h)) then return false end
+    local ok, vis = pcall(land.isVisible, { x = a.x, y = land.getHeight({ x = a.x, y = a.z }) + st.mast, z = a.z }, p)
+    return ok and vis == true
+  end
+  local function sweep(st, own)
+    local hit, c = {}, st.g:getController()
+    local function add(o, typed)
+      if o and o:isExist() and o:getCategory() == Object.Category.UNIT and o:inAir() then
+        local p = o:getPoint()
+        if p.y - land.getHeight({ x = p.x, y = p.z }) >= st.floor then hit[clean(o:getName())] = typed and "1" or "0" end
+      end
+    end
+    for _, t in ipairs(c:getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK) or {}) do add(t.object, t.type) end
+    for _, o in ipairs(own) do   -- own players: the app needs to know who is seen (check-in, handover); the target list may not name friendly aircraft
+      local ok, d = pcall(c.isTargetDetected, c, o, Controller.Detection.RADAR, Controller.Detection.DLINK)
+      if (ok and d) or geoSees(st, o) then add(o, true) end
+    end
+    for n, k in pairs(hit) do local r = st.trk[n] or { hits = 0 }; st.trk[n] = r; r.hits, r.miss, r.k = r.hits + 1, 0, k end
+    for n, r in pairs(st.trk) do
+      if not hit[n] then r.miss = r.miss + 1; if r.hits < 2 or r.miss >= 2 then st.trk[n] = nil end end   -- not yet confirmed: gone at once; confirmed: after two missed sweeps
+    end
+    st.seen = {}
+    for n, r in pairs(st.trk) do if r.hits >= 2 then st.seen[n] = r.k end end
+  end
+  function detected()
     D = {}
+    local now = timer.getTime()
     for side = 1, 2 do
       D[#D + 1] = "D;" .. side
-      local seen, gci = {}, false
+      local seen, h3, gci, own = {}, {}, false, nil
       for _, cat in ipairs({ Group.Category.AIRPLANE, Group.Category.GROUND, Group.Category.SHIP }) do
         for _, g in ipairs(coalition.getGroups(side, cat) or {}) do
           local u = g:getUnit(1)
+          if cat == Group.Category.GROUND then
+            for _, e in ipairs(g:getUnits() or {}) do if e:isExist() and e:hasAttribute("EWR") then u = e break end end
+            if u and not u:hasAttribute("EWR") then u = nil end
+          end
           if u and u:isExist() and (cat == Group.Category.SHIP or u:hasAttribute("AWACS") or u:hasAttribute("EWR")) then
-            if cat == Group.Category.GROUND then gci = true end   -- Ground radar: GCI without AWACS (V19)
-            for _, t in ipairs(g:getController():getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK) or {}) do
-              local o = t.object
-              if o and o:isExist() and o:getCategory() == Object.Category.UNIT and o:inAir() then
-                local n = clean(o:getName())
-                if not seen[n] or t.type then seen[n] = t.type and "1" or "0" end
+            if cat == Group.Category.GROUND then   -- ground radar: GCI without AWACS (V19), own station
+              gci = true
+              local gn = g:getName()
+              local st = STN[gn] or {}
+              if not st.g then
+                local ty, dim, floor, sw, rng, mast = u:getTypeName(), 3, 150, 10, 200, 15
+                for _, r in ipairs(RTYPES) do if ty:find(r[1]) then dim, floor, sw, rng, mast = r[2], r[3], r[4], r[5], r[6] end end
+                st = { type = ty, dim = dim, floor = floor, sweep = sw, range = rng, mast = mast, at = 0, trk = {}, seen = {} }
+                STN[gn] = st
+              end
+              st.g, st.u = g, u
+              if now >= st.at then
+                if not own then
+                  own = {}
+                  local ok, ps = pcall(coalition.getPlayers, side)
+                  for _, o in ipairs(ok and type(ps) == "table" and ps or {}) do if o:isExist() and o:inAir() then own[#own + 1] = o end end
+                end
+                st.at = now + st.sweep * (#own > 0 and 1 or 2)
+                pcall(sweep, st, own)
+              end
+              local p, names = u:getPoint(), {}
+              for n, k in pairs(st.seen) do
+                names[#names + 1] = n
+                if not seen[n] or k == "1" then seen[n] = k end
+                if st.dim == 3 then h3[n] = true end
+              end
+              D[#D + 1] = string.format("E;%d;%s;%s;%.0f;%.0f;%d;%.3f;%s", side, clean(gn), clean(st.type), p.x, p.z, st.dim, gfreq[gn] or 0, table.concat(names, "|"))
+            else
+              for _, t in ipairs(g:getController():getDetectedTargets(Controller.Detection.RADAR, Controller.Detection.DLINK) or {}) do
+                local o = t.object
+                if o and o:isExist() and o:getCategory() == Object.Category.UNIT and o:inAir() then
+                  local n = clean(o:getName())
+                  if not seen[n] or t.type then seen[n] = t.type and "1" or "0" end
+                  h3[n] = true
+                end
               end
             end
           end
         end
       end
-      for n, k in pairs(seen) do D[#D + 1] = "D;" .. side .. ";" .. n .. ";" .. k end
+      for n, k in pairs(seen) do D[#D + 1] = "D;" .. side .. ";" .. n .. ";" .. k .. ";" .. (h3[n] and "1" or "0") end
       if gci then D[#D + 1] = "R;" .. side end
     end
   end
+  end   -- station helpers
 
   -- KF6 (LK14): hostile radars (aircraft, SAMs on the ground and on ships) tracking an AI flyer (unit:getRadar() -> on, tracked object).
   -- Newly locked: "X;spike;target;emitter type;air|sam;x;z" (x/z = emitter), no radar on the target anymore: "X;naked;target". Only on change; AWACS/EWR (search radar) not.
