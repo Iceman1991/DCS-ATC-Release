@@ -1585,7 +1585,17 @@ What changes for a warbird pilot (part 1 of the mode, radio only):
 - **Recognition:** "finals", "tallyho", "dispersal", "injun" and "request bandit dope" are understood (for everyone).
 - **Charts:** `charts\charts-warbirds.jsonc` (90 Normandy and Channel airfields by boatmpls) is loaded like your own `charts*.jsonc` files.
 
-The radio wheel, the F10 menu, flares, radio crystals and Fighter Control changes of the addon follow in later parts.
+Part 2, the radio wheel and the F10 menu of a warbird pilot:
+
+- **1944 labels:** "Request Engine Start", "Request Taxi", "Ready for Takeoff", "Going Around", "Request Tactical Picture", "Request Bandit Dope", "Mayday / Emergency", "Altimeter & Weather" and so on. The calls behind them are the same.
+- **Nothing modern:** no IFR clearance, progressive taxi, ILS / straight in, traffic pattern calls (initial, overhead, base), tanker, Center, PAN PAN, ATIS or checkride entries.
+- **One "Tower" menu:** Ground, Tower and Approach are merged. In the air it starts with **Inbound**, **Request Permission to Land** and **Clear of Traffic**; on the ground you see start-up, taxi and ready for takeoff. These three send the existing inbound, landing request and "leaving the pattern" calls.
+- **Flight / Wingman:** Rejoin Formation, Cover Me, Engage Bandits, Attack My Target, Attack Ground Targets, Finger Four and Return to Base go to your AI wingmen like the spoken orders (this PC only, same DCS radio menu path).
+- **Fighter Control:** the AWACS entry, with the 1944 names and without the sort, tanker and combat calls.
+- **F10 menu:** same labels and the same hidden entries, decided per player when the menu is built (WWII map or warbird type). The F10 menu does not know the `"Warbirds"` setting of config.jsonc; to force it there, set `warbirds = "on"` or `"off"` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua`.
+- Other aircraft keep the normal wheel.
+
+The Crew Chief menu, flares, radio crystals and Fighter Control changes of the addon follow in later parts.
 
 ## Carrier operations
 

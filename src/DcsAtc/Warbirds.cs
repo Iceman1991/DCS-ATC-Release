@@ -9,8 +9,42 @@ static class Warbirds
 {
     /// Config "Warbirds": auto (WWII map or warbird type), on, off.
     public static string Mode = "auto";
-    static readonly string[] Maps = { "Normandy", "TheChannel", "MarianasWWII", "MarianaIslandsWWII" };
-    static readonly Regex Types = new(@"^(P-51|TF-51|P-47|F4U|Bf-109|FW-190|Spitfire|I-16|Mosquito|C-47|A-20|B-17|Ju-88)", RegexOptions.IgnoreCase);
+    internal static readonly string[] Maps = { "Normandy", "TheChannel", "MarianasWWII", "MarianaIslandsWWII" };
+    internal static readonly string[] TypePrefixes = { "P-51", "TF-51", "P-47", "F4U", "Bf-109", "FW-190", "Spitfire", "I-16", "Mosquito", "C-47", "A-20", "B-17", "Ju-88" };   // DcsAtcMission.lua WB.types is the same list (test)
+    static readonly Regex Types = new("^(?:" + string.Join("|", TypePrefixes) + ")", RegexOptions.IgnoreCase);
+
+    /// Radio wheel and F10 menu 1944 labels (stock label German and English -> 1944) and entries a warbird pilot does not get (by text, or prefix below).
+    /// Same lists as WB in DcsAtcMission.lua (F10): a self-test compares both files, so the two cannot drift apart.
+    internal static readonly Dictionary<string, string> Labels = new()
+    {
+        ["Approach"] = "Control", ["AWACS"] = "Fighter Control", ["Emergency"] = "Mayday / Emergency", ["Notfall"] = "Mayday / Emergency",
+        ["Request startup"] = "Request Engine Start", ["Request taxi"] = "Request Taxi", ["Vacated, taxi to parking"] = "Clear of Runway, Taxi to Parking",
+        ["Ready for departure"] = "Ready for Takeoff", ["Going around"] = "Going Around",
+        ["Traffic"] = "Nearby Aircraft", ["Verkehr"] = "Nearby Aircraft", ["Traffic in sight"] = "Aircraft in Sight", ["Negative contact"] = "No Visual on Aircraft",
+        ["Picture"] = "Request Tactical Picture", ["Bogey dope"] = "Request Bandit Dope", ["Vector nearest airfield"] = "Heading to Nearest Field", ["Vektor nächster Platz"] = "Heading to Nearest Field",
+        ["Engine failure"] = "Engine Failure", ["Triebwerksausfall"] = "Engine Failure", ["Fuel"] = "Fuel Emergency", ["Treibstoff"] = "Fuel Emergency",
+        ["Hydraulic failure"] = "Hydraulic Failure", ["Hydraulik"] = "Hydraulic Failure", ["Battle damage"] = "Battle Damage", ["Gefechtsschaden"] = "Battle Damage",
+        ["Medical"] = "Medical Emergency", ["Medizinisch"] = "Medical Emergency", ["Bird strike"] = "Bird Strike", ["Vogelschlag"] = "Bird Strike",
+        ["Flameout, high key"] = "Engine Out - High Key", ["Cancel emergency"] = "Cancel Emergency", ["Notfall beenden"] = "Cancel Emergency",
+        ["Allgemein"] = "General", ["Select airfield"] = "Select Airfield", ["Platz wählen"] = "Select Airfield", ["QNH / weather"] = "Altimeter & Weather",
+        ["Einstellungen"] = "Settings",
+    };
+    internal static readonly string[] HiddenPrefixes = { "Tanker:", "Center:", "pan pan" };   // no tanker, no en-route radar control, no PAN PAN (MAYDAY only)
+    internal static readonly HashSet<string> Hidden = new()
+    {
+        "Ground: request IFR clearance", "Ground: request progressive taxi", "Ground: say again taxi route", "Ground: hot brakes",
+        "Approach: airborne, climbing", "Approach: inbound for landing", "Approach: inbound for pattern work, touch and go", "Approach: request straight in", "Approach: request flight following",
+        "Approach: cancel approach", "Approach: C R P", "Approach: report airspeed", "Approach: say again", "Approach: request higher", "Approach: leaving the control zone",
+        "Approach: request zone transit", "Approach: hung ordnance",
+        "Tower: ready for departure, closed pattern", "Tower: ready for departure, practice approach", "Tower: ready for departure, request unrestricted climb",
+        "Tower: ready for departure, request tactical departure", "Tower: initial", "Tower: overhead", "Tower: base, gear down", "Tower: base, gear down, full stop",
+        "Tower: final, gear down, full stop", "Tower: base, gear down, touch and go", "Tower: request closed traffic", "Tower: request departure",
+        "Tower: request S F O", "Tower: high key", "Tower: low key, gear down",
+        "AWACS: request sort", "AWACS: vector to tanker", "AWACS: committing", "AWACS: fox three", "AWACS: splash one", "AWACS: missile, defending", "AWACS: request support",
+        "AWACS: unable", "AWACS: winchester", "AWACS: bingo, RTB", "AWACS: say again",
+        "minimum fuel", "CSAR: will pick up", "CSAR: pop smoke", "atis", "checkride",
+    };
+    internal static bool IsHidden(string text) => Hidden.Contains(text) || HiddenPrefixes.Any(text.StartsWith);
 
     /// type: aircraft type of the pilot ("" = unknown, e.g. ATIS: only the map counts); theatre: default the current map.
     public static bool Is(string? type, string? theatre = null) =>
