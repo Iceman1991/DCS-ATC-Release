@@ -1574,6 +1574,21 @@ local function start()
     st.seen = {}
     for n, r in pairs(st.trk) do if r.hits >= 2 then st.seen[n] = r.k end end
   end
+  local WZ = {}   -- A5b: trigger zones "WEAPONS FREE/TIGHT/HOLD name" ("blue"/"red" in it: that side only) -> "V;side;status;x;z;r;name"
+  for _, z in ipairs(env.mission.triggers and env.mission.triggers.zones or {}) do
+    local n = tostring(z.name or "")
+    local a, b, st = n:lower():find("weapons[ _%-]+(%a+)")
+    if st == "free" or st == "tight" or st == "hold" then
+      local side, r = 0, z.radius or 0
+      local rest = (n:sub(1, a - 1) .. " " .. n:sub(b + 1)):gsub("%a+", function(w)
+        local s = ({ blue = 2, red = 1 })[w:lower()]
+        if s then side = s return "" end
+      end)
+      for _, v in ipairs(z.verticies or {}) do r = math.max(r, math.sqrt((v.x - z.x) ^ 2 + (v.y - z.y) ^ 2)) end   -- ponytail: a quad counts as the circle around it, like range zones
+      rest = rest:gsub("%s+", " "):gsub("^[%s_%-]+", ""):gsub("[%s_%-]+$", "")
+      WZ[#WZ + 1] = string.format("V;%d;%s;%.0f;%.0f;%.0f;%s", side, st, z.x, z.y, r, clean(rest))
+    end
+  end
   local samU = {}   -- A5a: unit name -> reach of its surface-to-air missiles (m, 0 = none), asked once
   local function samZone(g)   -- longest reach in the ground group and where it stands; nil below 10 km (MANPADS, short-range IR: no zone)
     local far, at = 9999, nil
@@ -1653,6 +1668,7 @@ local function start()
       for n, k in pairs(seen) do D[#D + 1] = "D;" .. side .. ";" .. n .. ";" .. k .. ";" .. (h3[n] and "1" or "0") end
       if gci then D[#D + 1] = "R;" .. side end
     end
+    for _, l in ipairs(WZ) do D[#D + 1] = l end
   end
   end   -- station helpers
 

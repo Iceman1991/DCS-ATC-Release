@@ -32,14 +32,14 @@ partial class Ops
         return $"target {dir} {Math.Max(1, Math.Round(Dist(t.X, t.Z, a.X, a.Z) / 1000)):0} kilometers" + (NoAlt.Contains(a.Id) ? "" : Math.Abs(up) < 300 ? ", same altitude" : $", {(up > 0 ? "higher" : "lower")} {Metres(Math.Abs(up))}");
     }
     /// Soviet style inside 8 km with the target ahead: weapons only on a hostile.
-    static string SovShot(Grp g, Telemetry t) => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z) > 8000 || Math.Abs(OffNose(t, g.Lead.X, g.Lead.Z)) > 30 ? "" : g.Hostile ? ", launch authorised" : ", identify target";
+    static string SovShot(Grp g, Telemetry t, Me me) => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z) > 8000 || Math.Abs(OffNose(t, g.Lead.X, g.Lead.Z)) > 30 ? "" : Held(me, t, g.Lead) ? ", weapons hold" : g.Hostile ? ", launch authorised" : ", identify target";
     // Warbirds: digits as one word ("two-seven-zero"), bandits by the clock, above / below
     static string Hy(string digits) => digits.Replace(' ', '-');
     static string WbAngels(double altM) => Hy(Digits(Math.Max(1, (int)Math.Round(altM / Ft / 1000)).ToString()));
     static string WbTarget(Traffic a, Telemetry t) => (a.AltMsl - t.AltMsl) / Ft is var up
         ? $"bandits {OClock(t, a.X, a.Z)} o'clock, {MilesTxt(Dist(t.X, t.Z, a.X, a.Z))}{(NoAlt.Contains(a.Id) ? "" : Math.Abs(up) < 1000 ? ", level" : up > 0 ? ", above" : ", below")}" : "";
 
-    string TacDone(Grp g, Telemetry t, Me me) => $"{Cs(me)}, {awName}, " + (Soviet(me) ? SovTarget(g.Lead, t) + SovShot(g, t)
+    string TacDone(Grp g, Telemetry t, Me me) => $"{Cs(me)}, {awName}, " + (Soviet(me) ? SovTarget(g.Lead, t) + SovShot(g, t, me)
         : Warbirds.Is(me.Type) ? $"{WbTarget(g.Lead, t)}, call tally ho" : $"{TacTarget(g.Lead, t)}{TacRel(g.Lead, t)}, call tally") + ".";
 
     /// Leg of the stern conversion from his position in the group's frame (cone entered at 25°, left at 30°).
@@ -103,6 +103,12 @@ partial class Ops
         if (tac.All(killed.ContainsKey)) return Off("Ziel abgeschossen", "target destroyed", "target destroyed, intercept complete");
         if (groups.FirstOrDefault(g => g.Ids!.Any(tac.Contains)) is not { } g) return now - tacSeen < FadeSec ? null : Off("Ziel verloren", "target lost", "abort intercept, target lost");
         (tac, tacSeen) = (g.Ids, now);
+        if (SamOnPath(me, t, g.Lead) is { } sz)   // A5b
+        {
+            var away = Bearing(sz.X, sz.Z, t.X, t.Z);
+            samTold.Add(sz.Group);
+            return Off("Abbruch vor eigener SAM-Zone", "aborted, friendly SAM zone", $"abort, abort, friendly SAM zone, out {(((away - t.Hdg * 180 / Math.PI) % 360 + 360) % 360 <= 180 ? "right" : "left")} {Brg(away)}");
+        }
         double d = Dist(t.X, t.Z, g.Lead.X, g.Lead.Z);
         int leg = sternLeg;
         if (stern) SternStep(g.Lead, t);
@@ -147,7 +153,7 @@ partial class Ops
             if (first) return $"{head}, {(stern ? "rear attack, " : "")}heading {Brg(want)}{(high ? $", altitude {Metres(a.AltMsl)}" : "")}, speed {SovSpeed(a)}, {SovTarget(a, t)}{sp}.";
             var tanks = d <= 25000 && !tacTanks ? ", drop tanks" : ""; tacTanks |= tanks != "";
             var level = high && Math.Abs(a.AltMsl - t.AltMsl) > 600 && d > 20000 ? $", {(a.AltMsl > t.AltMsl ? "climb" : "descend")} {Metres(a.AltMsl)}" : "";
-            return $"{head}, {(way == "" ? "hold" : $"turn {way}")} heading {Brg(want)}, {SovTarget(a, t)}{level}{sp}{tanks}{(stern && sternLeg < 2 ? "" : SovShot(g, t))}.";
+            return $"{head}, {(way == "" ? "hold" : $"turn {way}")} heading {Brg(want)}, {SovTarget(a, t)}{level}{sp}{tanks}{(stern && sternLeg < 2 ? "" : SovShot(g, t, me))}.";
         }
         if (Warbirds.Is(me.Type))
         {
