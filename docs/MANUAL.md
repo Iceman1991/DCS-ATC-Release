@@ -2115,6 +2115,10 @@ The controller (ground radar station, GCI or AWACS) talks you onto an enemy grou
 - Without an enemy on the scope, and for *"request vectors home"* or *"request vectors Kobuleti"*, you get the way home as before.
 - Radars that only see in 2D give no altitude advice.
 
+#### Friendly SAM zones
+
+Every ground group of your side with surface-to-air missiles of 10 km reach or more counts as a missile zone, with the reach of its longest missile as the radius (MANPADS and short-range IR launchers do not count). When you are checked in and airborne and your track leads into such a zone, the controller warns you once, 10 miles before its edge: *"Enfield one one, Overlord, caution, friendly SAM zone 10 miles ahead, weapons tight."* Sites that overlap give one warning, a zone you are already in (takeoff from a defended field) is not announced, and the same zone warns again only after you were 20 miles clear of it. Enemy sites are not announced this way.
+
 #### Check-in and check-out
 
 The AWACS makes unprompted calls to you only after you have checked in. A check-in on the ground gets *"check in airborne"* and doesn't count. When you shut down after landing, your check-in is cleared. A touch-and-go keeps it.

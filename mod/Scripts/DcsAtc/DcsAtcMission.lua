@@ -1574,6 +1574,26 @@ local function start()
     st.seen = {}
     for n, r in pairs(st.trk) do if r.hits >= 2 then st.seen[n] = r.k end end
   end
+  local samU = {}   -- A5a: unit name -> reach of its surface-to-air missiles (m, 0 = none), asked once
+  local function samZone(g)   -- longest reach in the ground group and where it stands; nil below 10 km (MANPADS, short-range IR: no zone)
+    local far, at = 9999, nil
+    for _, e in ipairs(g:getUnits() or {}) do
+      if e:isExist() then
+        local k = e:getName()
+        if not samU[k] then
+          local r = 0
+          local ok, ammo = pcall(e.getAmmo, e)
+          for _, a in ipairs(ok and ammo or {}) do
+            local d = a.desc
+            if d and d.missileCategory == 2 then r = math.max(r, d.rangeMaxAltMax or 0, d.rangeMaxAltMin or 0) end   -- 2 = surface-to-air
+          end
+          samU[k] = r
+        end
+        if samU[k] > far then far, at = samU[k], e:getPoint() end
+      end
+    end
+    if at then return far, at end
+  end
   function detected()
     D = {}
     local now = timer.getTime()
@@ -1586,6 +1606,8 @@ local function start()
           if cat == Group.Category.GROUND then
             for _, e in ipairs(g:getUnits() or {}) do if e:isExist() and e:hasAttribute("EWR") then u = e break end end
             if u and not u:hasAttribute("EWR") then u = nil end
+            local reach, p = samZone(g)   -- A5a: "M;side;group;x;z;reach"
+            if reach then D[#D + 1] = string.format("M;%d;%s;%.0f;%.0f;%.0f", side, clean(g:getName()), p.x, p.z, reach) end
           end
           if u and u:isExist() and (cat == Group.Category.SHIP or u:hasAttribute("AWACS") or u:hasAttribute("EWR")) then
             if cat == Group.Category.GROUND then   -- ground radar: GCI without AWACS (V19), own station

@@ -972,6 +972,25 @@ do
   for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
   run(T + 3); assert(not stateFile():find("E;1;", 1, true), "A1: ohne EWR keine E-Zeile")
 end
+-- A5a: missile sites (M lines): ground groups with surface-to-air missiles of 10 km reach or more, the longest one counts; MANPADS no zone; gone when destroyed
+do
+  local function site(gname, ...)
+    local l = {}
+    for i, reach in ipairs({ ... }) do
+      local u = unit(gname .. " " .. i, 1000 * i, 2000, nil, 1)
+      u.ammo = { { desc = { missileCategory = 2, rangeMaxAltMax = reach, rangeMaxAltMin = reach / 2 } }, { desc = { category = 0 } } }
+      l[#l + 1] = u
+    end
+    REDGROUND[#REDGROUND + 1] = { getUnits = function() return l end, getUnit = function() return l[1] end, getName = function() return gname end }
+  end
+  site("Kub; 1", 4000, 25000)
+  site("Igla", 5200)
+  run(T + 3)
+  local s = "\n" .. stateFile()
+  assert(s:find("\nM;1;Kub  1;2000;2000;25000\n", 1, true) and not s:find("Igla", 1, true), "A5a: M-Zeile je Stellung ab 10 km: " .. s)
+  for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
+  run(T + 3); assert(not stateFile():find("M;1;", 1, true), "A5a: Stellung weg, keine M-Zeile")
+end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsAtc-..., autostart/session/DCS folder never arrived)
 local opened = {}
 io.open = function(p) opened[#opened + 1] = p end
