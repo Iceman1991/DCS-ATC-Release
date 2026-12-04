@@ -87,6 +87,7 @@ sealed class Wheel : Form
             {
                 new("Request vectors", "AWACS: request vectors"), new("Stern conversion", "AWACS: request stern conversion"),
                 new("Judy", "AWACS: judy"), new("Tally", "AWACS: tally"), new("Abort", "AWACS: abort intercept"),
+                new("Identify bogey", "AWACS: request identify"), new("Visual ID", "AWACS: visual ID"),
             }),
         }),
         new("Tanker", Sub: new Item[]

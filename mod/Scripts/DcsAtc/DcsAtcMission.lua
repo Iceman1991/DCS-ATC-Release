@@ -335,7 +335,8 @@ local function start()
           { "Winchester", "AWACS: winchester" }, { "Bingo, RTB", "AWACS: bingo, RTB" }, { "Say again", "AWACS: say again" } } },
         { L("Abfangführung", "Intercept"), nil, {
           { "Request vectors", "AWACS: request vectors" }, { "Stern conversion", "AWACS: request stern conversion" },
-          { "Judy", "AWACS: judy" }, { "Tally", "AWACS: tally" }, { "Abort", "AWACS: abort intercept" } } } } },
+          { "Judy", "AWACS: judy" }, { "Tally", "AWACS: tally" }, { "Abort", "AWACS: abort intercept" },
+          { "Identify bogey", "AWACS: request identify" }, { "Visual ID", "AWACS: visual ID" } } } } },
       { "Tanker", nil, {
         { "Request rejoin", "Tanker: request rejoin" }, { "Visual", "Tanker: visual" }, { "Observation", "Tanker: observation" },
         { "Pre-contact", "Tanker: pre contact" }, { "Refuel complete", "Tanker: refuel complete" }, { "Abort", "Tanker: abort" }, { "Say position", "Tanker: say position" } } },

@@ -569,6 +569,7 @@ partial class Ops
         var det = Coastal(me) ? null : Detected.GetValueOrDefault(me.Coalition);   // Warbirds part 5: the coastal radar (floor 90 m AGL) replaces the sensor picture
         if (!firstSeen.TryGetValue(me.Coalition, out var fs)) firstSeen[me.Coalition] = fs = new();
         var act = hostileAct.GetValueOrDefault(me.Coalition);
+        var eyes = visId.GetValueOrDefault(me.Coalition);   // A5c
         var left = air.Where(a => a.InAir && (a.Coalition != 0 || neutral) && a.Coalition != me.Coalition && (det == null || det.ContainsKey(a.Id)) && !(Coastal(me) && CoastalLow(a)) &&
                                   (me.Tel == null || Dist(me.Tel.X, me.Tel.Z, a.X, a.Z) < RadarNm * NM)).OrderBy(a => a.Id).ToList();
         var res = new List<Grp>();
@@ -582,8 +583,9 @@ partial class Ops
                 g.AddRange(near); left.RemoveAll(near.Contains);
             }
             foreach (var a in g) fs.TryAdd(a.Id, now);
-            bool known = det == null || g.Any(a => det[a.Id]);
-            bool hostile = act != null && g.Any(a => act.Contains(a.Id)) || known && (IdSec <= 0 || g.Any(a => now - fs[a.Id] >= IdSec));   // LK1: type recognized and ID time over, or hostile act
+            bool byEye = eyes != null && g.Any(a => eyes.Contains(a.Id));
+            bool known = det == null || byEye || g.Any(a => det[a.Id]);
+            bool hostile = byEye || act != null && g.Any(a => act.Contains(a.Id)) || known && (IdSec <= 0 || g.Any(a => now - fs[a.Id] >= IdSec));   // LK1: type recognized and ID time over, or hostile act
             res.Add(new Grp(g[0].Id.ToString(), g[0], g.Count, known, g.Select(a => a.Id).ToArray(), hostile));
         }
         if (!neutral) scope[me.Coalition] = res;   // LK3
@@ -721,6 +723,7 @@ partial class Ops
         // Issue #49 (thread LtJaeger): "resetting", "20 minutes time on station" and "on station" after the check-in are reports, a short copy (no second picture, no "say again")
         if (Has(n, "resetting", "time on station", "minutes on station") || wasIn && Has(n, "on station") && !Has(n, "check in", "checking in", "picture")) return new() { A($"{c}, {awName}, copy.") };
         if (Has(n, "rtb", "off station", "bingo", "winchester")) { onStation = false; Abm.Release(side, Flight(me)); }   // LD16: winchester releases
+        if (t != null && VidCall(n, groups, me, t, now) is { } vid) return vid;   // A5c: "request identify" / "visual ID"
         // A3: "request vectors" with an enemy on the scope -> tactical control onto the named, assigned or nearest free group; without an enemy it stays the way home (below)
         bool conv = SternRx.IsMatch(n);   // A3b: "request stern conversion" / "request guns attack"
         if (t != null && (conv || TacAsk(n, fields)) && (groups.FirstOrDefault(g => Said(g, groups, n)) ?? groups.FirstOrDefault(Own) ?? groups.FirstOrDefault(g => Tgt(g) == "") ?? groups.FirstOrDefault()) is { } tg)
