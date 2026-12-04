@@ -15,6 +15,32 @@ partial class Ops
     bool stern;          // A3b: stern conversion instead of the collision course
     int sternLeg, sternSide;   // leg 0 offset (to the side, up to its 3-9 line), 1 turn in behind it, 2 in its rear 60° cone; side of its track he is on (+1 right)
     static readonly Regex SternRx = new(@"\b(?:stern(?: conversion| attack| intercept)?|guns attack)\b");
+    bool tacTanks;       // A3c: "drop tanks" said (Soviet style, once)
+
+    /// A3c, config "GciStyle": "nato", "soviet" or "auto" (Soviet for a red player in a MiG / Su without datalink). A warbird pilot always gets the short 1944 form.
+    public static string GciStyle = "auto";
+    static readonly Regex NoLink = new(@"^(?:MiG-(?:15|17|19|21|23|25)|Su-(?:7|17|22|24|25))", RegexOptions.IgnoreCase);
+    static bool Soviet(Me me) => !Warbirds.Is(me.Type) && GciStyle.ToLowerInvariant() switch { "soviet" => true, "nato" => false, _ => me.Coalition == 1 && NoLink.IsMatch(me.Type) };
+    // Soviet style, in English: metres to 100, kilometres, target from the nose, assigned speed as indicated km/h (target's true speed + 180 km/h, 600-1200)
+    static int Metres(double m) => (int)Math.Round(m / 100) * 100;
+    static int SovSpeed(Traffic a) => (int)Math.Clamp(Math.Round(Math.Max(a.Speed + 50, 250) / (1 + 0.02 * a.AltMsl / Ft / 1000) * 3.6 / 50) * 50, 600, 1200);
+    static double OffNose(Telemetry t, double x, double z) => ((Bearing(t.X, t.Z, x, z) - t.Hdg * 180 / Math.PI) % 360 + 540) % 360 - 180;
+    static string SovTarget(Traffic a, Telemetry t)
+    {
+        double r = OffNose(t, a.X, a.Z), up = a.AltMsl - t.AltMsl;
+        var dir = Math.Abs(r) <= 15 ? "ahead" : Math.Abs(r) >= 150 ? "behind" : $"{(r > 0 ? "right" : "left")} {Math.Round(Math.Abs(r) / 10) * 10:0} degrees";
+        return $"target {dir} {Math.Max(1, Math.Round(Dist(t.X, t.Z, a.X, a.Z) / 1000)):0} kilometers" + (NoAlt.Contains(a.Id) ? "" : Math.Abs(up) < 300 ? ", same altitude" : $", {(up > 0 ? "higher" : "lower")} {Metres(Math.Abs(up))}");
+    }
+    /// Soviet style inside 8 km with the target ahead: weapons only on a hostile.
+    static string SovShot(Grp g, Telemetry t) => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z) > 8000 || Math.Abs(OffNose(t, g.Lead.X, g.Lead.Z)) > 30 ? "" : g.Hostile ? ", launch authorised" : ", identify target";
+    // Warbirds: digits as one word ("two-seven-zero"), bandits by the clock, above / below
+    static string Hy(string digits) => digits.Replace(' ', '-');
+    static string WbAngels(double altM) => Hy(Digits(Math.Max(1, (int)Math.Round(altM / Ft / 1000)).ToString()));
+    static string WbTarget(Traffic a, Telemetry t) => (a.AltMsl - t.AltMsl) / Ft is var up
+        ? $"bandits {OClock(t, a.X, a.Z)} o'clock, {MilesTxt(Dist(t.X, t.Z, a.X, a.Z))}{(NoAlt.Contains(a.Id) ? "" : Math.Abs(up) < 1000 ? ", level" : up > 0 ? ", above" : ", below")}" : "";
+
+    string TacDone(Grp g, Telemetry t, Me me) => $"{Cs(me)}, {awName}, " + (Soviet(me) ? SovTarget(g.Lead, t) + SovShot(g, t)
+        : Warbirds.Is(me.Type) ? $"{WbTarget(g.Lead, t)}, call tally ho" : $"{TacTarget(g.Lead, t)}{TacRel(g.Lead, t)}, call tally") + ".";
 
     /// Leg of the stern conversion from his position in the group's frame (cone entered at 25°, left at 30°).
     void SternStep(Traffic a, Telemetry t)
@@ -34,14 +60,14 @@ partial class Ops
         if (Abm.Want(side, Flight(me), g.Ids!, Nm(g), g.Count, now, post: false) is { } by) return new() { A($"{Cs(me)}, {awName}, skip it, {Nm(g)} {by} targeted.") };
         Told(new[] { g }, t, now, true); committed.UnionWith(g.Ids!); mine.UnionWith(g.Ids!);   // like "targeting": no threat calls on it
         (tac, tacAt, tacSpd, ask, dirAt) = (g.Ids, now, "", null, now);
-        (stern, sternLeg, sternSide) = (conversion, 0, (t.Z - g.Lead.Z) * Math.Cos(g.Lead.Hdg) - (t.X - g.Lead.X) * Math.Sin(g.Lead.Hdg) >= 0 ? 1 : -1);
+        (stern, sternLeg, sternSide, tacTanks) = (conversion, 0, (t.Z - g.Lead.Z) * Math.Cos(g.Lead.Hdg) - (t.X - g.Lead.X) * Math.Sin(g.Lead.Hdg) >= 0 ? 1 : -1, false);
         if (stern) SternStep(g.Lead, t);
         return new() { A(TacText(g, t, me, true)) };
     }
 
     /// Readback of a steering call ("right 047", "climbing angels 25", "buster"): nothing but those words besides the call signs -> no reply, no "say again".
     bool TacReadback(string n, Me me) => Regex.IsMatch(Blank(n, me.Callsign).Replace(awName.ToLowerInvariant(), " ").Trim(),
-        @"^(?:(?:come|coming|turn|turning|left|right|steady|heading|vector|climb|climbing|descend|descending|angels|cherubs|buster|gate|reduce|reducing|speed|converting|looking|copy|roger|wilco|\d+)\b\s*)+$");
+        @"^(?:(?:come|coming|turn|turning|left|right|steady|steer|hold|heading|vector|climb|climbing|descend|descending|angels|cherubs|altitude|buster|gate|afterburner|increase|reduce|reducing|speed|drop|dropping|tanks|converting|looking|copy|roger|wilco|\d+)\b[\s-]*)+$");
 
     /// Pilot's "abort": steering ends, the group is free again (threat calls on it resume).
     void TacAbort(Me me) { mine.ExceptWith(tac!); committed.ExceptWith(tac!); tac = null; Abm.Release(side, Flight(me)); }
@@ -60,7 +86,7 @@ partial class Ops
             tac = null;
             if (g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180)) return null;
             foreach (var id in g.Ids!) mergeTold[id] = now;
-            return A(done ? $"{Cs(me)}, {awName}, {TacTarget(g.Lead, t)}{TacRel(g.Lead, t)}, call tally." : $"{Cs(me)}, {awName}, {(Stored(g) is { } s ? s + " " : "")}merged.");
+            return A(done ? TacDone(g, t, me) : $"{Cs(me)}, {awName}, {(Stored(g) is { } s ? s + " " : "")}merged.");
         }
         if (!turnIn && now - tacAt < TacSec) return null;   // the turn behind it is called at once
         tacAt = dirAt = now;   // dirAt: his "left zero six zero" gets no "say again" (LD14)
@@ -87,6 +113,23 @@ partial class Ops
         var sp = spd == "" || spd == tacSpd ? "" : ", " + spd;
         tacSpd = spd;
         var head = $"{Cs(me)}, {awName}";
+        var way = turnIn ? (sternSide > 0 ? "right" : "left") : Math.Abs(turn) > 5 ? (turn > 0 ? "right" : "left") : "";
+        if (Soviet(me))
+        {
+            var high = !NoAlt.Contains(a.Id);
+            sp = sp switch { ", gate" => ", afterburner", ", buster" => ", increase speed", _ => sp };
+            if (first) return $"{head}, {(stern ? "rear attack, " : "")}heading {Brg(want)}{(high ? $", altitude {Metres(a.AltMsl)}" : "")}, speed {SovSpeed(a)}, {SovTarget(a, t)}{sp}.";
+            var tanks = d <= 25000 && !tacTanks ? ", drop tanks" : ""; tacTanks |= tanks != "";
+            var level = high && Math.Abs(a.AltMsl - t.AltMsl) > 600 && d > 20000 ? $", {(a.AltMsl > t.AltMsl ? "climb" : "descend")} {Metres(a.AltMsl)}" : "";
+            return $"{head}, {(way == "" ? "hold" : $"turn {way}")} heading {Brg(want)}, {SovTarget(a, t)}{level}{sp}{tanks}{(stern && sternLeg < 2 ? "" : SovShot(g, t))}.";
+        }
+        if (Warbirds.Is(me.Type))
+        {
+            sp = sp == ", reduce speed" ? ", throttle back" : sp;
+            if (first) return $"{head}, vector {Hy(Brg(want))}{(NoAlt.Contains(a.Id) ? "" : $", angels {WbAngels(a.AltMsl)}")}, bandits {MilesTxt(d)}{sp}.";
+            var ang = !NoAlt.Contains(a.Id) && Math.Abs(up) > 2000 && d > 5 * NM ? $", angels {WbAngels(a.AltMsl)}" : "";
+            return $"{head}, {(way == "" ? "steer" : $"turn {way}")} {Hy(Brg(want))}, {WbTarget(a, t)}{ang}{sp}{(d <= 5 * NM && (!stern || sternLeg == 2) ? ", call tally ho" : "")}.";
+        }
         if (first) return $"{head}, vector {Brg(want)} for {(stern ? "stern conversion" : "intercept")}, {Nm(g)} bearing {Brg(brg)}, {Miles(d)}, {AltSay(a)}, {Aspect(t, a)}{sp}.";
         if (turnIn) return $"{head}, turn {(sternSide > 0 ? "right" : "left")} {Brg(want)}, converting, {TacTarget(a, t)}{sp}.";
         var steer = Math.Abs(turn) > 5 ? $"come {(turn > 0 ? "right" : "left")} {Brg(want)}" : $"steady {Brg(want)}";
@@ -109,11 +152,11 @@ partial class Ops
 
     internal static void InterceptTest(Action<bool, string> check)
     {
-        var (gci0, st0, det0, na0, id0, mv0) = (Gci, Stations, Detected, NoAlt, IdSec, MagVar);
+        var (gci0, st0, det0, na0, id0, mv0, sty0, wm0) = (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode);
         void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); }
         try
         {
-            (Gci, Stations, Detected, NoAlt, IdSec, MagVar) = (new() { 2 }, new(), new(), new(), 0, 6);
+            (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode) = (new() { 1, 2 }, new(), new(), new(), 0, 6, "auto", "auto");
             var f = new List<Airfield> { Airfield.Kutaisi() };
             var tel = new Telemetry(6096, 6096, 250 / 1.4, 0, 0, 0, 0, 0, 0);   // 20000 ft, TAS 250 m/s, heading north
             Me Pl(Telemetry t) => new("Enfield 1-1", t, "F-16C", 2);
@@ -123,7 +166,7 @@ partial class Ops
             // spoken magnetic heading after "vector … for …" / "come left|right" / "turn left|right" / "steady" -> degrees, -1 = none
             double Heading(string s)
             {
-                var m = Regex.Match(s, @"\b(?:vector|come left|come right|turn left|turn right|steady) ((?:(?:zero|one|two|three|four|five|six|seven|eight|niner)(?: |\b)){3})");
+                var m = Regex.Match(s, @"\b(?:vector|come left|come right|turn left|turn right|steady|heading) ((?:(?:zero|one|two|three|four|five|six|seven|eight|niner)(?: |\b)){3})");
                 return m.Success ? int.Parse(string.Concat(m.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => Array.IndexOf(DigitWords, w)))) : -1;
             }
 
@@ -188,6 +231,32 @@ partial class Ops
             Fresh(); var noTgt = Say(new Ops(), "request stern conversion", tel);
             check(headOn.Ok && headOn.Say.Contains("converting"), $"A3b Stern von vorn: {headOn.Say}");
             check(oblique.Ok && chase.Ok && noTgt == "Enfield one one, Magic, clean.", $"A3b Stern schräg / von hinten / ohne Ziel: {oblique.Say} // {chase.Say} // {noTgt}");
+            // A3c styles: Soviet for a red MiG-21 (metres, km/h, kilometres), NATO for blue, for a Su-27 and with GciStyle "nato"; "soviet" for everyone
+            string Style(string type, int side, string style, Telemetry t, Traffic a, string ask = "request vectors")
+            {
+                Fresh(); GciStyle = style;
+                var me = new Me("Enfield 1-1", t, type, side);
+                var os = new Ops();
+                var s = os.OnTranscript("AWACS", "Moscow, Enfield 1-1, " + ask, me, new[] { a }, f, 0).Select(c => c.Text).ToList();
+                s.AddRange(os.Tick(me, new[] { a }, 13).Concat(os.Tick(me, new[] { a }, 26)).Select(c => c.Text));
+                GciStyle = "auto";
+                return string.Join(" | ", s);
+            }
+            Traffic Viper(double x, double z, double deg) => new(88, "F-16C_50", x, z, 6096, deg * Math.PI / 180, 200, "Blue 88", "", true, 2);
+            var sov = Style("MiG-21Bis", 1, "auto", tel, Viper(40 * NM, 0, 90));
+            check(Heading(sov) is >= 44 and <= 50 && sov.Contains("heading zero four seven, altitude 6100, speed 650, target ahead 74 kilometers, same altitude.") && sov.Contains("turn right heading zero four seven, target ahead 74 kilometers") && !sov.Contains("miles") && !sov.Contains("angels"),
+                  $"A3c sowjetisch: {sov}");
+            var shot = Style("MiG-21Bis", 1, "auto", tel with { Ias = 200 }, Viper(7000, 500, 0));
+            var nato = new[] { Style("MiG-21Bis", 2, "auto", tel, cross), Style("Su-27", 1, "auto", tel, Viper(40 * NM, 0, 90)), Style("MiG-21Bis", 1, "nato", tel, Viper(40 * NM, 0, 90)) };
+            var forced = Style("F-16C_50", 2, "soviet", tel with { Ias = 100, AltMsl = 3000 }, cross);
+            check(shot.Split("drop tanks").Length == 2 && shot.Contains("launch authorised") && nato.All(s => s.Contains("for intercept") && s.Contains("miles")) && forced.Contains("altitude 6100") && forced.Contains("climb 6100") && forced.Contains("kilometers"),
+                  $"A3c Freigabe/Tanks, Stilwahl: {shot} // {string.Join(" // ", nato)} // {forced}");
+            double idKeep = IdSec; IdSec = 40;
+            var bogey = Style("MiG-21Bis", 1, "auto", tel with { Ias = 200 }, Viper(7000, 500, 0));
+            IdSec = idKeep;
+            check(bogey.Contains("identify target") && !bogey.Contains("launch authorised"), $"A3c sowjetisch, bogey: keine Startfreigabe: {bogey}");
+            var wb = Style("P-51D", 2, "auto", tel, cross);
+            check(wb.StartsWith("Enfield one one, Magic, vector zero-four-seven, angels two-zero, bandits 40 miles") && wb.Contains("turn right zero-four-seven, bandits 12 o'clock, 40 miles, level") && new Config().GciStyle == "auto", $"A3c Warbirds kurz: {wb}");
             // no enemy, or the way home asked: the home heading as before; a station named like a field does not count
             Fresh(); var home0 = Say(new Ops(), "request vectors", tel);
             Fresh(); var home1 = Say(new Ops(), "request vectors home", tel, cross);
@@ -199,6 +268,6 @@ partial class Ops
             Fresh(); var ca = Say(new Ops(), "committing", tel, cross, new Traffic(5, "E-3A", -50 * NM, 0, 9000, 0, 200, "Magic", "", true, 2));
             check(cg.Contains("for intercept") && ca.Contains("BRAA") && !ca.Contains("for intercept"), $"A3a commit: GCI führt, AWACS wie bisher: {cg} / {ca}");
         }
-        finally { (Gci, Stations, Detected, NoAlt, IdSec, MagVar) = (gci0, st0, det0, na0, id0, mv0); Fresh(); }
+        finally { (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode) = (gci0, st0, det0, na0, id0, mv0, sty0, wm0); Fresh(); }
     }
 }
