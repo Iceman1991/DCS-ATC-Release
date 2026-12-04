@@ -623,10 +623,12 @@ partial class Ops
     static readonly Regex BraaRx = new(@"BRAA [a-z ]+, \d+, [^,]+, (?:hot|(?:flank|beam|drag) \w+)");
     static string Braa(Telemetry t, Traffic a)
     {
-        double brg = Bearing(t.X, t.Z, a.X, a.Z), back = Bearing(a.X, a.Z, t.X, t.Z), hdg = a.Hdg * 180 / Math.PI;
-        double off = HdgDiff(hdg, back);
-        var aspect = off <= 30 ? "hot" : off <= 70 ? $"flank {Card(hdg)}" : off <= 120 ? $"beam {Card(hdg)}" : $"drag {Card(hdg)}";
-        return $"BRAA {Brg(brg)}, {Miles(Dist(t.X, t.Z, a.X, a.Z))}, {AltSay(a)}, {aspect}";
+        return $"BRAA {Brg(Bearing(t.X, t.Z, a.X, a.Z))}, {Miles(Dist(t.X, t.Z, a.X, a.Z))}, {AltSay(a)}, {Aspect(t, a)}";
+    }
+    static string Aspect(Telemetry t, Traffic a)
+    {
+        double hdg = a.Hdg * 180 / Math.PI, off = HdgDiff(hdg, Bearing(a.X, a.Z, t.X, t.Z));
+        return off <= 30 ? "hot" : off <= 70 ? $"flank {Card(hdg)}" : off <= 120 ? $"beam {Card(hdg)}" : $"drag {Card(hdg)}";
     }
 
     /// LK4 (ATP 1-02.1: PICTURE in bullseye format; BRAA for one flight): picture and situation updates with bullseye, if the mission has one and AwacsBullseye is on
@@ -674,6 +676,9 @@ partial class Ops
         SetAwacs(air, me); braaType = AwacsBraaTypes.Any(p => p != "" && me.Type.StartsWith(p, StringComparison.OrdinalIgnoreCase));   // Issue #72: his own replies in BRAA
         var groups = Hostiles(air, me, now);
         if (t != null) groups = groups.OrderBy(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z)).ToList();
+        if (tac != null && Has(n, "judy", "tally", "merged", "fox", "pitbull", "defensive", "defending", "unable", "rtb", "winchester", "bingo", "mayday", "pan pan")) tac = null;   // A3: he has it or has to leave; answered as always below
+        if (tac != null && Has(n, "abort", "knock it off", "terminate", "cancel intercept", "cancel vectors?", "negative vectors?")) { TacAbort(me); return new() { A($"{c}, {awName}, copy, intercept cancelled.") }; }
+        if (tac != null && TacReadback(n, me)) return new();
         if (Has(n, "mayday", "pan pan", "declaring emergency", "emergency fuel") && !Has(n, "cancel"))   // A15: emergency -> nearest suitable own airfield, handover to its Approach (ICAO Doc 4444 ch. 15)
         {
             var sig = Has(n, "mayday") ? "roger mayday" : Has(n, "pan pan") ? "roger pan pan" : "roger";   // R242: acknowledge "declaring emergency" without a signal word
@@ -688,7 +693,7 @@ partial class Ops
                         || Has(n, "switching", "frequency change") || Has(n, "pushing", "contacting") && Has(n, "tower", "ground", "approach", "departure", "control", "center", "centre");
         if (toTanker || Has(n, "check out", "checking out"))
         {
-            awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
+            awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; tac = null; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
             var home = t == null ? null : fields.Where(f => f.Side == 0 || f.Side == me.Coalition).MinBy(f => Dist(t.X, t.Z, f.X, f.Z));
             if (!toTanker && home != null && Dist(t!.X, t.Z, home.X, home.Z) > 60 * NM && CenterFor(me.Coalition, t.X, t.Z) is { } cn)   // A6: home farther than 60 NM -> the Center takes over
                 return new() { A($"{c}, {awName}, copy checking out, contact {cn.Name} {FreqSay(cn.Freq)}.") };
@@ -715,6 +720,9 @@ partial class Ops
         // Issue #49 (thread LtJaeger): "resetting", "20 minutes time on station" and "on station" after the check-in are reports, a short copy (no second picture, no "say again")
         if (Has(n, "resetting", "time on station", "minutes on station") || wasIn && Has(n, "on station") && !Has(n, "check in", "checking in", "picture")) return new() { A($"{c}, {awName}, copy.") };
         if (Has(n, "rtb", "off station", "bingo", "winchester")) { onStation = false; Abm.Release(side, Flight(me)); }   // LD16: winchester releases
+        // A3: "request vectors" with an enemy on the scope -> tactical control onto the named, assigned or nearest free group; without an enemy it stays the way home (below)
+        if (t != null && TacAsk(n, fields) && (groups.FirstOrDefault(g => Said(g, groups, n)) ?? groups.FirstOrDefault(Own) ?? groups.FirstOrDefault(g => Tgt(g) == "") ?? groups.FirstOrDefault()) is { } tg)
+            return TacStart(tg, t, me, now);
         // declare: spoken position before the locked target (tighter: 3 NM, ±5000 ft); R371: an aircraft there that the AWACS does not detect -> clean, with or without altitude; detected, unidentified -> bogey (Fill)
         if (Has(n, "declare") && t != null && (DeclarePos(n, t, me.Coalition) ?? LockPos(t)) is { } q)
         {
@@ -813,6 +821,7 @@ partial class Ops
                 Abm.Claim(side, Flight(me), g.Ids!, Nm(g), g.Count, now); committed.UnionWith(g.Ids!); mine.UnionWith(g.Ids!);
                 return new();
             }
+            if (Has(n, "commit") && !Has(n, "judy") && AwacsOf(air, me) == null) return TacStart(g, t, me, now);   // A3: the ground controller talks him onto it
             // LK7/LK9 (ATP 1-02.1 SKIP IT): if another flight already has the group, the AWACS declines ("skip it, north group Ford one targeted")
             if (Abm.Want(side, Flight(me), g.Ids!, Nm(g), g.Count, now, post: false) is { } by) return new() { A($"{c}, {awName}, skip it, {Nm(g)} {by} targeted.") };
             Told(new[] { g }, t, now, true); committed.UnionWith(g.Ids!);   // no "commit"/Threat afterward
@@ -839,7 +848,7 @@ partial class Ops
     }
 
     /// picture clean (by itself or after "splash"): forget what was reported, every group is new again afterward (AW-P3).
-    void Clean() { hadContacts = false; groupsTold.Clear(); committed.Clear(); judy.Clear(); threatTold.Clear(); members.Clear(); named.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); furTold.Clear(); leakTold.Clear(); }
+    void Clean() { hadContacts = false; tac = null; groupsTold.Clear(); committed.Clear(); judy.Clear(); threatTold.Clear(); members.Clear(); named.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); furTold.Clear(); leakTold.Clear(); }
 
     /// R54/LK3: side's group name ("north group", "single group"), "group" only when all names are assigned.
     string Nm(Grp g) { var s = g.Lead.Coalition != 0 ? Label(side, g) : null; if (s == "single group") single.UnionWith(g.Ids!); return s ?? "group"; }   // Neutrals (declare) get no name
@@ -1058,6 +1067,7 @@ partial class Ops
             ask = new(now, eg.Ids!, $"{e.Kind} {Nm(eg)}", false);
             return Tell(eg, $"{e.Kind} {Nm(eg)}, {With(Braa(t, eg.Lead), Fill(eg))}");
         }
+        if (TacTick(groups.Select(x => x.G).ToList(), me, t, now) is { } tc) return tc;   // A3: steering call
         foreach (var (g, d) in groups)
         {
             bool hotAspect = Hot(g.Lead, t);
@@ -1096,7 +1106,7 @@ partial class Ops
             // LK9 (ATP 1-02.1 THREAT: untargeted): the own group (committed/targeted/assigned) gets only a short target update without fill-ins at 20 and 10 NM,
             // a group that another flight has gets no Threat at all
             bool own = Own(g);
-            if (own && !fur && !g.Ids!.Any(judy.Contains) && d < 30 * NM && hotAspect && band <= 20 && band >= 10 && band < told.Band)
+            if (own && !fur && !g.Ids!.Any(judy.Contains) && !(tac != null && g.Ids!.Any(tac.Contains)) && d < 30 * NM && hotAspect && band <= 20 && band >= 10 && band < told.Band)
             {
                 foreach (var id in g.Ids!) threatTold[id] = (band, now);
                 return Tell(g, $"{Nm(g)} {Braa(t, g.Lead)}");
@@ -1342,11 +1352,8 @@ partial class Ops
         return string.Join(", ", p);
     }
     static double Along(Telemetry t, Traffic a) => (t.X - a.X) * Math.Cos(a.Hdg) + (t.Z - a.Z) * Math.Sin(a.Hdg);   // > 0: ahead of the tanker's 3-9 line
-    static string Clock(Telemetry t, Tk tk)
-    {
-        int clock = (int)Math.Round(((Bearing(t.X, t.Z, tk.A.X, tk.A.Z) - t.Hdg * 180 / Math.PI + 360) % 360) / 30) % 12;
-        return $"{tk.Name} {(clock == 0 ? 12 : clock)} o'clock, {MilesTxt(Dist(t.X, t.Z, tk.A.X, tk.A.Z))}";
-    }
+    static int OClock(Telemetry t, double x, double z) => (int)Math.Round(((Bearing(t.X, t.Z, x, z) - t.Hdg * 180 / Math.PI + 360) % 360) / 30) % 12 is var c && c == 0 ? 12 : c;
+    static string Clock(Telemetry t, Tk tk) => $"{tk.Name} {OClock(t, tk.A.X, tk.A.Z)} o'clock, {MilesTxt(Dist(t.X, t.Z, tk.A.X, tk.A.Z))}";
 
     // Order per tanker (V11/A65): whoever was at the tanker first (insert on arrival); position counts only for those already at the tanker (tank ≥ 2)
     static readonly Dictionary<string, List<Ops>> line = new();
@@ -1398,14 +1405,7 @@ partial class Ops
         bool conv = along > 0 || HdgDiff(hdg, a.Hdg * 180 / Math.PI) >= 90;   // still ahead of the 3-9 line or not yet turned behind the tanker
         // Intercept time tt from |P + V·tt| = s·tt (P: aim point relative to us, V: tanker velocity, s: our TAS); without a solution, straight to it
         double off = along > 0 ? (Along(t, a with { Hdg = a.Hdg + Math.PI / 2 }) > 0 ? 2 : -2) * NM : 0;   // side of the receiver: + right of the tanker
-        double s = Tas(t), px = a.X - 2 * NM * fx - off * fz - t.X, pz = a.Z - 2 * NM * fz + off * fx - t.Z, vx = a.Speed * fx, vz = a.Speed * fz;
-        double qa = vx * vx + vz * vz - s * s, qb = 2 * (px * vx + pz * vz), qc = px * px + pz * pz, tt = 0;
-        if (Math.Abs(qa) < 1e-6) { if (qb < 0) tt = -qc / qb; }
-        else if (qb * qb - 4 * qa * qc is var disc and >= 0)
-        {
-            var r = new[] { (-qb - Math.Sqrt(disc)) / (2 * qa), (-qb + Math.Sqrt(disc)) / (2 * qa) }.Where(x => x > 0).ToList();
-            if (r.Count > 0) tt = Math.Min(r.Min(), 3600);
-        }
+        double px = a.X - 2 * NM * fx - off * fz - t.X, pz = a.Z - 2 * NM * fz + off * fx - t.Z, vx = a.Speed * fx, vz = a.Speed * fz, tt = CutTime(px, pz, vx, vz, Tas(t));
         double want = Bearing(t.X, t.Z, t.X + px + vx * tt, t.Z + pz + vz * tt);
         vecMin = Math.Min(vecMin, nm);
         if (nm > vecMin + 5 && HdgDiff(want, hdg) > 90) { vecEnd = true; return null; }   // turned away or flew off (e.g. back to the airfield, new flight in the same slot): no more vectors until the next request
@@ -1431,7 +1431,7 @@ partial class Ops
             Cold();   // landed / gone: range free
             if (t == null || t.Ias < 5)   // shut down: next flight with a new picture; touch-and-go keeps radar contact and reported items
             {
-                radarContact = awacsIn = hadContacts = onStation = stBlind = false; awId = -1; stName = "";
+                radarContact = awacsIn = hadContacts = onStation = stBlind = false; awId = -1; stName = ""; tac = null;
                 groupsTold.Clear(); committed.Clear(); threatTold.Clear(); mergeTold.Clear(); judy.Clear(); members.Clear(); seenAt.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); watching = false;   // LK3: group names belong to the side, not the flight
                 if (cas > 0 && t == null) CasEnd();   // R418: telemetry gone; forum Killg0re NL: standing on the ground is no end of the contact (helicopter on the ground / FARP), "checking out" and the 10-minute idle rule in JtacTick free the controller
                 RangeReset(); checkedIn = false;   // R131: landing/shutdown ends the range visit (debrief and rgPasses stay), touch-and-go stays checked in; the new flight starts with check-in again
@@ -2952,6 +2952,7 @@ partial class Ops
             Vectors = true;
         }
         StationTest(check);   // A1/A2
+        InterceptTest(check);   // A3
         WbGciTest(check);   // Warbirds part 5
         JtacTest(check);   // J6-J12
         Vectors = vecs;
