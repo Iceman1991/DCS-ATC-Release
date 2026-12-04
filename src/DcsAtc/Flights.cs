@@ -83,7 +83,7 @@ static class Flights
         (@"5N62|S-200", "SA-5"), (@"Tunguska", "SA-19"), (@"ZSU-23-4|Shilka|Gepard|ZSU_57", "triple A"), (@"Patriot", "Patriot"), (@"Hawk", "Hawk"), (@"HQ-7", "HQ-7"),
         (@"rapier", "Rapier"), (@"Roland", "Roland"), (@"NASAMS", "NASAMS"),
     };
-    static string? Sam(string type) => SamNames.FirstOrDefault(n => Regex.IsMatch(type, n.Re, RegexOptions.IgnoreCase)).Name;
+    internal static string? Sam(string type) => SamNames.FirstOrDefault(n => Regex.IsMatch(type, n.Re, RegexOptions.IgnoreCase)).Name;
 
     // ------------------------------------------------------------ Who talks, on which frequency
     static bool Armed(Unit u) => u.Ammo.Sum() > 0;

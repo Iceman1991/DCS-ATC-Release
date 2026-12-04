@@ -15,12 +15,14 @@ public class WeaponZone : CenterSector
 /// (M;side;group;x;z;reach in m); a checked-in pilot flying toward one of his own side is warned once, 10 miles before its edge.
 /// A5b: weapons status per sector from config "WeaponZones" or trigger zones "WEAPONS FREE/TIGHT/HOLD ..." (V;side;status;x;z;r;name, side 0 = both), announced on entry;
 /// an intercept that leads into a missile zone of the own side is broken off.
+/// A5d: an enemy site is known once one of its radars has tracked somebody of the pilot's side (M;...;x;z;radar type, where it was then): "SAM threat".
 partial class Ops
 {
-    internal record Sam(string Group, double X, double Z, double R);
+    internal record Sam(string Group, double X, double Z, double R, string? Radar = null, double HeardX = 0, double HeardZ = 0);
     /// Side -> missile zones of the mission.
     public static Dictionary<int, List<Sam>> Sams = new();
-    internal static (int Side, Sam S) SamLine(string[] p) => (int.Parse(p[1]), new(p[2], Inv(p[3]), Inv(p[4]), Inv(p[5])));
+    internal static (int Side, Sam S) SamLine(string[] p) => (int.Parse(p[1]), p.Length >= 9
+        ? new(p[2], Inv(p[3]), Inv(p[4]), Inv(p[5]), p[8], Inv(p[6]), Inv(p[7])) : new(p[2], Inv(p[3]), Inv(p[4]), Inv(p[5])));
     static double Inv(string s) => double.Parse(s, CultureInfo.InvariantCulture);
 
     internal record Wz(string Status, string Name, int Side, double X, double Z, double R);
@@ -60,23 +62,39 @@ partial class Ops
         return along > 0 && Math.Abs(cross) < s.R && Dist(x, z, s.X, s.Z) > s.R ? along - Math.Sqrt(s.R * s.R - cross * cross) : null;
     }
 
-    /// Own zone ahead (the track goes into it) with at most 10 NM to its edge. Once per site; again only after he was 20 NM clear of it. Sites that overlap count as one,
-    /// a site he is already in (takeoff from a defended field) is not announced. Cleared on the ground.
-    Call? SamCaution(Me me, Telemetry t)
+    /// The next zone to speak about: the track goes into it with at most 10 NM to its edge, or he is already in it (Edge null; returned only with atInside).
+    /// Once per site; again only after he was 20 NM clear of it. Sites that overlap count as one.
+    (Sam S, double? Edge)? SamNext(IEnumerable<Sam> sites, Telemetry t, bool atInside)
     {
-        if (t.Agl <= 0) { samTold.Clear(); return null; }
-        if (stBlind || Sams.GetValueOrDefault(me.Coalition) is not { } l) return null;
-        void Mark(Sam s) { foreach (var o in l.Where(o => Dist(o.X, o.Z, s.X, s.Z) < o.R + s.R)) samTold.Add(o.Group); }
+        var l = sites.ToList();
         foreach (var s in l.OrderBy(s => Dist(t.X, t.Z, s.X, s.Z) - s.R))
         {
             var d = Dist(t.X, t.Z, s.X, s.Z);
-            if (d <= s.R) { Mark(s); continue; }
-            if (d > s.R + 20 * NM) samTold.Remove(s.Group);
-            if (samTold.Contains(s.Group) || EntryDist(s, t.X, t.Z, Math.Cos(t.Hdg), Math.Sin(t.Hdg)) is not { } edge || edge > SamWarnNm * NM) continue;
-            Mark(s);
-            return A($"{Cs(me)}, {awName}, caution, friendly SAM zone {MilesTxt(edge)} ahead, weapons {WeaponsAt(me.Coalition, s.X, s.Z)?.Status ?? "tight"}.");
+            if (d > s.R + 20 * NM) { samTold.Remove(s.Group); continue; }
+            var edge = d <= s.R ? null : EntryDist(s, t.X, t.Z, Math.Cos(t.Hdg), Math.Sin(t.Hdg));
+            bool told = samTold.Contains(s.Group);
+            if (d > s.R && (told || !(edge <= SamWarnNm * NM))) continue;
+            foreach (var o in l.Where(o => Dist(o.X, o.Z, s.X, s.Z) < o.R + s.R)) samTold.Add(o.Group);
+            if (!told && (d > s.R || atInside)) return (s, edge);
         }
         return null;
+    }
+
+    /// A5d: a known enemy zone ahead or around him: "SAM threat" with system and place. A5a: own zone ahead; one he is already in (takeoff from a
+    /// defended field) is not announced. Cleared on the ground.
+    Call? SamCaution(Me me, Telemetry t)
+    {
+        if (t.Agl <= 0) { samTold.Clear(); return null; }
+        if (stBlind) return null;
+        var foes = Sams.GetValueOrDefault(3 - me.Coalition)?.Where(s => s.Radar != null).Select(s => s with { X = s.HeardX, Z = s.HeardZ });
+        if (foes != null && SamNext(foes, t, true) is { S: var f })
+        {
+            var (from, word) = Bull() is { } b ? (b, "bullseye") : ((t.X, t.Z), "bearing");
+            var system = Flights.Sam(f.Radar!) is { } n && n != "triple A" ? n + ", " : "";
+            return A($"{Cs(me)}, {awName}, SAM threat, {system}{word} {Brg(Bearing(from.Item1, from.Item2, f.X, f.Z))}, {Miles(Dist(from.Item1, from.Item2, f.X, f.Z))}.");
+        }
+        if (SamNext(Sams.GetValueOrDefault(me.Coalition) ?? [], t, false) is not { S: var s, Edge: { } ahead }) return null;
+        return A($"{Cs(me)}, {awName}, caution, friendly SAM zone {MilesTxt(ahead)} ahead, weapons {WeaponsAt(me.Coalition, s.X, s.Z)?.Status ?? "tight"}.");
     }
 
     /// The way to the intercept point goes into a missile zone of the own side within 10 NM (he is still outside it).
@@ -120,11 +138,11 @@ partial class Ops
 
     internal static void ZoneTest(Action<bool, string> check)
     {
-        var (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0) = (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle);
+        var (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0, bull0) = (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle, Bulls);
         void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); cleanAt.Clear(); visId.Clear(); }
         try
         {
-            (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (new() { 1, 2 }, new(), new(), new(), new(), new(), 0, 6, "auto");
+            (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle, Bulls) = (new() { 1, 2 }, new(), new(), new(), new(), new(), 0, 6, "auto", new());
             var f = new List<Airfield> { Airfield.Kutaisi() };
             // pilot at (x, 0) in NM, heading in degrees; a checked-in flight, one list of the calls that contain the word per run of positions
             Telemetry At(double nm, double deg = 0, double agl = 6096) => new(6096, agl, 180, deg * Math.PI / 180, nm * NM, 0, 0, 0, 0);
@@ -151,6 +169,21 @@ partial class Ops
             Sams = new() { [2] = new() { hawk, new("Kub", hawk.X + 5 * NM, 0, 25 * NM) } };
             var two = Fly("SAM", 0, true, 8, 9, 12, 15);
             check(foe == "" && two.Split("caution").Length == 2, $"A5a Feindstellung stumm, überlappende Stellungen eine Warnung: '{foe}' / {two}");
+
+            // A5d: red Kub 40 NM north, reach 20 NM; known only after one of its radars has tracked somebody blue
+            var (red, silent) = SamLine("M;1;Kub;74080;0;37040".Split(';'));
+            Sams = new() { [red] = new() { silent } };
+            var unheard = Fly("SAM", 0, true, 12, 25);
+            Sams = new() { [red] = new() { SamLine("M;1;Kub;74080;0;37040;74080;0;Kub 1S91 str".Split(';')).S } };
+            var threat = Fly("SAM", 0, true, 0, 9, 11, 12, 25, 25);
+            var popUp = Fly("SAM", 180, true, 25, 24);   // learned while he is inside, any heading
+            var notIn = Fly("SAM", 0, false, 12);
+            var awBull = AwacsBullseye;   // older selftests leave it off
+            (Bulls, AwacsBullseye) = (new() { [2] = (40 * NM, -10 * NM) }, true);
+            var bull = Fly("SAM", 0, true, 12);
+            (Bulls, AwacsBullseye) = (new(), awBull);
+            check(unheard == "" && threat == "Enfield one one, Magic, SAM threat, SA-6, bearing three five four, 29." && popUp == "Enfield one one, Magic, SAM threat, SA-6, bearing three five four, 15."
+                  && notIn == "" && bull == "Enfield one one, Magic, SAM threat, SA-6, bullseye zero eight four, 10.", $"A5d Feind-SAM erst nach Aufschaltung, einmal: '{unheard}' / {threat} // {popUp} // '{notIn}' // {bull}");
 
             // A5b: sector from config (free, 20 NM north, radius 10) and a trigger zone inside it (hold, radius 3)
             Sams = new();
@@ -210,6 +243,6 @@ partial class Ops
             var none = Txt(Say(new Ops(), "identify", 0, 100));
             check(done.Contains("visual ID, hostile") && !running.TacOn && running.Debrief.Any(l => l.Contains("identifi")) && none == "Enfield one one, Magic, negative, no bogey.", $"A5c Ende der Führung, nichts mehr zu identifizieren: {done} // {none}");
         }
-        finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0); Fresh(); }
+        finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle, Bulls) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0, bull0); Fresh(); }
     }
 }
