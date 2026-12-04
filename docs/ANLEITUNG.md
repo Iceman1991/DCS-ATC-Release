@@ -500,6 +500,7 @@ Jede Ebene zeigt höchstens 9 Einträge.
 | Say again taxi | `say again taxi route` | Beim Rollen |
 | Request runway crossing | `request runway crossing` | Beim Rollen |
 | Hot brakes | `hot brakes` | Am Boden |
+| Alert status | `alert five` | Vor dem Start, Modul GCI / Bodenradar (siehe [Alarmstart](#alarmstart-quick-reaction-alert)) |
 
 Die IFR-Liste zeigt nahe Plätze; Träger und dein aktueller Platz stehen nicht darin.
 
@@ -625,7 +626,7 @@ In jeder Mission mit DCS-ATC bekommt jede Spielergruppe **F10 Andere → DCS-ATC
 
 | Untermenü | Einträge |
 |---|---|
-| Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · IFR clearance → *Nächster in Abflugrichtung* / bis zu 8 eigene oder neutrale Plätze, nächster zuerst |
+| Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · Alert status · IFR clearance → *Nächster in Abflugrichtung* / bis zu 8 eigene oder neutrale Plätze, nächster zuerst |
 | Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure |
 | Approach | Airborne (nach Start) · Inbound for landing · Inbound, pattern work · Request ILS / straight in · Flight following · Abmelden (cancel approach) · Verkehr → Traffic in sight / Negative contact · C R P · Mehr → Fahrt melden / Say again / Request higher |
 | Range (nur wenn die Mission eine Range hat) | Check in · IP inbound · In hot · Off safe · Check out · Check out, hung ordnance |
@@ -2084,6 +2085,18 @@ Sagst du *„radio check“* oder *„how do you read“* zu einer dieser Statio
 - **Erst bogey, dann hostile:** Jeder neue Kontakt ist zuerst **bogey**. Ist sein Typ erkannt und verfolgt ihn das AWACS etwa 40 s (die ID-Kriterien), oder sofort, wenn er auf deine Seite schießt, erklärt das AWACS ihn für alle auf der Frequenz: *„Overlord, north group, hostile.“* Ein *declare* antwortet mit dem aktuellen Stand.
 - **Übergabe nach dem Abflug:** ist ein AWACS oder GCI aktiv, übergibt Tower bzw. Departure mit *„leaving control zone, contact Overlord 251.5.“*
 
+#### Alarmstart (Quick-Reaction-Alert)
+
+Modul GCI / Bodenradar, braucht eine Radarstation, ein GCI oder ein AWACS deiner Seite. Nicht für Hubschrauber.
+
+- **In Bereitschaft:** entweder steht der Platz in `"Qra"` in der `config.jsonc` (`[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`; `Side` blue, red oder leer für beide, `RangeNm` optional, Standard 80), dann ist jeder Spieler dieser Seite in Bereitschaft, der dort steht oder vor dem Start dort rollt; oder du sagst auf dem Platz, auf dem du stehst, *„Kutaisi Tower, Enfield 1-1, alert five“* (auch *„set alert status“*; Funkrad und F10: Ground → Alert status). *„Cancel alert“* nimmt es zurück. Mit dem Start endet die Bereitschaft.
+- **Der Ruf:** kommt ein Feindflugzeug aus dem Radarbild deiner Seite in die Reichweite des Platzes, hörst du auf der Tower-Frequenz (oder über Bordsprechanlage, wenn du sie nicht eingestellt hast) *„Enfield one one, scramble, scramble, vector three five four, angels 20, buster, contact Moscow two six two decimal one.“* Der Vektor ist die magnetische Peilung vom Platz zum Kontakt, die Angels seine Höhe. Warbirds hören *„Mustang one one, scramble! Angels one-five, vector two-seven-zero, bandits 40 miles.“*
+- **Tower:** sofort *„Enfield one one, scramble departure, runway 25, cleared for takeoff, contact Moscow airborne.“* Die Freigabe gilt, bis du abgehoben hast, andere Spieler am Platz warten (*„scramble departure in progress“*), KI-Verkehr wartet.
+- **Nach dem Start:** die für dich zuständige Radarstation meldet dich an, als hättest du gerufen, *„Enfield one one, Moscow, radar contact, picture ...“*.
+- **Einmal je Kontakt:** eine Gruppe löst nur einen Alarmstart aus, danach zehn Minuten Pause.
+- **Debriefing:** eine Zeile mit der Uhrzeit des Alarmstarts und der Zeit bis zum Abheben.
+- DCS-ATC startet keine KI-Flugzeuge und gibt nach der Übergabe keine Abfangvektoren.
+
 #### Check-in und Check-out
 
 Das AWACS ruft dich von sich aus erst nach dem Check-in. Ein Check-in am Boden bekommt *„check in airborne“* und zählt nicht. Stellst du nach der Landung ab, ist dein Check-in gelöscht. Ein Touch-and-go behält ihn.
@@ -3220,6 +3233,7 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `Pronunciation` | `{}` | Aussprache einzelner Wörter durch die Stimme, z. B. `{ "Ramstein": "Rahm-shtine" }`. Die Stimmen sind englisch, ein deutscher Name wird also so geschrieben, wie ihn ein Englischsprecher lesen würde. Nur ganze Wörter, Groß- und Kleinschreibung egal; der Funktext bleibt wie geschrieben. |
 | `CenterNames` | `{}` | Center-Name je Karte, z. B. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Leer = eingebaute Namen (siehe [Center](#center)). |
 | `CenterSectors` | `[]` | Mehrere Center-Sektoren je Karte, z. B. `[{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]`. `Lat`/`Lon` auf jeder Karte, oder `X`/`Z` in Metern. `"Gci": true` macht den Eintrag zum GCI/CRC (Radarlotse wie das AWACS) statt zum Center. Der nächste Mittelpunkt, in dessen Radius du liegst, gilt. |
+| `Qra` | `[]` | Alarmplätze für Alarmstarts, z. B. `[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`: Spieler dieser Seite, die an dem Platz stehen, werden alarmiert, wenn ein Feind in `RangeNm` (optional, Standard 80) kommt. Modul GCI / Bodenradar, siehe [Alarmstart](#alarmstart-quick-reaction-alert). |
 | `Modulation` | `"AM"` | Modulation aller DCS-ATC-Sendungen. 30-88 und 156-174 MHz sind immer FM. |
 | `Coalition` | `2` | SRS-Seite (1 rot, 2 blau) für Stationen ohne eigene Seite. Plätze, AWACS, Tanker und KI nutzen ihre eigene Seite. |
 | `SrsPath` | `"C:\\Program Files\\DCS-SimpleRadio-Standalone"` | SRS-Ordner. Stimmt er nicht, nimmt DCS-ATC den Registry-Eintrag oder das laufende SRS. |

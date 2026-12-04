@@ -41,7 +41,7 @@ public partial class Tower
         var c = Cs();
         bool ground = OnGround(t);
         double kt = t.Ias / Kt;
-        if (!ground && t.Agl > 30 && kt > 30) { airborne = true; graded = false; }   // forum 0.15: not at standstill (AGL outlier in the first frames of a runway spawn)
+        if (!ground && t.Agl > 30 && kt > 30) { airborne = true; graded = false; Alert = false; }   // forum 0.15: not at standstill (AGL outlier in the first frames of a runway spawn)
         role = Phase == Phase.TaxiIn && !taxiInTold ? "Tower" : Owner();   // LA07: after landing he stays with the Tower until the Ground call (Brasher, "contact Ground" with frequency)
 
         // Touchdown on a runway -> landing evaluation (text only in the game)
@@ -85,7 +85,7 @@ public partial class Tower
         if (traffic.Any(a => Heavy(a.Type) && a.Speed > 30 && a.AltMsl - FieldElev < 500 * Ft && HdgDiff(a.Hdg * 180 / Math.PI, LandHdg(rw)) < 30 &&
                              Approach(a.X, a.Z, rw).lateral < 0.5 * NM && HeavyDep(a, rw))) heavyDepAt = now;
         if (heliWait && !(ground && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut)) heliWait = false;   // lifted off / other phase: nothing to wait for
-        if ((Phase == Phase.HoldShort && holdSince >= 0 || heliWait) && now - heavyDepAt >= 120 && !EmgWithin(15) && !VfrBlocked && HoldAhead == 0 && !TrafficOnRunway(traffic) && !TrafficOnFinal(traffic, Airfield.Opposite(rw), 4 * NM))   // R339: no VFR takeoff in IMC; R341: earliest report first
+        if ((Phase == Phase.HoldShort && holdSince >= 0 || heliWait) && now - heavyDepAt >= 120 && !EmgWithin(15) && !ScrambleAhead && !VfrBlocked && HoldAhead == 0 &&!TrafficOnRunway(traffic) && !TrafficOnFinal(traffic, Airfield.Opposite(rw), 4 * NM))   // R339: no VFR takeoff in IMC; R341: earliest report first
         {
             var fin = FinalTraffic(traffic, rw, 6 * NM).FirstOrDefault();
             double fa = fin == null ? double.MaxValue : Approach(fin.X, fin.Z, rw).along;
@@ -94,7 +94,7 @@ public partial class Tower
         }
 
         // A42: withdraw takeoff clearance as long as the takeoff roll has not begun: traffic on the runway or landing aircraft under 1.5 NM
-        if (Phase == Phase.ClearedTakeoff && ground && kt < 30)
+        if (Phase == Phase.ClearedTakeoff && ground && kt < 30 && !Scramble)
         {
             bool onRwy = OnRunwayPos(t.X, t.Z);   // already on the runway: landing aircraft under 1.5 NM withdraws nothing, AI does not go around, continuing the takeoff clears the runway
             var low = (onRwy ? Enumerable.Empty<Traffic>() : FinalTraffic(traffic, rw, 1.5 * NM)).Concat(FinalTraffic(traffic, Airfield.Opposite(rw), 4 * NM)).FirstOrDefault();   // Opposite traffic from 4 NM already
@@ -109,7 +109,7 @@ public partial class Tower
         }
 
         // R348: cleared for takeoff but not rolling: query after 60 s, cancel after 120 s (FAA JO 7110.65 3-9-1); on the runway he may stand like after a spawn there (holdSince -1: only on "ready")
-        if (Phase == Phase.ClearedTakeoff && ground && Gs(t) / Kt < 2)
+        if (Phase == Phase.ClearedTakeoff && ground && Gs(t) / Kt < 2 && !Scramble)
         {
             if (clrStill < 0) clrStill = now;
             else if (now - clrStill >= 120)
@@ -127,7 +127,7 @@ public partial class Tower
         else (clrStill, clrAsked) = (-1, false);
 
         // A12: taxied back from the holding point (30 s over 700 m from the threshold, not on the runway): clearance lapses, back to Ground
-        if (ground && Phase is Phase.HoldShort or Phase.ClearedTakeoff && !(IsHeli && Phase == Phase.ClearedTakeoff) && !backtrack && !OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, Thr(rw).X, Thr(rw).Z) > 700)
+        if (ground && Phase is Phase.HoldShort or Phase.ClearedTakeoff && !(IsHeli && Phase == Phase.ClearedTakeoff) && !backtrack && !Scramble &&!OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, Thr(rw).X, Thr(rw).Z) > 700)
         {
             if (rollBack < 0) rollBack = now;
             else if (now - rollBack > 30)
@@ -222,6 +222,7 @@ public partial class Tower
         {
             if (!handedOff && !ground && t.Agl > 150)   // approx. 500 ft: Tower hands over to Departure
             {
+                if (Scramble) { (Scramble, Phase, nav, Released) = (false, Phase.Away, null, true); return new(); }   // A4: the clearance already said "contact <station> airborne", the station checks him in (Ops.ScrambleUp)
                 handedOff = true; handedAt = now; dueAt = -1;
                 if (SameFreq("Approach")) { (role, airRcAt) = ("Approach", now); return Airborne(t, now, $"{c}, {Station}"); }   // LA25: same frequency, no handover
                 return Say($"{c}, contact {Contact("Approach")}.", "Tower");

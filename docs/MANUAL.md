@@ -498,6 +498,7 @@ Each level shows at most 9 entries.
 | Say again taxi | `say again taxi route` | While taxiing |
 | Request runway crossing | `request runway crossing` | While taxiing |
 | Hot brakes | `hot brakes` | On the ground |
+| Alert status | `alert five` | Before takeoff, module GCI / ground radar (see [Scramble](#scramble-quick-reaction-alert)) |
 
 The IFR clearance list shows nearby airfields; carriers and your current airfield are not listed.
 
@@ -623,7 +624,7 @@ In every mission with DCS-ATC, each player group gets **F10 Other → DCS-ATC**.
 
 | Submenu | Entries |
 |---|---|
-| Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · IFR clearance → *Next in departure direction* / up to 8 friendly or neutral airfields, nearest first |
+| Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · Alert status · IFR clearance → *Next in departure direction* / up to 8 friendly or neutral airfields, nearest first |
 | Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure |
 | Approach | Airborne (after takeoff) · Inbound for landing · Inbound, pattern work · Request ILS / straight in · Flight following · Cancel approach · Traffic → Traffic in sight / Negative contact · C R P · More → Report airspeed / Say again / Request higher |
 | Range (only if the mission has a range) | Check in · IP inbound · In hot · Off safe · Check out · Check out, hung ordnance |
@@ -2082,6 +2083,18 @@ If you say *"radio check"* or *"how do you read"* to any of these stations, the 
 - **Bogey, then hostile:** every new contact starts as a **bogey**. Once its type is known and the AWACS has tracked it for about 40 s (the ID criteria), or at once if it fires on your side, the AWACS declares it to everyone on the frequency: *"Overlord, north group, hostile."* A *declare* answers with the current state.
 - **Handover after departure:** when an AWACS or GCI is up, the tower or departure controller hands you over with *"leaving control zone, contact Overlord 251.5."*
 
+#### Scramble (quick-reaction alert)
+
+Module GCI / ground radar, needs a radar station, GCI or AWACS of your side. Not for helicopters.
+
+- **On alert:** either the airfield is listed in `"Qra"` in `config.jsonc` (`[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`; `Side` blue, red or empty for both, `RangeNm` optional, default 80), then every player of that side who is parked there, or taxiing there before takeoff, is on alert; or you say *"Kutaisi Tower, Enfield 1-1, alert five"* (also *"set alert status"*; radio wheel and F10: Ground → Alert status) at the field you are on. *"Cancel alert"* takes it back. The status ends with your takeoff.
+- **The call:** when an enemy aircraft of your side's radar picture comes within the range of the field you hear on the tower frequency (or on the intercom if you are not tuned to it) *"Enfield one one, scramble, scramble, vector three five four, angels 20, buster, contact Moscow two six two decimal one."* The vector is the magnetic bearing from the field to the contact, the angels are its altitude. Warbirds hear *"Mustang one one, scramble! Angels one-five, vector two-seven-zero, bandits 40 miles."*
+- **Tower:** at once *"Enfield one one, scramble departure, runway 25, cleared for takeoff, contact Moscow airborne."* The clearance stands until you are off the ground, other players at the field hold (*"scramble departure in progress"*) and AI traffic waits.
+- **After takeoff:** the radar station that is responsible for you checks you in as if you had called, *"Enfield one one, Moscow, radar contact, picture ..."*.
+- **Once per contact:** a group scrambles you once; after a scramble there is a pause of ten minutes.
+- **Debriefing:** one line with the time of the scramble and the time until you were airborne.
+- DCS-ATC starts no AI aircraft and gives no intercept vectors after the handover.
+
 #### Check-in and check-out
 
 The AWACS makes unprompted calls to you only after you have checked in. A check-in on the ground gets *"check in airborne"* and doesn't count. When you shut down after landing, your check-in is cleared. A touch-and-go keeps it.
@@ -3217,6 +3230,7 @@ The file is in the installation folder: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `Pronunciation` | `{}` | How the voice says single words, e.g. `{ "Ramstein": "Rahm-shtine" }`. The voices are English, so a German name is written the way an English speaker would read it. Whole words only, upper and lower case do not matter; the radio text stays as written. |
 | `CenterNames` | `{}` | Center name per map, e.g. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Empty = built-in names (see [Center](#center)). |
 | `CenterSectors` | `[]` | Several Center sectors per map, e.g. `[{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]`. `Lat`/`Lon` on every map, or `X`/`Z` in metres. `"Gci": true` makes the entry a GCI/CRC (radar controller like the AWACS) instead of a Center. The nearest centre point whose radius you are inside wins. |
+| `Qra` | `[]` | Alert airfields for scrambles, e.g. `[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`: players of that side parked at that field are scrambled when an enemy comes within `RangeNm` (optional, default 80). Module GCI / ground radar, see [Scramble](#scramble-quick-reaction-alert). |
 | `Modulation` | `"AM"` | Modulation of all DCS-ATC transmissions. 30-88 and 156-174 MHz are always FM. |
 | `Coalition` | `2` | SRS side (1 red, 2 blue) for stations without a side of their own. Airfields, AWACS, tankers and AI use their own side. |
 | `SrsPath` | `"C:\\Program Files\\DCS-SimpleRadio-Standalone"` | SRS folder. If it is wrong, DCS-ATC uses the registry entry or the running SRS. |

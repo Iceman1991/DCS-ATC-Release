@@ -178,6 +178,14 @@ static partial class Program
                    Live: c.Lead == 0 ? null : () => { lock (TowerLock) return p.Tel is { } tel && TrafficFor(p).FirstOrDefault(a => a.Id == c.Lead) is { } a ? Ops.Rebraa(c.Text, tel, a) : null; });   // LD4: BRAA at transmit time   // A19: LSO call later than 2 s is wrong ("Power." after correcting), "Roger ball."/"call the ball" not (waits behind the own ball call from the wheel, ~3 s); A133: AWACS/tanker/range of own side; A114: threat/merged with stale BRAA better as text only; 12 s: an urgent call before it (threat ~7 s + ReplyPause) is still spoken
     }
 
+    /// A4: scramble call and the tower's priority clearance on the tower frequency (when he is tuned to it or not on a frequency at all), otherwise on the intercom.
+    internal static List<Tx> ScrambleTx(Pilot p, Tower tw, (string Text, string Contact) sc)
+    {
+        var wf = FieldFreqs(tw.F, "Tower") ?? new[] { Cfg.Frequencies.GetValueOrDefault("Tower") };
+        bool tuned = ShowTo(p.Gid, wf[0], wf.ElementAtOrDefault(1)).Any();
+        return tw.StartScramble(p.Tel!, sc.Contact).Prepend(new Msg("Tower", sc.Text)).Select(m => tuned ? ToTx(p, m) : CrewTx(p, m.Text)).ToList();
+    }
+
     /// A114/N46: kind of an AWACS call by its text (Ops untouched): threat/merged must be fresh, all four go into the debrief (at most 10 lines).
     internal static (string Row, bool Fresh)? AwacsRow(string text)
     {
@@ -1061,6 +1069,7 @@ static partial class Program
         // R37: only MAYDAY in the air (PAN: priority only, ground emergency blocks nothing), with distance to the airfield
         var em = pilots.Where(o => o != p && o.Active?.F == tw.F && o.Active.Mayday && o.Tel != null).Select(o => Dist(o.Tel!.X, o.Tel.Z, tw.F.X, tw.F.Z) / NM).DefaultIfEmpty(-1).Min();
         (tw.OtherEmergency, tw.EmergencyNm) = (em >= 0, Math.Max(em, 0));
+        tw.ScrambleAhead = pilots.Any(o => o != p && o.Active?.F == tw.F && o.Active.Scramble);   // A4: scramble departure first
         tw.FlightSize = p.FlightSize;
         tw.Reserved = pilots.Where(o => o != p && o.Active?.F == tw.F && o.Active.Phase == Phase.TaxiIn && o.Active.TaxiInTold && o.Active.Spot is { }).Select(o => o.Active!.Spot!.Value).ToList();   // R108: assigned parking spots of other players
         tw.AcType = p.Type;
@@ -1190,6 +1199,7 @@ static partial class Program
                 }
                 outq.AddRange(txs);
                 outq.AddRange(TransitNotes(p, tw, pilots));
+                if (p.Tel != null && p.Ops.Scramble(MeOf(p), tw, tf, Now()) is { } sc) outq.AddRange(ScrambleTx(p, tw, sc));   // A4
             }
             Carrier.WireEvents = MissionData;   // R27: wire comes from the DCS event
             if (On("csar")) outq.AddRange(CsarTick(ActivePilots().ToList()).ToList());   // FI6

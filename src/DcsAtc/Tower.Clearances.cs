@@ -119,7 +119,7 @@ public partial class Tower
         bool near = fin != null && Approach(fin.X, fin.Z, rw).along < 4 * NM;
         var head = FinalTraffic(traffic, opp, 4 * NM).FirstOrDefault();   // Landing aircraft on the opposite direction (runway request A41, AI lands per DCS wind)
         var on = RwyTraffic(traffic);
-        int ahead = RunwayClaimed + HoldAhead;   // R341: takeoff clearances plus players holding short who reported earlier
+        int ahead = RunwayClaimed + HoldAhead + (ScrambleAhead ? 1 : 0);   // R341: takeoff clearances plus players holding short who reported earlier; A4: scramble departure first
         bool hp = IsHeli && t != null && !AtHold(t);   // helicopter on the ramp/air taxiing: "hold position" instead of "hold short", waiting via heliWait (tick) instead of HoldShort
         if (F.Backtrack.Contains(rw) && !backtrack && !IsHeli && t != null && !OnRunwayPos(t.X, t.Z) && !(EmgWithin(15) || near || head != null || on != null || ahead > 0) && now - heavyDepAt >= 120)
         {   // K30/K31: the holding point only leads into the middle of the runway: taxi along the runway to its end, takeoff clearance only after the next "ready"
@@ -141,7 +141,7 @@ public partial class Tower
                  : lineUp ? $"{c}, runway {RwSay(rw)}, line up and wait, traffic {Ops.TypeSay(on!.Type)} departing runway {RwSay(rw)}."
                  : fin != null ? $"{c}, {hs}, traffic {Describe(fin, rw)}."
                  : head != null ? $"{c}, {hs}, opposite direction traffic, {Describe(head, opp)} runway {RwSay(opp)}."
-                 : ahead > 0 ? $"{c}, {hs}, number {ahead + 1} for departure."
+                 : ahead > 0 ? $"{c}, {hs}, {(ScrambleAhead ? "scramble departure in progress" : $"number {ahead + 1} for departure")}."
                  : $"{c}, {hs}, traffic {Describe(on!, rw)}.";
         }
         if (now - heavyDepAt < 120)   // R205: 2 min behind a departing Heavy (FAA JO 7110.65 3-9-6), clearance afterwards by itself (tick)
@@ -151,6 +151,16 @@ public partial class Tower
         }
         var far = FinalTraffic(traffic, rw, 8 * NM).FirstOrDefault();
         return TakeoffClearance(t, traffic) + (far != null ? $" Traffic, {Describe(far, rw)}." : "");
+    }
+
+    /// A4: scramble departure: takeoff clearance right away from wherever he is (parking, taxiway, holding point), others hold (ScrambleAhead, Program.Prep).
+    /// Tick leaves the clearance alone (no withdrawal, no 120-s timeout, no lapse far from the runway) until he is airborne; contact = the radar station named in the call.
+    public List<Msg> StartScramble(Telemetry t, string contact)
+    {
+        (Alert, Scramble) = (false, true);
+        Runway = wantRw ?? WindRunway(t, true);
+        (Phase, handedOff, zoneReport, lineUp, rejecting, backtrack, heliWait, nav, clrStill) = (Phase.ClearedTakeoff, false, false, false, false, false, false, null, -1);
+        return Say($"{Cs()}, scramble departure, runway {RwSay(Runway)}, cleared for takeoff, contact {contact} airborne.", "Tower");
     }
 
     /// V16: heavy traffic shortly ahead of me on the same runway axis (landed, departed, on final ahead of me).
