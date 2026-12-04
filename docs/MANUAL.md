@@ -2095,7 +2095,19 @@ Module GCI / ground radar, needs a radar station, GCI or AWACS of your side. Not
 - **Once per contact:** a group scrambles you once; after a scramble there is a pause of ten minutes.
 - **Debriefing:** one line with the time of the scramble and the time until you were airborne.
 - **Priority departure on request:** you do not need to be on alert and no radar call is needed. Say *"Kutaisi Tower, Enfield 1-1, request scramble departure"* (also *"request scramble"*, *"request immediate departure"*, *"request priority departure"*; radio wheel and F10: Tower, Closed / SFO, Request scramble) before takeoff, also as a helicopter. The tower answers like for a scramble: *"Enfield one one, scramble departure approved, taxi runway 25, cleared for takeoff, contact Kutaisi Approach airborne."*, at the holding point *"scramble departure, runway 25, cleared for takeoff"*, and other traffic holds until you are airborne. If the radar picture of your side has an enemy contact, the clearance carries the vector like the scramble call and you are handed to the radar station (module GCI only). An emergency at the field comes first: *"unable, emergency in progress, expect delay"*, the request stays queued and is cleared when the emergency is over. Warbirds: *"Kutaisi Tower, scramble, cleared to take off."*
-- DCS-ATC starts no AI aircraft and gives no intercept vectors after the handover.
+- DCS-ATC starts no AI aircraft. After the handover ask for [intercept control](#intercept-control) with *"request vectors"*.
+
+#### Intercept control
+
+The controller (ground radar station, GCI or AWACS) talks you onto an enemy group. He only talks: nothing in DCS is steered.
+
+- **Start:** *"Magic, Enfield 1-1, request vectors"* (also *"vector for intercept"*, *"vectors to the bandit"*, *"steer me"*, *"request intercept"*) while an enemy is in your side's radar picture. Under a ground radar (no AWACS up) *"committing"* starts it too. He takes the group you name, else the one assigned to you, else the nearest one no other flight has; if another flight has it: *"skip it, north group Ford one targeted."*
+- **First call:** *"Enfield one one, Magic, vector zero four seven for intercept, single group bearing three five four, 40, 20 thousand, beam east."* The vector is a magnetic lead collision heading from the group's position and speed and your speed.
+- **Every 12 seconds:** *"come right zero four seven"* (or *"steady …"*), *"target 12 o'clock, 40 miles"*, the aspect, *"climb angels 25"* or *"descend angels 10"* if you are more than 2,000 ft off, and once when it changes *"buster"* (you are slow), *"gate"* (no cut-off possible) or *"reduce speed"* (overtaking close behind).
+- **Close in:** inside 10 miles *"…, level / slightly high / low, judy?"*, inside 5 miles *"…, call tally."*, then *"merged."*
+- **End:** *"judy"* or *"tally"* (you have it), *"abort"* (*"copy, intercept cancelled."*), *fox*, *defending*, *unable*, *RTB*, *bingo*, checking out, landing. A readback of a vector gets no reply.
+- Without an enemy on the scope, and for *"request vectors home"* or *"request vectors Kobuleti"*, you get the way home as before.
+- Radars that only see in 2D give no altitude advice.
 
 #### Check-in and check-out
 
@@ -2134,6 +2146,7 @@ While you are checked in with AWACS, the airfield's zone guard only watches the 
 | **fox …** / **defensive** | for 5 s only urgent calls (threats, defending) go out on the frequency; picture, answers and chatter wait. |
 | **say again** | The last AWACS call to you again. |
 | **tanker**, **texaco**, **shell**, **arco** (e.g. *"request nearest tanker"*) | *"nearest tanker Texaco, bearing 084, 30 miles, angels 22, TACAN 52 X-ray, contact Texaco 255.5."* Other possible answers: *"no tanker airborne"*, or *"negative, no compatible tanker airborne"* if no tanker matches your aircraft (boom vs. basket). |
+| **request vectors**, **vector for intercept**, **steer me** (with an enemy on the scope) | [Intercept control](#intercept-control). |
 | **vector**, **home plate**, **bingo**, **nearest airfield**, **recovery**, **divert** (you can add an airfield name) | *"Kutaisi bears 245, 38 miles."* Only friendly or neutral airfields. If you name an airfield, you get that one, otherwise the nearest. |
 | **mayday** / **pan pan** | *"roger mayday. Nearest friendly field Kutaisi, bearing 245, 38 miles, contact Kutaisi Approach two six three decimal zero. Say intentions."* DCS-ATC then selects that airfield for you, and its Approach controller takes over the emergency. |
 | anything else | *"say again."* |

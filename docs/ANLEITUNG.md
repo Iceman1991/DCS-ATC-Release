@@ -2097,7 +2097,19 @@ Modul GCI / Bodenradar, braucht eine Radarstation, ein GCI oder ein AWACS deiner
 - **Einmal je Kontakt:** eine Gruppe löst nur einen Alarmstart aus, danach zehn Minuten Pause.
 - **Debriefing:** eine Zeile mit der Uhrzeit des Alarmstarts und der Zeit bis zum Abheben.
 - **Startvorrang auf Anfrage:** du musst nicht in Bereitschaft sein und es braucht keinen Radarruf. Sag vor dem Start *„Kutaisi Tower, Enfield 1-1, request scramble departure“* (auch *„request scramble“*, *„request immediate departure“*, *„request priority departure“*; Funkrad und F10: Tower, Closed / SFO, Request scramble), auch als Hubschrauber. Der Tower antwortet wie beim Alarmstart: *„Enfield one one, scramble departure approved, taxi runway 25, cleared for takeoff, contact Kutaisi Approach airborne.“*, am Rollhalt *„scramble departure, runway 25, cleared for takeoff“*, anderer Verkehr wartet, bis du abgehoben hast. Zeigt das Radarbild deiner Seite einen Feindkontakt, trägt die Freigabe den Vektor wie der Scramble-Ruf und du wirst an die Radarstation übergeben (nur mit Modul GCI). Ein Notfall am Platz geht vor: *„unable, emergency in progress, expect delay“*, die Anfrage bleibt vorgemerkt und wird freigegeben, sobald der Notfall vorbei ist. Warbirds: *„Kutaisi Tower, scramble, cleared to take off.“*
-- DCS-ATC startet keine KI-Flugzeuge und gibt nach der Übergabe keine Abfangvektoren.
+- DCS-ATC startet keine KI-Flugzeuge. Nach der Übergabe forderst du mit *„request vectors“* die [Abfangführung](#abfangführung) an.
+
+#### Abfangführung
+
+Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgruppe heran. Er spricht nur: in DCS wird nichts gesteuert.
+
+- **Start:** *„Magic, Enfield 1-1, request vectors“* (auch *„vector for intercept“*, *„vectors to the bandit“*, *„steer me“*, *„request intercept“*), während ein Feind im Radarbild deiner Seite ist. Unter einem Bodenradar (kein AWACS in der Luft) startet auch *„committing“* die Führung. Er nimmt die Gruppe, die du nennst, sonst die dir zugewiesene, sonst die nächste, die kein anderer Flug hat; hat sie schon ein anderer: *„skip it, north group Ford one targeted.“*
+- **Erster Spruch:** *„Enfield one one, Magic, vector zero four seven for intercept, single group bearing three five four, 40, 20 thousand, beam east.“* Der Vektor ist ein missweisender Vorhaltekurs aus Position und Geschwindigkeit der Gruppe und deiner Geschwindigkeit.
+- **Alle 12 Sekunden:** *„come right zero four seven“* (oder *„steady …“*), *„target 12 o'clock, 40 miles“*, der Aspekt, *„climb angels 25“* oder *„descend angels 10“*, wenn du mehr als 2000 ft abweichst, und jeweils einmal beim Wechsel *„buster“* (du bist langsam), *„gate“* (kein Vorhalt möglich) oder *„reduce speed“* (nah dahinter mit Überschuss).
+- **Nah dran:** innerhalb 10 Meilen *„…, level / slightly high / low, judy?“*, innerhalb 5 Meilen *„…, call tally.“*, dann *„merged.“*
+- **Ende:** *„judy“* oder *„tally“* (du hast ihn), *„abort“* (*„copy, intercept cancelled.“*), *fox*, *defending*, *unable*, *RTB*, *bingo*, Check-out, Landung. Ein Readback eines Vektors bekommt keine Antwort.
+- Ohne Feind im Radarbild und bei *„request vectors home“* oder *„request vectors Kobuleti“* kommt wie bisher der Heimweg.
+- Radare, die nur 2D sehen, geben keine Höhenanweisung.
 
 #### Check-in und Check-out
 
@@ -2136,6 +2148,7 @@ Solange du beim AWACS eingecheckt bist, überwacht die Zonenwache des Platzes nu
 | **fox …** / **defensive** | 5 s lang gehen auf der Frequenz nur dringende Sprüche (Threat, defending) raus; Lagebild, Antworten und Geplauder warten. |
 | **say again** | Der letzte AWACS-Spruch an dich noch einmal. |
 | **tanker**, **texaco**, **shell**, **arco** (etwa *„request nearest tanker“*) | *„nearest tanker Texaco, bearing 084, 30 miles, angels 22, TACAN 52 X-ray, contact Texaco 255.5.“* Weitere mögliche Antworten: *„no tanker airborne“* oder *„negative, no compatible tanker airborne“*, wenn kein Tanker zu deinem Flugzeug passt (Boom oder Korb). |
+| **request vectors**, **vector for intercept**, **steer me** (mit Feind im Radarbild) | [Abfangführung](#abfangführung). |
 | **vector**, **home plate**, **bingo**, **nearest airfield**, **recovery**, **divert** (Platzname optional) | *„Kutaisi bears 245, 38 miles.“* Nur eigene oder neutrale Plätze. Mit Platzname dieser, sonst der nächste. |
 | **mayday** / **pan pan** | *„roger mayday. Nearest friendly field Kutaisi, bearing 245, 38 miles, contact Kutaisi Approach two six three decimal zero. Say intentions.“* DCS-ATC wählt dann diesen Platz für dich, dessen Approach übernimmt den Notfall. |
 | alles andere | *„say again.“* |
