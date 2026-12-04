@@ -435,14 +435,18 @@ public partial class Tower
                 var wv = Hold();
                 var cv = wv.OnTranscript("Kutaisi Ground, Enfield 11, request VFR clearance via quebec departure", G0(), none, 10);
                 bool lockOk = !wv.depClr && wv.depRoute?.Name == "QUEBEC" && wv.Squawk != null;
-                wv.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 20);
-                wv.Tick(a0, none, 25); wv.OnTranscript("Kutaisi Approach, Enfield 11, airborne", a0, none, 27);
+                var vtk = wv.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 20);   // #77 (LtJaeger, Nellis): the VFR clearance named the departure, the takeoff clearance only names it again
+                wv.Tick(a0, none, 25); var vci = wv.OnTranscript("Kutaisi Approach, Enfield 11, airborne", a0, none, 27);
                 var vm = new List<Msg>(); qs = 30;
                 foreach (var (m, p) in new[] { (3000.0, ap), (3000.0, e.At(-e.Len - 13 * NM, 0)), (3000.0, pb), (3000.0, pb) })
                     for (int i = 0; i < 3; i++) vm.AddRange(wv.Tick(Hi(m, p), none, qs += 5));
                 Chk(cv.Any(m => m.Text.Contains("cleared VFR departure via the Quebec departure, fly runway heading until") && m.Text.Contains("radar service until Bravo, squawk")) && lockOk
                     && vm.Any(m => m.Text.Contains("radar service terminated, squawk 7000, frequency change approved")) && wv.depRoute == null,
                     $"#73 VFR-Freigabe: Radardienst bis zum letzten Punkt ({lockOk}): " + J(cv) + " / " + J(vm));
+                // #77: "radar service until Bravo" promised: Tower names the departure only, no "report leaving the control zone", no release at the zone exit
+                Chk(vtk.Any(m => m.Text.Contains("after departure fly the Quebec departure, runway") && m.Text.Contains("cleared for takeoff") && !m.Text.Contains("heading") && !m.Text.Contains("proceed direct"))
+                    && !vci.Concat(vm).Any(m => m.Text.Contains("control zone") || m.Text.Contains("resume own navigation")),
+                    "#77 VFR-Abflug: Tower kurz, kein Ende an der Zonengrenze: " + J(vtk) + " / " + J(vci) + " / " + J(vm));
             }
             n += 13;
         }

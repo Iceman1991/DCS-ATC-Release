@@ -8,7 +8,7 @@ public partial class Tower
 {
     /// FLARE commands for the mission script (Program drains them after Tick and OnTranscript): FLARE;colour;x;z;delay;count;dx;dz[;orange]
     public readonly List<string> Cmds = new();
-    static readonly Dictionary<(string, string), double> flareAt = new();   // (field, colour or "mayday") -> time of the last request
+    static readonly Dictionary<(string, string), double> flareAt = new();   // (call sign|field, colour or "mayday") -> time of the last request
     public Airfield? WbDivert;   // part 4: field named by the last mayday; Program sets it as the pilot's Ch B (arrival) and clears it
     bool wbMenu, wbLand, wbVac, wbFinal;   // call came from the wheel / landing clearance wanted at any distance / runway clear call / short final flare done
     static readonly Regex WbIn = new(@"\b(?:inbound|returning to base|returning home|coming home)\b");
@@ -64,7 +64,7 @@ public partial class Tower
     bool WbSend(string col, Airfield f, double delay, int count, bool orange)
     {
         var e = f.Ends.FirstOrDefault(x => x.Name == Runway && f == F) ?? f.Ends[0];
-        var k = (f.Name, orange ? "mayday" : col);
+        var k = ($"{callsign}|{f.Name}", orange ? "mayday" : col);   // per pilot (call sign) and field: another pilot at the same field gets his flare too
         if (flareAt.TryGetValue(k, out var at) && callAt - at is >= 0 && callAt - at < (orange ? 600 : 8)) return false;
         flareAt[k] = callAt;
         Cmds.Add(FormattableString.Invariant($"FLARE;{col};{e.CX + 52 * e.Dz:0};{e.CZ - 52 * e.Dx:0};{delay:0.0};{count};{e.Dx:0.000};{e.Dz:0.000}{(orange ? ";orange" : "")}"));

@@ -298,6 +298,25 @@ sealed class Wheel : Form
     string title = Field;
     public static string Field = "ATC";   // current airfield (Program sets it), center of the wheel
     public static Func<string[]> Near = Array.Empty<string>;   // nearest airfields, Program sets it
+    public static Func<string[]> AllPlaces = Array.Empty<string>;   // all own/neutral airfields of the map, Program sets it
+    /// "Select airfield": the nearest airfields; with radio crystals (Ch B, #71) additionally every airfield of the map: "Nearest" and alphabetical pages (the wheel shows 9 entries).
+    internal static Item[] Places()
+    {
+        Item Mk(string f) => new(f, (Crystals() ? "channel B " : "switch ") + f);
+        var near = Near().Select(Mk).ToArray();
+        var all = AllPlaces();
+        return !Crystals() || all.Length <= near.Length ? near : near.Length == 0 ? Pages(all, Mk, 9) : Pages(all, Mk, 8).Prepend(new Item(L("Nächste", "Nearest"), Sub: near)).ToArray();
+    }
+    /// At most "slots" entries: the names alphabetically in groups ("Abb–Cha"), a group with more than 9 names is split again.
+    internal static Item[] Pages(string[] names, Func<string, Item> mk, int slots)
+    {
+        var s = names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (s.Length <= slots) return s.Select(mk).ToArray();
+        int g = Math.Min(slots, (s.Length + 8) / 9), size = (s.Length + g - 1) / g;
+        return Enumerable.Range(0, g).Select(i => s.Skip(i * size).Take(size).ToArray()).Where(c => c.Length > 0)
+            .Select(c => c.Length == 1 ? mk(c[0]) : new Item($"{Abbr(c[0])}–{Abbr(c[^1])}", Sub: Pages(c, mk, 9))).ToArray();
+    }
+    static string Abbr(string n) => n[..Math.Min(3, n.Length)];
     /// R8: destination of the en-route clearance: nearest airfields without carrier and the own one, first without destination (Tower: nearest airfield in departure direction).
     static Item[] Dests(string text) => Near().Where(f => f != Field && Tower.All.Any(a => a.Name == f)).Select(f => new Item(f, $"{text} to {f}"))
         .Prepend(new Item(L("Nächster in Abflugrichtung", "Next in departure direction"), text)).ToArray();
@@ -486,7 +505,7 @@ sealed class Wheel : Form
         if (JtacPick(it) is { } jp) { (items, title, mark) = (jp, it.Label, 0); Render(); return; }
         if (it.Sub != null)
         {
-            items = it.Sub.Length > 0 ? Vis(Mod(it.Sub), Fits()) : it.Text == null ? Near().Select(f => new Item(f, (Crystals() ? "channel B " : "switch ") + f)).ToArray() : Dests(it.Text); title = it.Label;
+            items = it.Sub.Length > 0 ? Vis(Mod(it.Sub), Fits()) : it.Text == null ? Places() : Dests(it.Text); title = it.Label;
             mark = Math.Max(0, Array.FindIndex(items, x => sug != null && x.Text?.EndsWith(sug.Value.Text) == true));
             Render();
             return;

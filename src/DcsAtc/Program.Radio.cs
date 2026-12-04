@@ -126,9 +126,29 @@ static partial class Program
     /// Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control (AWACS), Ch D own flight. null = no crystals for the sender, another frequency, or the field is unknown (normal routing).
     internal static (Airfield? Via, string? Role)? CrystalRoute(Pilot? p, double mhz)
     {
-        if (p == null || Warbirds.Mode == "off" || !Warbirds.Cry.TryGetValue(p.Unit, out var c)) return null;
-        Airfield? Fld(string n) => Fields.FirstOrDefault(f => f.Name == n);
-        return Warbirds.Channel(c, mhz) switch { 0 when Fld(c.Home) is { } h => (h, null), 1 when Fld(p.Arrival ?? c.Dest) is { } a => (a, null), 2 => (null, "AWACS"), 3 => (null, "Flight"), _ => null };
+        if (CryOf(p) is not { } c) return null;
+        return CryChan(p!, c, mhz) switch { var ch and (0 or 1) when CryField(p!, c, ch) is { } f => (f, null), 2 => (null, "AWACS"), 3 => (null, "Flight"), _ => null };
+    }
+
+    /// Radio crystals of a warbird pilot (Warbirds part 4), null = none or Warbirds off.
+    static Warbirds.Crystals? CryOf(Pilot? p) => p != null && Warbirds.Mode != "off" && Warbirds.Cry.TryGetValue(p.Unit, out var c) ? c : null;
+    /// Field behind Ch A (home) or Ch B (arrival, otherwise the mission destination).
+    static Airfield? CryField(Pilot p, Warbirds.Crystals c, int ch) =>
+        ch is 0 or 1 ? Fields.FirstOrDefault(f => f.Name == (ch == 0 ? c.Home : p.Arrival ?? c.Dest)) : null;
+    /// Channel (0..3) of a frequency; Ch A = Ch B on one frequency: Ch B once airborne and more than 3 NM from home (Phase away), otherwise Ch A.
+    static int CryChan(Pilot p, Warbirds.Crystals c, double mhz)
+    {
+        var ch = Warbirds.Channel(c, mhz);
+        return ch == 0 && Math.Abs(c.Ch[1] - mhz) < 0.01 && p.Tel is { } t && !Tower.OnGround(t) && Fields.FirstOrDefault(f => f.Name == c.Home) is { } h && Dist(t.X, t.Z, h.X, h.Z) > 3 * NM ? 1 : ch;
+    }
+    /// Frequencies a controller of field f answers a pilot on: a warbird pilot with crystals on his crystal (the SCR-522 is VHF only; the channel he called on if A/B,
+    /// otherwise A at home and B at the arrival field), everyone else (and ATIS, Center) on the airfield frequencies.
+    static double[]? FreqsFor(Pilot p, Airfield f, string role)
+    {
+        if (CryOf(p) is not { } c || role is "ATIS" or "Center") return FieldFreqs(f, role);
+        var ch = CryChan(p, c, p.CalledOn);
+        if (ch is not (0 or 1)) ch = f.Name == (p.Arrival ?? c.Dest) && f.Name != c.Home ? 1 : 0;
+        return new[] { c.Ch[ch] };
     }
 
     /// Warbirds part 4 (under TowerLock): "channel B <field>" / "set arrival ..." sets Ch B (arrival), "check crystals" / "radio card" reads the card; null = something else.
@@ -139,8 +159,12 @@ static partial class Program
         Airfield? Fld(string name) => Fields.FirstOrDefault(f => f.Name == name);
         if (Regex.IsMatch(n, @"\b(?:(?:check|show|read)(?: my)?(?: radio)? crystals?|radio card)\b"))
             return new Tx(Warbirds.Card(c, p.Arrival ?? c.Dest), "Tower", Fld(c.Home)?.Station ?? "Tower", p.Gid, Freqs: new[] { c.Ch[0] }, Side: p.Coalition);
-        if (Regex.Match(n, @"\b(?:channel (?:b|bravo)|set arrival|destination|landing field|alternate)\b(.*)$") is not { Success: true } m
-            || Tower.ByName(Fields.Where(f => Served(p.Coalition, f)), w => Regex.IsMatch(m.Groups[1].Value, $@"\b{w}\b")) is not { } to) return null;   // ponytail: exact name words only, no fuzzy match (addon: Levenshtein)
+        if (Regex.Match(n, @"\b(?:channel (?:b|bravo)|set arrival|destination|landing field|alternate)\b(.*)$") is not { Success: true } m) return null;
+        var served = Fields.Where(f => Served(p.Coalition, f)).ToList();
+        var tail = Regex.Split(m.Groups[1].Value, "[^a-z]+").Where(x => x.Length >= 4).ToArray();
+        // #71: misheard name ("Asville" for Azeville): exact name words first, then the closest name word of 5+ letters within 1 (2 from 7 letters) edits
+        if ((Tower.ByName(served, w => Regex.IsMatch(m.Groups[1].Value, $@"\b{w}\b"))
+             ?? served.SelectMany(f => f.Name.ToLowerInvariant().Split('-', ' ').Where(w => w.Length >= 5).SelectMany(w => tail.Select(t => (f, w, d: Tower.Lev(w.ToCharArray(), t.ToCharArray()))))).Where(x => x.d <= (x.w.Length >= 7 ? 2 : 1)).OrderBy(x => x.d).Select(x => x.f).FirstOrDefault()) is not { } to) return null;
         p.Arrival = to.Name;
         return new Tx($"{Tower.SpokenCallsign(p.Callsign)}, Channel B set to {to.Name.Replace('-', ' ')} Tower.", "Tower", to.Station, p.Gid, Freqs: new[] { c.Ch[1] }, Side: p.Coalition);
     }
@@ -738,7 +762,7 @@ static partial class Program
                 var role = to ?? msgs.FirstOrDefault(m => m.Role != "Info")?.Role ?? "Tower";
                 if (role == "Approach" && (msgs.Any(m => m.Role == "Departure") || tw.Dep(role) == "Departure")) role = "Departure";   // radio wheel "Approach: …" after handover on departure
                 if (!Cfg.Frequencies.ContainsKey(role) && role != "Departure") role = "Tower";   // Departure: own frequency (AirfieldFrequencies)
-                outq.Add(new Tx(PilotCall(tw.F, role, p, spoken, role == "Center" ? tw.StationOf(role) : null), role, p.Callsign, p.Gid, true, PilotVoiceFor(p.Unit), Freqs: role == "Center" ? new[] { tw.CenFreq } : FieldFreqs(tw.F, role), Prio: 0, Side: p.Coalition));
+                outq.Add(new Tx(PilotCall(tw.F, role, p, spoken, role == "Center" ? tw.StationOf(role) : null), role, p.Callsign, p.Gid, true, PilotVoiceFor(p.Unit), Freqs: role == "Center" ? new[] { tw.CenFreq } : FreqsFor(p, tw.F, role), Prio: 0, Side: p.Coalition));
             }
             bool emg = intent == "emergency" && conf >= MinConf && other == null && tw.Emergency;   // R359: reply to an emergency call (also without signal word) goes first, no "stand by"
             outq.AddRange(msgs.Select(m => emg ? ToTx(q, m) with { Prio = 0 } : ToTx(q, m)));
@@ -863,10 +887,11 @@ static partial class Program
         var act = pilots.Where(p => p.Active != null && Served(p.Coalition, p.Active.F)).Select(p => p.Active!.F);   // N1: own and neutral airfields only
         var near = pilots.Where(p => p.Tel != null).SelectMany(p => Fields.Where(f => Served(p.Coalition, f)).OrderBy(f => Dist(p.Tel!.X, p.Tel.Z, f.X, f.Z)).Take(2));
         bool atc = On("atc");   // modules switched off: not monitored (a real AWACS/tower player answers there)
-        return Fq(act).Where(_ => atc).Concat(roles).Concat(Ops.AwacsFreq.Values.Where(_ => On("awacs"))).Concat(Fq(near).Where(_ => atc));
+        // #71: the radio crystals of the warbird pilots first (Ch B/C/D are no airfield frequencies, the limit of 20 would cut them)
+        return pilots.Where(p => CryOf(p) != null).SelectMany(p => CryOf(p)!.Ch.Where(f => f > 0)).Concat(Fq(act).Where(_ => atc)).Concat(roles).Concat(Ops.AwacsFreq.Values.Where(_ => On("awacs"))).Concat(Fq(near).Where(_ => atc));
     }
 
-    static Tx ToTx(Pilot p, Msg m) => new(m.Text, m.Role, p.Active!.StationOf(m.Role), p.Gid, Freqs: m.Role == "Center" ? new[] { p.Active.CenFreq } : FieldFreqs(p.Active.F, m.Role), Side: m.Role == "Center" ? p.Coalition : SideOf(p.Active.F, p),
+    static Tx ToTx(Pilot p, Msg m) => new(m.Text, m.Role, p.Active!.StationOf(m.Role), p.Gid, Freqs: m.Role == "Center" ? new[] { p.Active.CenFreq } : FreqsFor(p, p.Active.F, m.Role), Side: m.Role == "Center" ? p.Coalition : SideOf(p.Active.F, p),
         Aired: m.Role is "Approach" or "Tower" && p.Active is { } tw ? sec => tw.Aired(Now(), m.Text, m.Role, sec) : null, MaxAge: m.MaxAge);
 
     /// Ground/Tower/Approach/Departure of an airfield (Airfield.FreqsOf): own from AirfieldFrequencies, otherwise its DCS frequency (UHF, VHF), null = the one from the config;

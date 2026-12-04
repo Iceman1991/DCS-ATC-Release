@@ -3756,6 +3756,12 @@ public partial class Tower
                 var wbCol = wbF.Cmds.Select(c => c.Split(';')[1]).ToList();
                 Check(string.Join(",", wbCol) == "green,red,yellow,green" && wbF.Cmds[2].Split(';')[5] == "1" && wbF.Cmds[1].Split(';')[5] == "2" && wbG.Cmds.Count == 0, "Warbirds Fackeln aus den Antworten: gruen/rot/gelb, 8 s Sperre je Feld und Farbe, F-16 keine: " + string.Join(" | ", wbF.Cmds));
 
+                // #71: the cooldown is per pilot: a second pilot at the same field and second gets his green flare as well
+                flareAt.Clear();
+                var wbP = new Tower("Enfield 1-1") { AcType = "P-51D" }; var wbQ = new Tower("Uzi 2-1") { AcType = "P-51D" };
+                wbP.callAt = wbQ.callAt = 100; wbP.Say("Enfield 1-1, runway 25, cleared for takeoff."); wbQ.Say("Uzi 2-1, runway 25, cleared for takeoff."); wbP.callAt = wbQ.callAt = 103; wbP.Say("Enfield 1-1, runway 25, cleared for takeoff.");
+                Check(wbP.Cmds.Count == 1 && wbQ.Cmds.Count == 1, $"Warbirds Fackel-Sperre je Pilot: zwei Piloten am selben Feld bekommen je eine Fackel, derselbe nicht zweimal in 8 s: {wbP.Cmds.Count}/{wbQ.Cmds.Count}");
+
                 // short final: one green flare within 1.8 NM below 950 ft after the landing clearance
                 flareAt.Clear();
                 var wbS = wb3T("P-51D", Phase.ClearedLand, 1.5); wbS.callAt = 500;
@@ -5296,6 +5302,12 @@ public partial class Tower
         var ps = Program.ForPiper("Viper one two, SAM west. Mud spike, SA-2, east. Ramstein Tower, Ramsteiner");
         Program.Cfg.Pronunciation.Remove("Ramstein");
         Check(ps == "Viper one-two, sam west. Mud spike, S-A-2, east. Rahm-shtine Tower, Ramsteiner", "Piper: Aussprache SAM, SA-2, Pronunciation: " + ps);
+
+        // #77 (LtJaeger, Nellis): Piper rushes a sentence of ~48+ words (57-word takeoff clearance in 12 s, about 290 wpm): split it at a comma; the 36-word clearance and shorter ones stay
+        var longT = "Raider two one, after departure Gate 5 departure, proceed direct Flex, cross Flex at or below 3000, Fyttr at or above 10200, Beatty at or below flight level one eight zero, Mopar at or below flight level one eight zero, then own navigation, runway zero three left, wind three one zero degrees, eight knots, cleared for takeoff.";
+        var shortT = "Raider two one, Nellis Ground, cleared to Mopar via the Gate 5 departure, climb and maintain 5000, expect 11000 ten minutes after departure, departure frequency three eight five decimal four, squawk five three three three.";
+        var lp = Program.ForPiper(longT);
+        Check(lp.Contains(". ") && lp.Split(". ").All(s => s.Split(' ').Length <= 40) && !Program.ForPiper(shortT).Contains(". "), "#77 Piper: Satz ueber 40 Woerter am Komma geteilt: " + lp);
 
         // --- RW1 (A8-A12): runway occupied, takeoff clearances, go-around
         {
