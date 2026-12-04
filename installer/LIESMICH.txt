@@ -1,4 +1,4 @@
-DCS-ATC 0.91.0 BETA – sprechende Flugsicherung für DCS World (alle Karten, getestet im Kaukasus)
+DCS-ATC 0.91.1 BETA – sprechende Flugsicherung für DCS World (alle Karten, getestet im Kaukasus)
 =====================================================================
 
 !! BETA-VERSION !!
