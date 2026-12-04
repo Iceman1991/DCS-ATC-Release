@@ -297,6 +297,8 @@ static class Kneeboard
             "  request vectors         " + L("Abfangführung zum Feind", "intercept onto the enemy"),
             "  request stern conversion " + L("ins Heck", "onto its tail"),
             "  judy / tally / abort    " + L("Führung beenden", "end the intercept"),
+            "  request identify        " + L("zur Sichtidentifikation", "intercept and identify"),
+            "  visual ID               " + L("bogey erkannt, an alle", "bogey seen, to everyone"),
             "  checking out",
             "",
             L("Übergabe: \"contact <Station> <Frequenz>\"", "Handover: \"contact <station> <frequency>\""),

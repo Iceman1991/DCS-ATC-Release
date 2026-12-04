@@ -60,7 +60,7 @@ partial class Ops
     public bool TacOn => tac != null;   // radio wheel: judy / tally / abort only then
     const double TacFuel = 0.2;         // A3d: internal fuel below this share: no intercept
 
-    List<Call> TacStart(Grp g, Telemetry t, Me me, double now, bool conversion = false)
+    List<Call> TacStart(Grp g, Telemetry t, Me me, double now, bool conversion = false, bool identify = false)
     {
         if (me.Fuel is >= 0 and < TacFuel) return new() { A($"{Cs(me)}, {awName}, negative, bingo for intercept, RTB.") };
         if (Abm.Want(side, Flight(me), g.Ids!, Nm(g), g.Count, now, post: false) is { } by) return new() { A($"{Cs(me)}, {awName}, skip it, {Nm(g)} {by} targeted.") };
@@ -68,6 +68,7 @@ partial class Ops
         if (tac == null) (tacFrom, tacCalls) = (now, 0);
         tacCalls++; tacSeen = now;
         (tac, tacAt, tacSpd, ask, dirAt) = (g.Ids, now, "", null, now);
+        tacVid = identify;
         (stern, sternLeg, sternSide, tacTanks) = (conversion, 0, (t.Z - g.Lead.Z) * Math.Cos(g.Lead.Hdg) - (t.X - g.Lead.X) * Math.Sin(g.Lead.Hdg) >= 0 ? 1 : -1, false);
         if (stern) SternStep(g.Lead, t);
         return new() { A(TacText(g, t, me, true)) };
@@ -118,7 +119,7 @@ partial class Ops
             TacEnd(done ? "im Heck des Ziels" : "merged", done ? "on the target's tail" : "merged", now);
             if (g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180)) return null;
             foreach (var id in g.Ids!) mergeTold[id] = now;
-            return A(done ? TacDone(g, t, me) : $"{Cs(me)}, {awName}, {(Stored(g) is { } s ? s + " " : "")}merged.");
+            return A(tacVid ? $"{Cs(me)}, {awName}, merged, report type." : done ? TacDone(g, t, me) : $"{Cs(me)}, {awName}, {(Stored(g) is { } s ? s + " " : "")}merged.");
         }
         if (!turnIn && now - tacAt < TacSec) return null;   // the turn behind it is called at once
         tacAt = dirAt = now; tacCalls++;   // dirAt: his "left zero six zero" gets no "say again" (LD14)
@@ -144,7 +145,7 @@ partial class Ops
         var spd = d > 5 * NM && tt <= 0 ? "gate" : d > 15 * NM && s < a.Speed + 25 ? "buster" : d <= 5 * NM && s > a.Speed + 75 && HdgDiff(a.Hdg * 180 / Math.PI, brg) < 60 ? "reduce speed" : "";
         var sp = spd == "" || spd == tacSpd ? "" : ", " + spd;
         tacSpd = spd;
-        var head = $"{Cs(me)}, {awName}";
+        var head = $"{Cs(me)}, {awName}{(first && tacVid ? ", intercept and identify, report type" : "")}";
         var way = turnIn ? (sternSide > 0 ? "right" : "left") : Math.Abs(turn) > 5 ? (turn > 0 ? "right" : "left") : "";
         if (Soviet(me))
         {
@@ -308,7 +309,7 @@ partial class Ops
                   $"A3d Debriefing: {Db(lostT.O)} // {Db(fuelT.O)} // {Db(deadT.O)} // {Db(oj)}");
             var menu = Wheel.All.First(i => i.Label == "AWACS").Sub!;
             var tacMenu = menu[^1].Sub!.Select(i => i.Text).ToList();
-            check(menu.Length <= 9 && tacMenu.SequenceEqual(new[] { "AWACS: request vectors", "AWACS: request stern conversion", "AWACS: judy", "AWACS: tally", "AWACS: abort intercept" })
+            check(menu.Length <= 9 && tacMenu.SequenceEqual(new[] { "AWACS: request vectors", "AWACS: request stern conversion", "AWACS: judy", "AWACS: tally", "AWACS: abort intercept", "AWACS: request identify", "AWACS: visual ID" })
                   && Kneeboard.GciLines(new[] { new Station("Darkstar", "FPS-117", 0, 0, true, 262.1, new()) { Name = "Darkstar" } })!.Any(l => l.Contains("request stern conversion")),
                   "A3d Funkrad und Kneeboard: " + string.Join(", ", tacMenu));
             // no enemy, or the way home asked: the home heading as before; a station named like a field does not count

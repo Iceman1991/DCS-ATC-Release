@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using static DcsAtc.Tower;
 
 namespace DcsAtc;
@@ -87,10 +88,40 @@ partial class Ops
         return len < 1 ? null : Sams.GetValueOrDefault(me.Coalition)?.FirstOrDefault(s => EntryDist(s, t.X, t.Z, px / len, pz / len) is { } e && e <= Math.Min(len, SamWarnNm * NM));
     }
 
+    // A5c: visual identification. "request identify" talks him onto the nearest bogey; his "visual ID" within 5 NM of it declares it hostile with its type to everyone.
+    const double VidNm = 5;
+    bool tacVid;                                                   // the running tactical control is to identify
+    static readonly Dictionary<int, HashSet<int>> visId = new();   // side -> units a flight of the side has identified by eye
+    static readonly Regex VidDone = new(@"\b(?:visual(?:ly)? (?:id|i d|identification|identified)|vid (?:complete|hostile|bandit)|identified)\b");
+    static readonly Regex VidWant = new(@"\b(?:identify|identification|vid)\b");
+
+    /// The pilot's request ("identify", "request visual ID") or report ("visual ID, hostile"); null = neither. ponytail: the type comes from the mission, not from what he says
+    List<Call>? VidCall(string n, List<Grp> groups, Me me, Telemetry t, double now)
+    {
+        bool done = VidDone.IsMatch(n) && !Has(n, "request", "requesting", "intercept and");
+        if (!done && !VidWant.IsMatch(n) && !VidDone.IsMatch(n)) return null;
+        if (!done && tac != null && tacVid && !Has(n, "request", "requesting")) return new();   // readback of "intercept and identify"
+        var c = Cs(me);
+        var bogeys = groups.Where(g => !g.Hostile).ToList();   // nearest first
+        if (bogeys.Count == 0) return new() { A($"{c}, {awName}, {(groups.Count == 0 ? "clean" : "negative, no bogey")}.") };
+        if (!done)
+            return TacStart(bogeys.FirstOrDefault(g => Said(g, groups, n)) ?? bogeys.FirstOrDefault(Own) ?? bogeys.FirstOrDefault(g => Tgt(g) == "") ?? bogeys[0], t, me, now, identify: true);
+        var g = bogeys.FirstOrDefault(g => tac != null && g.Ids!.Any(tac.Contains)) ?? bogeys[0];
+        if (Dist(t.X, t.Z, g.Lead.X, g.Lead.Z) is var d && d > VidNm * NM) return new() { A($"{c}, {awName}, negative, {Nm(g)} {MilesTxt(d)}, close for visual ID.") };
+        if (!visId.TryGetValue(me.Coalition, out var v)) visId[me.Coalition] = v = new();
+        v.UnionWith(g.Ids!);
+        if (tac != null && g.Ids!.Any(tac.Contains)) TacEnd("identifiziert", "identified", now);
+        var seen = g with { Hostile = true, Known = true };
+        Told(new[] { seen }, t, now); Fill(seen, true);   // heard: no second "hostile" for it
+        foreach (var id in g.Ids!) net[$"{me.Coalition}:{awFreq}:decl:{id}"] = (now, this);
+        var say = $"{awName}, {Nm(seen)}, visual ID, hostile, {TypeSay(g.Lead.Type)}{(g.Count > 1 ? ", " + g.Parts[1] : "")}{(Bull() != null ? ", " + Loc(seen, t) : "")}.";
+        return ToAll(say) is { } all ? new() { all } : new();
+    }
+
     internal static void ZoneTest(Action<bool, string> check)
     {
         var (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0) = (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle);
-        void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); cleanAt.Clear(); }
+        void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); cleanAt.Clear(); visId.Clear(); }
         try
         {
             (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (new() { 1, 2 }, new(), new(), new(), new(), new(), 0, 6, "auto");
@@ -159,6 +190,25 @@ partial class Ops
             var hold = Tac(0, close, "MiG-21Bis", 1, 200);
             for (var i = 12; i <= 40; i += 14) hold.Said += " | " + string.Join(" | ", hold.O.Tick(new Me("Enfield 1-1", At(0) with { Ias = 200 }, "MiG-21Bis", 1), new[] { close }, i).Select(c => c.Text));
             check(free.Said.Contains("heading") && hold.Said.Contains("weapons hold") && !hold.Said.Contains("launch authorised"), $"A5b sowjetisch: keine Startfreigabe bei weapons hold: {hold.Said}");
+
+            // A5c: unit 77 is detected, its type unknown -> bogey until somebody has seen it
+            MissionWz = new();
+            Detected = new() { [2] = new() { [77] = false } };
+            var bg = mig with { X = 40 * NM, Type = "MiG-21Bis" };
+            Fresh(); var v = new Ops();
+            List<Call> Say(Ops o, string s, double nm, double sec) => o.OnTranscript("AWACS", "Magic, Enfield 1-1, " + s, Pl(At(nm)), new[] { bg }, f, sec).ToList();
+            string Txt(List<Call> l) => string.Join(" | ", l.Select(c => c.Text));
+            var go = Txt(Say(v, "request visual ID", 0, 0)); var rb = Txt(Say(v, "intercept and identify, report type", 0, 3));
+            var early = Txt(Say(v, "visual ID, hostile", 0, 20));
+            var merge = string.Join(" | ", v.Tick(Pl(At(37.5)), new[] { bg }, 40).Select(c => c.Text));
+            check(go.StartsWith("Enfield one one, Magic, intercept and identify, report type, vector ") && go.Contains("bogey") == false && rb == ""
+                  && early == "Enfield one one, Magic, negative, single group 40 miles, close for visual ID." && merge == "Enfield one one, Magic, merged, report type.", $"A5c identify führt hin: {go} / '{rb}' / {early} / {merge}");
+            var seenIt = Say(v, "visual ID, hostile, MiG 21", 37.5, 60);
+            var other = Txt(new Ops().OnTranscript("AWACS", "Magic, Colt 1-1, bogey dope", new Me("Colt 1-1", At(20), "F-16C", 2), new[] { bg }, f, 90).ToList());
+            check(seenIt is [{ All: true, Text: "Magic, single group, visual ID, hostile, MiG 21Bis." }] && other.Contains("hostile") && !other.Contains("bogey") && !v.TacOn, $"A5c Meldung an alle: {Txt(seenIt)} // {other}");
+            Fresh(); var running = new Ops(); Say(running, "identify", 0, 0); var done = Txt(Say(running, "identified, it's a bandit", 36, 30));
+            var none = Txt(Say(new Ops(), "identify", 0, 100));
+            check(done.Contains("visual ID, hostile") && !running.TacOn && running.Debrief.Any(l => l.Contains("identifi")) && none == "Enfield one one, Magic, negative, no bogey.", $"A5c Ende der Führung, nichts mehr zu identifizieren: {done} // {none}");
         }
         finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0); Fresh(); }
     }
