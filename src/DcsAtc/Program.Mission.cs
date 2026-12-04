@@ -140,6 +140,7 @@ static partial class Program
         var gci = new HashSet<int>();
         var stn = new Dictionary<int, List<Ops.Station>>(); var noAlt = new HashSet<int>();   // A1/A2: ground radar stations per side, units only 2D radars see
         var sams = new Dictionary<int, List<Ops.Sam>>();   // A5a: missile zones per side
+        var wzs = new List<Ops.Wz>();                      // A5b: weapons status zones
         var boats = new List<Carrier.Boat>();
         var radars = new List<Carrier.RadarShip>();
         var fu = new Dictionary<string, Flights.Unit>();
@@ -182,6 +183,7 @@ static partial class Program
                         break;
                     case "E" when p.Length >= 8: { var (es, st) = Ops.StationLine(p); if (!stn.TryGetValue(es, out var el)) stn[es] = el = new(); el.Add(st); break; }   // A1: E;side;group;type;x;z;dim;freq;units seen
                     case "M" when p.Length >= 6: { var (ms, s) = Ops.SamLine(p); if (!sams.TryGetValue(ms, out var sl)) sams[ms] = sl = new(); sl.Add(s); break; }   // A5a: M;side;group;x;z;reach
+                    case "V" when p.Length >= 6: wzs.Add(Ops.WzLine(p)); break;   // A5b: V;side;status;x;z;r;name
                     case "W" when p.Length >= 6:   // W;name;wx;wz;t;p[;side]
                         wx[p[1]] = (D(2), D(3), D(4), D(5));
                         if (p.Length > 6) FieldSide(p[1], (int)D(6));
@@ -231,7 +233,7 @@ static partial class Program
         Warbirds.Cry = cry;
         Warbirds.Ground = gnd;
         foreach (var (es, el) in stn) Ops.NameStations(el, es, Tower.All);
-        (Ops.Stations, Ops.NoAlt, Ops.Sams) = (stn, noAlt, sams);
+        (Ops.Stations, Ops.NoAlt, Ops.Sams, Ops.MissionWz) = (stn, noAlt, sams, wzs);
         WriteGciPage();
         Ops.Detected = det;
         Ops.Gci = gci;

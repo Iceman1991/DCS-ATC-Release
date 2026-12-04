@@ -176,7 +176,9 @@ local function hasTask(s) for _, x in ipairs(tasks) do if x:find(s, 1, true) the
 
 -- A17: range zone of the mission and a red tank in it
 env.mission.triggers = { zones = { { name = "Range Alpha", x = 20000, y = 0, radius = 3000 }, { name = "Range 62 268.5", x = 26000, y = 0, radius = 1000 },
-  { name = "Dogbone Range 268.5", x = 32000, y = 0, radius = 500 }, { name = "Orange zone", x = 38000, y = 0, radius = 500 } } }   -- the word Range anywhere counts, "Orange" not   -- #56: second range, own name and frequency
+  { name = "Dogbone Range 268.5", x = 32000, y = 0, radius = 500 }, { name = "Orange zone", x = 38000, y = 0, radius = 500 },   -- the word Range anywhere counts, "Orange" not   -- #56: second range, own name and frequency
+  { name = "WEAPONS HOLD blue Kobuleti", x = 1000, y = 2000, radius = 9000 }, { name = "Weapons-Free - North", x = 0, y = 0, verticies = { { x = 3000, y = 4000 } } },   -- A5b: V lines
+  { name = "Weapons depot", x = 5, y = 5, radius = 100 } } }
 tank = unit("Tank1", 20000, 0, nil, 1)
 function tank:getTypeName() return "T-72B" end
 tank2 = unit("Tank2", 26000, 0, nil, 1); function tank2:getTypeName() return "BMP-2" end   -- #56: target of the second range
@@ -988,6 +990,7 @@ do
   run(T + 3)
   local s = "\n" .. stateFile()
   assert(s:find("\nM;1;Kub  1;2000;2000;25000\n", 1, true) and not s:find("Igla", 1, true), "A5a: M-Zeile je Stellung ab 10 km: " .. s)
+  assert(s:find("\nV;2;hold;1000;2000;9000;Kobuleti\n", 1, true) and s:find("\nV;0;free;0;0;5000;North\n", 1, true) and not s:find("depot", 1, true), "A5b: V-Zeile je Waffenstatus-Zone: " .. s)
   for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
   run(T + 3); assert(not stateFile():find("M;1;", 1, true), "A5a: Stellung weg, keine M-Zeile")
 end

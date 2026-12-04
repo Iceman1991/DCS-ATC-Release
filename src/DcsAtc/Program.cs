@@ -30,6 +30,7 @@ public class Config
     public string[] AwacsBraaTypes { get; set; } = [];   // Issue #72: aircraft type prefixes (F-4E, F-5E; case-insensitive) whose pilot gets AWACS picture replies in BRAA instead of bullseye
     public List<QraEntry> Qra { get; set; } = new();   // A4: alert airfields [{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]: players of that side parked there are scrambled when an enemy comes within RangeNm
     public string GciStyle { get; set; } = "auto";     // A3c: wording of the intercept control: nato, soviet, auto (Soviet for a red player in a MiG / Su without datalink)
+    public List<WeaponZone> WeaponZones { get; set; } = new();   // A5b: sectors with a weapons status [{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]
     public double AwacsNewGroupNm { get; set; } = 200; // AWACS reports new groups (and picture clean) within this radius, 40-200 NM
     public bool AwacsMissionFreq { get; set; } = true;  // forum (JSF_Aggie): false = DCS-ATC's AWACS stays on Frequencies "AWACS", whatever frequency the AWACS group has in the mission (DCS's own AWACS calls keep the mission frequency)
     public Dictionary<string, double> OnSpeedAoa { get; set; } = new();   // LSO: on-speed AoA in degrees per type prefix, added to the built-in table (Carrier.OnSpeedDefault) or replacing a value there (calibrate with the log "[LSO] AoA im Mittel")
@@ -1174,7 +1175,7 @@ static partial class Program
         Tower.AltimeterUnit = Cfg.AltimeterUnit.ToLowerInvariant();
         Warbirds.Mode = Cfg.Warbirds.ToLowerInvariant(); Warbirds.Center = Cfg.WarbirdCenter;
         (Ops.AwacsBullseye, Ops.NewGroupNm) = (Cfg.AwacsBullseye, Math.Clamp(Cfg.AwacsNewGroupNm, 40, 200)); Ops.AwacsBraaTypes = Cfg.AwacsBraaTypes ?? [];
-        Ops.Qra = Cfg.Qra ?? []; Ops.GciStyle = Cfg.GciStyle ?? "auto";
+        Ops.Qra = Cfg.Qra ?? []; Ops.GciStyle = Cfg.GciStyle ?? "auto"; Ops.WeaponZones = Cfg.WeaponZones ?? [];
         Carrier.OnSpeedAoa = new(Carrier.OnSpeedDefault);
         foreach (var kv in Cfg.OnSpeedAoa) Carrier.OnSpeedAoa[kv.Key] = kv.Value;
         Ops.Vectors = Cfg.TankerVectors;

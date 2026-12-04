@@ -3,76 +3,163 @@ using static DcsAtc.Tower;
 
 namespace DcsAtc;
 
-/// A5 (ROADMAP-PLAN part A): air defence zones. A5a: every ground group of the mission with surface-to-air missiles of 10 km reach or more is a zone
-/// (M;side;group;x;z;reach in m); a checked-in pilot flying toward one of his own side is warned once, 10 miles before its edge. Speech only.
+/// A5b: config "WeaponZones": a sector with its weapons status ("free", "tight", "hold"); centre, radius (default 20 NM) and side as in CenterSectors.
+public class WeaponZone : CenterSector
+{
+    public string Status { get; set; } = "";
+    public WeaponZone() => RadiusNm = 20;
+}
+
+/// A5 (ROADMAP-PLAN part A): air defence zones, speech only. A5a: every ground group of the mission with surface-to-air missiles of 10 km reach or more is a zone
+/// (M;side;group;x;z;reach in m); a checked-in pilot flying toward one of his own side is warned once, 10 miles before its edge.
+/// A5b: weapons status per sector from config "WeaponZones" or trigger zones "WEAPONS FREE/TIGHT/HOLD ..." (V;side;status;x;z;r;name, side 0 = both), announced on entry;
+/// an intercept that leads into a missile zone of the own side is broken off.
 partial class Ops
 {
     internal record Sam(string Group, double X, double Z, double R);
     /// Side -> missile zones of the mission.
     public static Dictionary<int, List<Sam>> Sams = new();
-    internal static (int Side, Sam S) SamLine(string[] p)
+    internal static (int Side, Sam S) SamLine(string[] p) => (int.Parse(p[1]), new(p[2], Inv(p[3]), Inv(p[4]), Inv(p[5])));
+    static double Inv(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+
+    internal record Wz(string Status, string Name, int Side, double X, double Z, double R);
+    public static List<WeaponZone> WeaponZones = new();   // config
+    public static List<Wz> MissionWz = new();             // trigger zones
+    internal static Wz WzLine(string[] p) => new(p[2], p.Length > 6 ? p[6] : "", int.Parse(p[1]), Inv(p[3]), Inv(p[4]), Inv(p[5]));
+
+    /// The status that counts at a point for one side: the most restrictive of all sectors around it; null = in none.
+    internal static (string Name, string Status)? WeaponsAt(int side, double x, double z) =>
+        WeaponZones.Where(w => w.Fits(side) && Dist(x, z, w.Pos.X, w.Pos.Z) <= w.RadiusNm * NM).Select(w => (w.Name, Status: (w.Status ?? "").ToLowerInvariant()))
+        .Concat(MissionWz.Where(w => (w.Side == 0 || w.Side == side) && Dist(x, z, w.X, w.Z) <= w.R).Select(w => (w.Name, w.Status)))
+        .Where(w => w.Status is "free" or "tight" or "hold").OrderByDescending(w => w.Status == "hold" ? 2 : w.Status == "tight" ? 1 : 0)
+        .Select(w => ((string, string)?)w).FirstOrDefault();
+    /// No launch clearance while he or his target is in a "weapons hold" sector.
+    static bool Held(Me me, Telemetry t, Traffic a) => WeaponsAt(me.Coalition, t.X, t.Z)?.Status == "hold" || WeaponsAt(me.Coalition, a.X, a.Z)?.Status == "hold";
+
+    string? wzSaid; double wzSeen;
+    /// Entering a sector (or a change of the status that counts): once; the same one again only after 2 minutes outside all sectors. Cleared on the ground.
+    Call? WeaponsEntry(Me me, Telemetry t, double now)
     {
-        double D(int i) => double.Parse(p[i], CultureInfo.InvariantCulture);
-        return (int.Parse(p[1]), new(p[2], D(3), D(4), D(5)));
+        if (t.Agl <= 0) { wzSaid = null; return null; }
+        if (stBlind) return null;
+        if (WeaponsAt(me.Coalition, t.X, t.Z) is not { } w) { if (now - wzSeen > 120) wzSaid = null; return null; }
+        wzSeen = now;
+        if (wzSaid == w.Name + "|" + w.Status) return null;
+        wzSaid = w.Name + "|" + w.Status;
+        return A($"{Cs(me)}, {awName}, {(w.Name == "" ? $"weapons {w.Status} in this sector" : $"entering {w.Name} sector, weapons {w.Status}")}.");
     }
 
     const double SamWarnNm = 10;
     readonly HashSet<string> samTold = new();
 
-    /// Own zone ahead (the track goes through it) with at most 10 NM to its edge. Once per site; again only after he was 20 NM clear of it. Sites that overlap count as one,
+    /// Distance along a track from (x, z) in the unit direction (hx, hz) until it enters the zone; null = it misses it or starts inside.
+    static double? EntryDist(Sam s, double x, double z, double hx, double hz)
+    {
+        double dx = s.X - x, dz = s.Z - z, along = dx * hx + dz * hz, cross = dx * hz - dz * hx;
+        return along > 0 && Math.Abs(cross) < s.R && Dist(x, z, s.X, s.Z) > s.R ? along - Math.Sqrt(s.R * s.R - cross * cross) : null;
+    }
+
+    /// Own zone ahead (the track goes into it) with at most 10 NM to its edge. Once per site; again only after he was 20 NM clear of it. Sites that overlap count as one,
     /// a site he is already in (takeoff from a defended field) is not announced. Cleared on the ground.
     Call? SamCaution(Me me, Telemetry t)
     {
         if (t.Agl <= 0) { samTold.Clear(); return null; }
         if (stBlind || Sams.GetValueOrDefault(me.Coalition) is not { } l) return null;
-        double hx = Math.Cos(t.Hdg), hz = Math.Sin(t.Hdg);
         void Mark(Sam s) { foreach (var o in l.Where(o => Dist(o.X, o.Z, s.X, s.Z) < o.R + s.R)) samTold.Add(o.Group); }
         foreach (var s in l.OrderBy(s => Dist(t.X, t.Z, s.X, s.Z) - s.R))
         {
-            double dx = s.X - t.X, dz = s.Z - t.Z, along = dx * hx + dz * hz, cross = dx * hz - dz * hx, d = Dist(t.X, t.Z, s.X, s.Z);
+            var d = Dist(t.X, t.Z, s.X, s.Z);
             if (d <= s.R) { Mark(s); continue; }
             if (d > s.R + 20 * NM) samTold.Remove(s.Group);
-            if (along <= 0 || Math.Abs(cross) >= s.R || samTold.Contains(s.Group)) continue;
-            var edge = along - Math.Sqrt(s.R * s.R - cross * cross);
-            if (edge > SamWarnNm * NM) continue;
+            if (samTold.Contains(s.Group) || EntryDist(s, t.X, t.Z, Math.Cos(t.Hdg), Math.Sin(t.Hdg)) is not { } edge || edge > SamWarnNm * NM) continue;
             Mark(s);
-            return A($"{Cs(me)}, {awName}, caution, friendly SAM zone {MilesTxt(edge)} ahead, weapons tight.");
+            return A($"{Cs(me)}, {awName}, caution, friendly SAM zone {MilesTxt(edge)} ahead, weapons {WeaponsAt(me.Coalition, s.X, s.Z)?.Status ?? "tight"}.");
         }
         return null;
     }
 
+    /// The way to the intercept point goes into a missile zone of the own side within 10 NM (he is still outside it).
+    Sam? SamOnPath(Me me, Telemetry t, Traffic a)
+    {
+        double px = a.X - t.X, pz = a.Z - t.Z, vx = a.Speed * Math.Cos(a.Hdg), vz = a.Speed * Math.Sin(a.Hdg), tt = CutTime(px, pz, vx, vz, Tas(t));
+        px += vx * tt; pz += vz * tt;
+        var len = Math.Sqrt(px * px + pz * pz);
+        return len < 1 ? null : Sams.GetValueOrDefault(me.Coalition)?.FirstOrDefault(s => EntryDist(s, t.X, t.Z, px / len, pz / len) is { } e && e <= Math.Min(len, SamWarnNm * NM));
+    }
+
     internal static void ZoneTest(Action<bool, string> check)
     {
-        var (gci0, st0, det0, sam0) = (Gci, Stations, Detected, Sams);
+        var (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0) = (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle);
         void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); cleanAt.Clear(); }
         try
         {
-            (Gci, Stations, Detected) = (new() { 1, 2 }, new(), new());
+            (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (new() { 1, 2 }, new(), new(), new(), new(), new(), 0, 6, "auto");
             var f = new List<Airfield> { Airfield.Kutaisi() };
-            // pilot at (x, 0) in NM, heading in degrees; a checked-in flight, one warning list per run of positions
+            // pilot at (x, 0) in NM, heading in degrees; a checked-in flight, one list of the calls that contain the word per run of positions
             Telemetry At(double nm, double deg = 0, double agl = 6096) => new(6096, agl, 180, deg * Math.PI / 180, nm * NM, 0, 0, 0, 0);
             Me Pl(Telemetry t) => new("Enfield 1-1", t, "F-16C", 2);
-            string Fly(double deg, bool checkIn, params double[] nm)
+            string Fly(string word, double deg, bool checkIn, params double[] nm)
             {
                 Fresh(); var os = new Ops(); var said = new List<string>();
                 if (checkIn) os.OnTranscript("AWACS", "Magic, Enfield 1-1, checking in", Pl(At(nm[0], deg)), Array.Empty<Traffic>(), f, 0);
                 for (var i = 0; i < nm.Length; i++) said.AddRange(os.Tick(Pl(At(nm[i], deg)), Array.Empty<Traffic>(), 20 * (i + 1)).Select(c => c.Text));
-                return string.Join(" | ", said.Where(s => s.Contains("SAM")));
+                return string.Join(" | ", said.Where(s => s.Contains(word)));
             }
+
+            // A5a
             var (side, hawk) = SamLine("M;2;Hawk;74080;0;37040".Split(';'));   // 40 NM north, reach 20 NM
             Sams = new() { [side] = new() { hawk } };
-            var near = Fly(0, true, 0, 9, 11, 12, 15);
+            var near = Fly("SAM", 0, true, 0, 9, 11, 12, 15);
             check(side == 2 && hawk.Group == "Hawk" && near == "Enfield one one, Magic, caution, friendly SAM zone 9 miles ahead, weapons tight.", $"A5a Warnung einmal, ab 10 Meilen vor dem Rand: {near}");
-            var again = Fly(0, true, 12, 25, -2, 12);   // warned, inside, 20 NM clear, back
+            var again = Fly("SAM", 0, true, 12, 25, -2, 12);   // warned, inside, 20 NM clear, back
             check(again.Split("caution").Length == 3, $"A5a neu erst nach 20 Meilen Abstand: {again}");
-            var quiet = new[] { Fly(180, true, 12), Fly(60, true, 12), Fly(0, false, 12), Fly(0, true, 25, 19) };   // away, passing by, not checked in, already inside / leaving
+            var quiet = new[] { Fly("SAM", 180, true, 12), Fly("SAM", 60, true, 12), Fly("SAM", 0, false, 12), Fly("SAM", 0, true, 25, 19) };   // away, passing by, not checked in, already inside / leaving
             check(quiet.All(q => q == ""), $"A5a keine Warnung: {string.Join(" / ", quiet)}");
             Sams = new() { [1] = new() { hawk } };
-            var foe = Fly(0, true, 12);
+            var foe = Fly("SAM", 0, true, 12);
             Sams = new() { [2] = new() { hawk, new("Kub", hawk.X + 5 * NM, 0, 25 * NM) } };
-            var two = Fly(0, true, 8, 9, 12, 15);
+            var two = Fly("SAM", 0, true, 8, 9, 12, 15);
             check(foe == "" && two.Split("caution").Length == 2, $"A5a Feindstellung stumm, überlappende Stellungen eine Warnung: '{foe}' / {two}");
+
+            // A5b: sector from config (free, 20 NM north, radius 10) and a trigger zone inside it (hold, radius 3)
+            Sams = new();
+            WeaponZones = System.Text.Json.JsonSerializer.Deserialize<List<WeaponZone>>("""[{"Name":"Batumi","Status":"Free","X":37040,"Z":0,"RadiusNm":10},{"Name":"Senaki","Status":"free","X":37040,"Z":0,"Side":"red"}]""")!;
+            MissionWz = new() { WzLine("V;0;hold;48000;0;5556;Kobuleti".Split(';')) };   // 25.9 NM north
+            var entry = Fly("weapons", 0, true, 5, 12, 15, 25, 15, 5, 12);
+            check(entry == "Enfield one one, Magic, entering Batumi sector, weapons free. | Enfield one one, Magic, entering Kobuleti sector, weapons hold. | Enfield one one, Magic, entering Batumi sector, weapons free."
+                  && new WeaponZone().RadiusNm == 20 && new Config().WeaponZones.Count == 0, $"A5b Ansage beim Einflug, strengster Status zählt, nur eigene Seite: {entry}");
+            var later = Fly("weapons", 0, true, 12, 5, 5, 5, 5, 5, 5, 5, 12);   // 140 s outside all sectors
+            MissionWz = new() { new("tight", "", 0, 0, 0, 5000) };
+            WeaponZones = new();
+            var bare = Fly("weapons", 0, true, 0);
+            check(later.Split("entering Batumi").Length == 3 && bare == "Enfield one one, Magic, weapons tight in this sector.", $"A5b wieder nach 2 Minuten draussen, Zone ohne Name: {later} / {bare}");
+            Sams = new() { [2] = new() { hawk } };
+            MissionWz = new() { new("free", "North", 2, hawk.X, 0, 5000) };
+            var samFree = Fly("SAM", 0, true, 12);
+            check(samFree.EndsWith("weapons free."), $"A5b SAM-Warnung nennt den Status des Sektors: {samFree}");
+
+            // A3 into a zone: target 40 NM north inside the zone (reach 20 NM)
+            MissionWz = new();
+            var mig = new Traffic(77, "MiG-21Bis", hawk.X, 0, 6096, Math.PI / 2, 100, "Red 77", "", true, 1);
+            (string Said, Ops O) Tac(double nm, Traffic a, string type = "F-16C", int coal = 2, double ias = 180)
+            {
+                Fresh(); var os = new Ops(); var me = new Me("Enfield 1-1", At(nm) with { Ias = ias }, type, coal);
+                var s = os.OnTranscript("AWACS", "Magic, Enfield 1-1, request vectors", me, new[] { a }, f, 0).Select(c => c.Text).ToList();
+                for (var i = 1; i <= 3; i++) s.AddRange(os.Tick(me, new[] { a }, i).Select(c => c.Text));
+                return (string.Join(" | ", s), os);
+            }
+            var into = Tac(12, mig); var far = Tac(0, mig); var inside = Tac(25, mig);
+            check(into.Said.Contains("Enfield one one, Magic, abort, abort, friendly SAM zone, out right one seven four.") && !into.O.TacOn && into.O.Debrief.Any(l => l.Contains("SAM")) && !into.Said.Contains("caution")
+                  && !far.Said.Contains("abort") && far.O.TacOn && !inside.Said.Contains("abort") && inside.O.TacOn, $"A5b Abbruch in die SAM-Zone: {into.Said} // {far.Said} // {inside.Said}");
+            // Soviet wording: no launch clearance in a "weapons hold" sector
+            Sams = new();
+            var close = mig with { X = 7000, Z = 500, Coalition = 2, Type = "F-16C_50" };
+            var free = Tac(0, close, "MiG-21Bis", 1, 200);
+            MissionWz = new() { new("hold", "", 0, 0, 0, 20000) };
+            var hold = Tac(0, close, "MiG-21Bis", 1, 200);
+            for (var i = 12; i <= 40; i += 14) hold.Said += " | " + string.Join(" | ", hold.O.Tick(new Me("Enfield 1-1", At(0) with { Ias = 200 }, "MiG-21Bis", 1), new[] { close }, i).Select(c => c.Text));
+            check(free.Said.Contains("heading") && hold.Said.Contains("weapons hold") && !hold.Said.Contains("launch authorised"), $"A5b sowjetisch: keine Startfreigabe bei weapons hold: {hold.Said}");
         }
-        finally { (Gci, Stations, Detected, Sams) = (gci0, st0, det0, sam0); Fresh(); }
+        finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0); Fresh(); }
     }
 }
