@@ -1591,7 +1591,8 @@ local function start()
     end
   end
   local samU = {}   -- A5a: unit name -> reach of its surface-to-air missiles (m, 0 = none), asked once
-  local function samZone(g)   -- longest reach in the ground group and where it stands; nil below 10 km (MANPADS, short-range IR: no zone)
+  local heard = {}   -- A5d: group name -> ";x;z;radar type" of the last time one of its radars tracked somebody of the other side (their RWR); kept for the mission
+  local function samZone(g, side)   -- longest reach in the ground group, where it stands and what was heard of it; nil below 10 km (MANPADS, short-range IR: no zone)
     local far, at = 9999, nil
     for _, e in ipairs(g:getUnits() or {}) do
       if e:isExist() then
@@ -1608,7 +1609,14 @@ local function start()
         if samU[k] > far then far, at = samU[k], e:getPoint() end
       end
     end
-    if at then return far, at end
+    if not at then return end
+    local gn = g:getName()
+    for _, e in ipairs(g:getUnits() or {}) do
+      local ok, on, o = pcall(e.getRadar, e)
+      local ok2, c = pcall(function() return o:getCoalition() end)
+      if ok and on and o and ok2 and c == 3 - side then local p = e:getPoint() heard[gn] = string.format(";%.0f;%.0f;%s", p.x, p.z, clean(e:getTypeName())) end
+    end
+    return far, at, heard[gn] or ""
   end
   function detected()
     D = {}
@@ -1622,8 +1630,8 @@ local function start()
           if cat == Group.Category.GROUND then
             for _, e in ipairs(g:getUnits() or {}) do if e:isExist() and e:hasAttribute("EWR") then u = e break end end
             if u and not u:hasAttribute("EWR") then u = nil end
-            local reach, p = samZone(g)   -- A5a: "M;side;group;x;z;reach"
-            if reach then D[#D + 1] = string.format("M;%d;%s;%.0f;%.0f;%.0f", side, clean(g:getName()), p.x, p.z, reach) end
+            local reach, p, known = samZone(g, side)   -- A5a/A5d: "M;side;group;x;z;reach[;x;z;radar type]"
+            if reach then D[#D + 1] = string.format("M;%d;%s;%.0f;%.0f;%.0f%s", side, clean(g:getName()), p.x, p.z, reach, known) end
           end
           if u and u:isExist() and (cat == Group.Category.SHIP or u:hasAttribute("AWACS") or u:hasAttribute("EWR")) then
             if cat == Group.Category.GROUND then   -- ground radar: GCI without AWACS (V19), own station

@@ -182,7 +182,7 @@ static partial class Program
                         if (p.Length >= 5 && p[4] == "0") noAlt.Add(p[2].GetHashCode());
                         break;
                     case "E" when p.Length >= 8: { var (es, st) = Ops.StationLine(p); if (!stn.TryGetValue(es, out var el)) stn[es] = el = new(); el.Add(st); break; }   // A1: E;side;group;type;x;z;dim;freq;units seen
-                    case "M" when p.Length >= 6: { var (ms, s) = Ops.SamLine(p); if (!sams.TryGetValue(ms, out var sl)) sams[ms] = sl = new(); sl.Add(s); break; }   // A5a: M;side;group;x;z;reach
+                    case "M" when p.Length >= 6: { var (ms, s) = Ops.SamLine(p); if (!sams.TryGetValue(ms, out var sl)) sams[ms] = sl = new(); sl.Add(s); break; }   // A5a/A5d: M;side;group;x;z;reach[;heard x;z;radar type]
                     case "V" when p.Length >= 6: wzs.Add(Ops.WzLine(p)); break;   // A5b: V;side;status;x;z;r;name
                     case "W" when p.Length >= 6:   // W;name;wx;wz;t;p[;side]
                         wx[p[1]] = (D(2), D(3), D(4), D(5));

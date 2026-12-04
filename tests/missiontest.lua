@@ -984,13 +984,21 @@ do
       l[#l + 1] = u
     end
     REDGROUND[#REDGROUND + 1] = { getUnits = function() return l end, getUnit = function() return l[1] end, getName = function() return gname end }
+    return l
   end
-  site("Kub; 1", 4000, 25000)
+  local kub = site("Kub; 1", 4000, 25000)
   site("Igla", 5200)
   run(T + 3)
   local s = "\n" .. stateFile()
   assert(s:find("\nM;1;Kub  1;2000;2000;25000\n", 1, true) and not s:find("Igla", 1, true), "A5a: M-Zeile je Stellung ab 10 km: " .. s)
   assert(s:find("\nV;2;hold;1000;2000;9000;Kobuleti\n", 1, true) and s:find("\nV;0;free;0;0;5000;North\n", 1, true) and not s:find("depot", 1, true), "A5b: V-Zeile je Waffenstatus-Zone: " .. s)
+  -- A5d: a track on the own side says nothing; the site's radar on a blue unit -> where and what is appended and stays after the lock
+  local radar, locked = kub[1], unit("Own target", 0, 0, nil, 1)
+  function radar:getTypeName() return "Kub 1S91 str" end
+  function radar:getRadar() return locked ~= nil, locked end
+  run(T + 3); assert(stateFile():find("M;1;Kub  1;2000;2000;25000\n", 1, true), "A5d: eigene Seite aufgeschaltet, nichts gehört: " .. stateFile())
+  locked = unit("Blue target", 0, 0, nil, 2); run(T + 3); locked = nil; run(T + 3)
+  assert(stateFile():find("M;1;Kub  1;2000;2000;25000;1000;2000;Kub 1S91 str\n", 1, true), "A5d: gehörte Stellung: " .. stateFile())
   for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
   run(T + 3); assert(not stateFile():find("M;1;", 1, true), "A5a: Stellung weg, keine M-Zeile")
 end
