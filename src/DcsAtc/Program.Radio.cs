@@ -676,8 +676,7 @@ static partial class Program
                 else if (p.Ops.Menu is { } lm && MissionData)
                 {
                     AiCmd($"LOUD;{lm.Group}");   // a muted DCS tanker ignores the menu: un-mute first
-                    if (TankerAction(lm.Step, null) is var na && na != "none")   // no key for this player: the DCS hook sends the message from the server (Skydogs)
-                        AiCmd($"{p.Unit}|{lm.Group}|{(na == "intent" ? 4125 : 4127)}", true, ".nat");
+                    TankerNative(p, lm.Step, lm.Group);
                 }
                 p.Ops.Menu = null;
                 if (p != Host() && MissionData && TankerRelease(p, opsRole, spoken) is { } rel) AiCmd(rel, true, ".nat");   // no keys for this player: release the DCS tanker from the server
@@ -934,7 +933,17 @@ static partial class Program
         var n = Tower.Normalize(spoken);
         if (role != "Tanker" || p.Unit == "" || p.Ops.TankerGroup == "") return null;
         var m = Regex.IsMatch(n, @"\babort (?:refuel|rejoin)") ? "wMsgLeaderAbortRefueling" : Regex.IsMatch(n, @"\bcomplete\b") ? "wMsgLeaderStopRefueling" : null;
+        if (m != null) p.Ops.DcsIntent = false;   // DCS dialog ends: the next refuel starts with "Intent to refuel" again
         return m == null ? null : $"{p.Unit}|{p.Ops.TankerGroup}|{m}";
+    }
+
+    /// Tanker menu step for a player without keys on this PC: the DCS hook sends the message from the server (Skydogs). Intent (4125) marks the dialog as open, so the next pre-contact is Ready (4127). Caller holds TowerLock.
+    internal static void TankerNative(Pilot p, string step, string group)
+    {
+        var na = TankerAction(step, null);
+        if (na == "none") return;
+        AiCmd($"{p.Unit}|{group}|{(na == "intent" ? 4125 : 4127)}", true, ".nat");
+        if (na == "intent") p.Ops.DcsIntent = true;
     }
 
     /// Wingman order of a player this PC cannot press keys for: ".nat" line "unit|recipient|wMsgLeader..." for the DCS hook (server environment, as the tanker). False = no wingman order.

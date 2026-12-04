@@ -550,7 +550,7 @@ static partial class Program
     static double SimSec = -1;   // --mptest: simulation clock (s), otherwise real time
     static DateTime Clock => SimSec >= 0 ? new DateTime(2000, 1, 1).AddSeconds(SimSec) : DateTime.Now;
     static List<string>? SimLog;   // --mptest: collect log instead of console/file
-    static Action<string>? AiHook;   // --mptest: AI commands to the simulated AI instead of the mission
+    internal static Action<string>? AiHook;   // --mptest: AI commands to the simulated AI instead of the mission
 
     static Telemetry? CurrentTel() => (Clock - TelTime).TotalSeconds < 3 ? Tel : null;
     static IReadOnlyList<Traffic> CurrentTraffic() => (Clock - TrafficTime).TotalSeconds < 5 ? TrafficList : Array.Empty<Traffic>();
