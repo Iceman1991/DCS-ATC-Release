@@ -55,10 +55,18 @@ partial class Ops
     static bool TacAsk(string n, IReadOnlyList<Airfield> fields) => TacRx.Match(n) is { Success: true } m && !Has(n, "home", "airfield", "recovery", "divert", "bingo", "pigeons", "tanker", "texaco", "shell", "arco")
         && !fields.Any(f => f.Name.ToLowerInvariant().Split('-', ' ').Any(w => w.Length >= 4 && n[(m.Index + m.Length)..].Contains(w)));
 
+    double tacFrom, tacSeen;   // A3d: start of the tactical control / last time the group was on the scope
+    int tacCalls;              // steering calls (debriefing)
+    public bool TacOn => tac != null;   // radio wheel: judy / tally / abort only then
+    const double TacFuel = 0.2;         // A3d: internal fuel below this share: no intercept
+
     List<Call> TacStart(Grp g, Telemetry t, Me me, double now, bool conversion = false)
     {
+        if (me.Fuel is >= 0 and < TacFuel) return new() { A($"{Cs(me)}, {awName}, negative, bingo for intercept, RTB.") };
         if (Abm.Want(side, Flight(me), g.Ids!, Nm(g), g.Count, now, post: false) is { } by) return new() { A($"{Cs(me)}, {awName}, skip it, {Nm(g)} {by} targeted.") };
         Told(new[] { g }, t, now, true); committed.UnionWith(g.Ids!); mine.UnionWith(g.Ids!);   // like "targeting": no threat calls on it
+        if (tac == null) (tacFrom, tacCalls) = (now, 0);
+        tacCalls++; tacSeen = now;
         (tac, tacAt, tacSpd, ask, dirAt) = (g.Ids, now, "", null, now);
         (stern, sternLeg, sternSide, tacTanks) = (conversion, 0, (t.Z - g.Lead.Z) * Math.Cos(g.Lead.Hdg) - (t.X - g.Lead.X) * Math.Sin(g.Lead.Hdg) >= 0 ? 1 : -1, false);
         if (stern) SternStep(g.Lead, t);
@@ -69,27 +77,45 @@ partial class Ops
     bool TacReadback(string n, Me me) => Regex.IsMatch(Blank(n, me.Callsign).Replace(awName.ToLowerInvariant(), " ").Trim(),
         @"^(?:(?:come|coming|turn|turning|left|right|steady|steer|hold|heading|vector|climb|climbing|descend|descending|angels|cherubs|altitude|buster|gate|afterburner|increase|reduce|reducing|speed|drop|dropping|tanks|converting|looking|copy|roger|wilco|\d+)\b[\s-]*)+$");
 
-    /// Pilot's "abort": steering ends, the group is free again (threat calls on it resume).
-    void TacAbort(Me me) { mine.ExceptWith(tac!); committed.ExceptWith(tac!); tac = null; Abm.Release(side, Flight(me)); }
+    /// A3d: the end of a tactical control, with a debriefing line (time, duration, calls, how it ended).
+    void TacEnd(string de, string en, double now)
+    {
+        if (tac == null) return;
+        tac = null;
+        var clk = Carrier.Clock >= 0 ? " " + TimeSpan.FromSeconds((int)(Carrier.Clock - (now - tacFrom)) % 86400).ToString(@"hh\:mm\:ss") : "";
+        var s = (int)Math.Round(now - tacFrom);
+        Debrief.Add(L($"Abfangführung{clk}: {s} s, {tacCalls} Ansagen, {de}", $"Intercept{clk}: {s} s, {tacCalls} calls, {en}"));
+    }
 
-    /// Every tick of a checked-in pilot: merged ends it, otherwise the next steering call after TacSec. Group not on the scope or no radar contact with the pilot: silent.
+    /// Broken off before the end: the group is free again (threat calls on it resume).
+    void TacAbort(Me me, string de, string en, double now) { mine.ExceptWith(tac!); committed.ExceptWith(tac!); TacEnd(de, en, now); Abm.Release(side, Flight(me)); }
+
+    /// The pilot's own words that end it: he has the target, or he has to leave.
+    static readonly Regex TacOver = new(@"\b(?:judy|tally|merged|fox|pitbull|splash|kill|defensive|defending|unable|rtb|winchester|bingo|mayday|pan pan)");
+
+    /// Every tick of a checked-in pilot: breaks off (fuel, target destroyed or off the scope for FadeSec), ends at merged, otherwise the next steering call after TacSec.
+    /// No radar contact with the pilot himself: silent.
     Call? TacTick(List<Grp> groups, Me me, Telemetry t, double now)
     {
-        if (tac == null || stBlind || groups.FirstOrDefault(g => g.Ids!.Any(tac.Contains)) is not { } g) return null;
-        tac = g.Ids;
+        if (tac == null || stBlind) return null;
+        Call Off(string de, string en, string say) { TacAbort(me, de, en, now); return A($"{Cs(me)}, {awName}, {say}."); }
+        if (me.Fuel is >= 0 and < TacFuel) return Off("Abbruch wegen Sprit", "aborted, fuel", "abort, bingo for intercept, RTB");
+        if (tac.All(killed.ContainsKey)) return Off("Ziel abgeschossen", "target destroyed", "target destroyed, intercept complete");
+        if (groups.FirstOrDefault(g => g.Ids!.Any(tac.Contains)) is not { } g) return now - tacSeen < FadeSec ? null : Off("Ziel verloren", "target lost", "abort intercept, target lost");
+        (tac, tacSeen) = (g.Ids, now);
         double d = Dist(t.X, t.Z, g.Lead.X, g.Lead.Z);
         int leg = sternLeg;
         if (stern) SternStep(g.Lead, t);
         bool done = stern && sternLeg == 2 && d < 3 * NM, turnIn = stern && leg == 0 && sternLeg == 1;
         if (done || d < (stern ? 1 : 3) * NM)
         {
-            tac = null;
+            TacEnd(done ? "im Heck des Ziels" : "merged", done ? "on the target's tail" : "merged", now);
             if (g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180)) return null;
             foreach (var id in g.Ids!) mergeTold[id] = now;
             return A(done ? TacDone(g, t, me) : $"{Cs(me)}, {awName}, {(Stored(g) is { } s ? s + " " : "")}merged.");
         }
         if (!turnIn && now - tacAt < TacSec) return null;   // the turn behind it is called at once
-        tacAt = dirAt = now;   // dirAt: his "left zero six zero" gets no "say again" (LD14)
+        tacAt = dirAt = now; tacCalls++;   // dirAt: his "left zero six zero" gets no "say again" (LD14)
         Told(new[] { g }, t, now);
         return A(TacText(g, t, me, false, turnIn));
     }
@@ -152,11 +178,11 @@ partial class Ops
 
     internal static void InterceptTest(Action<bool, string> check)
     {
-        var (gci0, st0, det0, na0, id0, mv0, sty0, wm0) = (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode);
-        void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); }
+        var (gci0, st0, det0, na0, id0, mv0, sty0, wm0, fade0) = (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode, FadeSec);
+        void Fresh() { Abm.Reset(); labels.Clear(); scope.Clear(); firstSeen.Clear(); net.Clear(); killed.Clear(); hostileAct.Clear(); cleanAt.Clear(); }
         try
         {
-            (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode) = (new() { 1, 2 }, new(), new(), new(), 0, 6, "auto", "auto");
+            (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode, FadeSec) = (new() { 1, 2 }, new(), new(), new(), 0, 6, "auto", "auto", 30);
             var f = new List<Airfield> { Airfield.Kutaisi() };
             var tel = new Telemetry(6096, 6096, 250 / 1.4, 0, 0, 0, 0, 0, 0);   // 20000 ft, TAS 250 m/s, heading north
             Me Pl(Telemetry t) => new("Enfield 1-1", t, "F-16C", 2);
@@ -257,6 +283,28 @@ partial class Ops
             check(bogey.Contains("identify target") && !bogey.Contains("launch authorised"), $"A3c sowjetisch, bogey: keine Startfreigabe: {bogey}");
             var wb = Style("P-51D", 2, "auto", tel, cross);
             check(wb.StartsWith("Enfield one one, Magic, vector zero-four-seven, angels two-zero, bandits 40 miles") && wb.Contains("turn right zero-four-seven, bandits 12 o'clock, 40 miles, level") && new Config().GciStyle == "auto", $"A3c Warbirds kurz: {wb}");
+            // A3d: broken off – target off the scope, fuel under 20 %, target destroyed; every end gets a debriefing line
+            (Ops O, string Say) Brk(Func<int, Traffic[]> air, double fuel = -1, Action? after = null, int to = 60)
+            {
+                Fresh(); var os = new Ops(); Say(os, "request vectors", tel, cross); after?.Invoke();
+                return (os, string.Join(" | ", Enumerable.Range(1, to).SelectMany(s => os.Tick(Pl(tel) with { Fuel = fuel }, air(s), s)).Select(c => c.Text)));
+            }
+            var lostT = Brk(s => Array.Empty<Traffic>());
+            var fuelT = Brk(s => new[] { cross }, 0.19);
+            var deadT = Brk(s => new[] { cross }, after: () => killed[77] = 0, to: 5);
+            Fresh(); var low = string.Join(" ", new Ops().OnTranscript("AWACS", "Magic, Enfield 1-1, request vectors", Pl(tel) with { Fuel = 0.1 }, new[] { cross }, f, 0).Select(c => c.Text));
+            Fresh(); var oj = new Ops(); Say(oj, "request vectors", tel, cross); Say(oj, "judy", tel, cross); Say(oj, "judy", tel, cross);
+            string Db(Ops os) => string.Join(" / ", os.Debrief.Where(l => l.StartsWith("Abfangführung") || l.StartsWith("Intercept")));
+            check(lostT.Say.Split("abort intercept, target lost").Length == 2 && fuelT.Say.StartsWith("Enfield one one, Magic, abort, bingo for intercept, RTB.") && !fuelT.Say.Contains("o'clock")
+                  && deadT.Say.StartsWith("Enfield one one, Magic, target destroyed, intercept complete.") && low == "Enfield one one, Magic, negative, bingo for intercept, RTB.",
+                  $"A3d Abbruch: {lostT.Say} // {fuelT.Say} // {deadT.Say} // {low}");
+            check(new[] { lostT.O, fuelT.O, deadT.O, oj }.All(os => os.Debrief.Count(l => l.StartsWith("Abfangführung") || l.StartsWith("Intercept")) == 1) && Db(oj).Contains("judy") && !oj.TacOn,
+                  $"A3d Debriefing: {Db(lostT.O)} // {Db(fuelT.O)} // {Db(deadT.O)} // {Db(oj)}");
+            var menu = Wheel.All.First(i => i.Label == "AWACS").Sub!;
+            var tacMenu = menu[^1].Sub!.Select(i => i.Text).ToList();
+            check(menu.Length <= 9 && tacMenu.SequenceEqual(new[] { "AWACS: request vectors", "AWACS: request stern conversion", "AWACS: judy", "AWACS: tally", "AWACS: abort intercept" })
+                  && Kneeboard.GciLines(new[] { new Station("Darkstar", "FPS-117", 0, 0, true, 262.1, new()) { Name = "Darkstar" } })!.Any(l => l.Contains("request stern conversion")),
+                  "A3d Funkrad und Kneeboard: " + string.Join(", ", tacMenu));
             // no enemy, or the way home asked: the home heading as before; a station named like a field does not count
             Fresh(); var home0 = Say(new Ops(), "request vectors", tel);
             Fresh(); var home1 = Say(new Ops(), "request vectors home", tel, cross);
@@ -268,6 +316,6 @@ partial class Ops
             Fresh(); var ca = Say(new Ops(), "committing", tel, cross, new Traffic(5, "E-3A", -50 * NM, 0, 9000, 0, 200, "Magic", "", true, 2));
             check(cg.Contains("for intercept") && ca.Contains("BRAA") && !ca.Contains("for intercept"), $"A3a commit: GCI führt, AWACS wie bisher: {cg} / {ca}");
         }
-        finally { (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode) = (gci0, st0, det0, na0, id0, mv0, sty0, wm0); Fresh(); }
+        finally { (Gci, Stations, Detected, NoAlt, IdSec, MagVar, GciStyle, Warbirds.Mode, FadeSec) = (gci0, st0, det0, na0, id0, mv0, sty0, wm0, fade0); Fresh(); }
     }
 }

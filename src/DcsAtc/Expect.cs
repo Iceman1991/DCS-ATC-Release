@@ -85,6 +85,7 @@ static partial class Program
             "JTAC: checking out" => h.Ops.Cas > 0,
             "AWACS: checking in" => air && !h.Ops.AwacsIn,
             "AWACS: checking out" => h.Ops.AwacsIn,
+            "AWACS: judy" or "AWACS: tally" or "AWACS: abort intercept" => h.Ops.TacOn,   // A3: during an intercept control
             "Center: checking in" => air && a?.Center != true && ph is null or Phase.Away or Phase.Departing,   // en route, not in the landing flow
             "Tanker: request rejoin" => air && tk == 0,
             "Tanker: visual" => tk == 1,
