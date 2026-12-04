@@ -332,7 +332,10 @@ local function start()
         { L("Gefecht", "Combat"), nil, {   -- LD17
           { "Committing", "AWACS: committing" }, { "Fox three", "AWACS: fox three" }, { "Splash", "AWACS: splash one" },
           { "Defending", "AWACS: missile, defending" }, { "Request support", "AWACS: request support" }, { "Unable", "AWACS: unable" },
-          { "Winchester", "AWACS: winchester" }, { "Bingo, RTB", "AWACS: bingo, RTB" }, { "Say again", "AWACS: say again" } } } } },
+          { "Winchester", "AWACS: winchester" }, { "Bingo, RTB", "AWACS: bingo, RTB" }, { "Say again", "AWACS: say again" } } },
+        { L("Abfangführung", "Intercept"), nil, {
+          { "Request vectors", "AWACS: request vectors" }, { "Stern conversion", "AWACS: request stern conversion" },
+          { "Judy", "AWACS: judy" }, { "Tally", "AWACS: tally" }, { "Abort", "AWACS: abort intercept" } } } } },
       { "Tanker", nil, {
         { "Request rejoin", "Tanker: request rejoin" }, { "Visual", "Tanker: visual" }, { "Observation", "Tanker: observation" },
         { "Pre-contact", "Tanker: pre contact" }, { "Refuel complete", "Tanker: refuel complete" }, { "Abort", "Tanker: abort" }, { "Say position", "Tanker: say position" } } },

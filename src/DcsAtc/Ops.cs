@@ -676,8 +676,8 @@ partial class Ops
         SetAwacs(air, me); braaType = AwacsBraaTypes.Any(p => p != "" && me.Type.StartsWith(p, StringComparison.OrdinalIgnoreCase));   // Issue #72: his own replies in BRAA
         var groups = Hostiles(air, me, now);
         if (t != null) groups = groups.OrderBy(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z)).ToList();
-        if (tac != null && Has(n, "judy", "tally", "merged", "fox", "pitbull", "defensive", "defending", "unable", "rtb", "winchester", "bingo", "mayday", "pan pan")) tac = null;   // A3: he has it or has to leave; answered as always below
-        if (tac != null && Has(n, "abort", "knock it off", "terminate", "cancel intercept", "cancel vectors?", "negative vectors?")) { TacAbort(me); return new() { A($"{c}, {awName}, copy, intercept cancelled.") }; }
+        if (tac != null && TacOver.Match(n) is { Success: true } over) TacEnd(over.Value, over.Value, now);   // A3: he has it or has to leave; answered as always below
+        if (tac != null && Has(n, "abort", "knock it off", "terminate", "cancel intercept", "cancel vectors?", "negative vectors?")) { TacAbort(me, "vom Piloten abgebrochen", "cancelled by the pilot", now); return new() { A($"{c}, {awName}, copy, intercept cancelled.") }; }
         if (tac != null && TacReadback(n, me)) return new();
         if (Has(n, "mayday", "pan pan", "declaring emergency", "emergency fuel") && !Has(n, "cancel"))   // A15: emergency -> nearest suitable own airfield, handover to its Approach (ICAO Doc 4444 ch. 15)
         {
@@ -693,7 +693,8 @@ partial class Ops
                         || Has(n, "switching", "frequency change") || Has(n, "pushing", "contacting") && Has(n, "tower", "ground", "approach", "departure", "control", "center", "centre");
         if (toTanker || Has(n, "check out", "checking out"))
         {
-            awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; tac = null; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
+            TacEnd("Check-out", "checked out", now);
+            awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
             var home = t == null ? null : fields.Where(f => f.Side == 0 || f.Side == me.Coalition).MinBy(f => Dist(t.X, t.Z, f.X, f.Z));
             if (!toTanker && home != null && Dist(t!.X, t.Z, home.X, home.Z) > 60 * NM && CenterFor(me.Coalition, t.X, t.Z) is { } cn)   // A6: home farther than 60 NM -> the Center takes over
                 return new() { A($"{c}, {awName}, copy checking out, contact {cn.Name} {FreqSay(cn.Freq)}.") };
@@ -850,7 +851,7 @@ partial class Ops
     }
 
     /// picture clean (by itself or after "splash"): forget what was reported, every group is new again afterward (AW-P3).
-    void Clean() { hadContacts = false; tac = null; groupsTold.Clear(); committed.Clear(); judy.Clear(); threatTold.Clear(); members.Clear(); named.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); furTold.Clear(); leakTold.Clear(); }
+    void Clean() { hadContacts = false; TacEnd("Ziel weg", "target gone", callNow); groupsTold.Clear(); committed.Clear(); judy.Clear(); threatTold.Clear(); members.Clear(); named.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); furTold.Clear(); leakTold.Clear(); }
 
     /// R54/LK3: side's group name ("north group", "single group"), "group" only when all names are assigned.
     string Nm(Grp g) { var s = g.Lead.Coalition != 0 ? Label(side, g) : null; if (s == "single group") single.UnionWith(g.Ids!); return s ?? "group"; }   // Neutrals (declare) get no name
@@ -1433,7 +1434,8 @@ partial class Ops
             Cold();   // landed / gone: range free
             if (t == null || t.Ias < 5)   // shut down: next flight with a new picture; touch-and-go keeps radar contact and reported items
             {
-                radarContact = awacsIn = hadContacts = onStation = stBlind = false; awId = -1; stName = ""; tac = null;
+                TacEnd("gelandet", "landed", now);
+                radarContact = awacsIn = hadContacts = onStation = stBlind = false; awId = -1; stName = "";
                 groupsTold.Clear(); committed.Clear(); threatTold.Clear(); mergeTold.Clear(); judy.Clear(); members.Clear(); seenAt.Clear(); heard.Clear(); mine.Clear(); lastPos.Clear(); watching = false;   // LK3: group names belong to the side, not the flight
                 if (cas > 0 && t == null) CasEnd();   // R418: telemetry gone; forum Killg0re NL: standing on the ground is no end of the contact (helicopter on the ground / FARP), "checking out" and the 10-minute idle rule in JtacTick free the controller
                 RangeReset(); checkedIn = false;   // R131: landing/shutdown ends the range visit (debrief and rgPasses stay), touch-and-go stays checked in; the new flight starts with check-in again

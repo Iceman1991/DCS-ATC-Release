@@ -83,6 +83,11 @@ sealed class Wheel : Form
                 new("Defending", "AWACS: missile, defending"), new("Request support", "AWACS: request support"), new("Unable", "AWACS: unable"),
                 new("Winchester", "AWACS: winchester"), new("Bingo, RTB", "AWACS: bingo, RTB"), new("Say again", "AWACS: say again"),
             }),
+            new(L("Abfangführung", "Intercept"), Sub: new Item[]   // A3: last, so the other keys stay (VoiceAttack)
+            {
+                new("Request vectors", "AWACS: request vectors"), new("Stern conversion", "AWACS: request stern conversion"),
+                new("Judy", "AWACS: judy"), new("Tally", "AWACS: tally"), new("Abort", "AWACS: abort intercept"),
+            }),
         }),
         new("Tanker", Sub: new Item[]
         {
