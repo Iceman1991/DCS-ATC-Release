@@ -104,6 +104,7 @@ local function start()
     local p = t:match("^(%a+):")
     if p == "Range" then return on("range") elseif p == "AWACS" then return on("awacs") and (not t:find("tanker") or on("tanker"))
     elseif p == "Tanker" then return on("tanker") elseif p == "Carrier" then return on("carrier") elseif p == "JTAC" then return on("jtac") elseif p == "Center" then return on("center")
+    elseif t == "Ground: alert five" then return on("gci") and on("atc")
     elseif p == "CSAR" then return on("csar") elseif p == "Flight" then return on("wingman") elseif t == "checkride" then return on("checkride") end
     return t == "radio check" or t == "say again" or t == "debrief" or t == "mark log" or on("atc")
   end
@@ -289,7 +290,8 @@ local function start()
     { "Ground", nil, {
       { "Request startup", "Ground: request startup" }, { "IFR clearance", "Ground: request IFR clearance", ifr = true },
       { "Request taxi", "Ground: request taxi" }, { "Vacated, taxi to parking", "Ground: runway vacated, request taxi to parking" },
-      { "Progressive taxi", "Ground: request progressive taxi" }, { "Say again taxi", "Ground: say again taxi route" }, { "Request runway crossing", "Ground: request runway crossing" }, { "Hot brakes", "Ground: hot brakes" } } },   -- R251/R297
+      { "Progressive taxi", "Ground: request progressive taxi" }, { "Say again taxi", "Ground: say again taxi route" }, { "Request runway crossing", "Ground: request runway crossing" }, { "Hot brakes", "Ground: hot brakes" },
+      { L("Alarmstart-Bereitschaft", "Alert status"), "Ground: alert five" } } },   -- R251/R297; A4 (module gci)
     { "Tower", nil, {
       { "Ready for departure", "Tower: ready for departure" }, { "Ready, closed pattern", "Tower: ready for departure, closed pattern" },
       { "Initial", "Tower: initial" }, { "Overhead", "Tower: overhead" }, { "Base, gear down", "Tower: base, gear down" },

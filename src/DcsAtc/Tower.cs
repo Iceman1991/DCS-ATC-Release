@@ -136,7 +136,8 @@ public partial class Tower
     public double HoldSince => holdSince;
     public int HoldAhead;               // R341: other players holding short who reported ready earlier (Program; departure order by report time)
     public bool Heli;                   // R347: helicopter (mission category, Program); also by type without mission data
-    bool IsHeli => Heli || Regex.IsMatch(AcType, @"^(UH-|Mi-|Ka-|AH-|CH-|OH|SA342|AS532|MH-60)");
+    internal bool IsHeli => Heli || Regex.IsMatch(AcType, @"^(UH-|Mi-|Ka-|AH-|CH-|OH|SA342|AS532|MH-60)");
+    public bool Alert, Scramble, ScrambleAhead;   // A4: on alert (voice/wheel; config Qra needs no flag) / scramble departure with priority / another player at this airfield is scrambling (Program.Prep): others hold
     bool heliWait;                      // helicopter off the holding point (ramp/air taxi) waits for takeoff clearance from present position; own flag, HoldShort would trip the runway logic (A12, entry checks)
     int heliArr; double heliNm;       // helicopter arrival (HeliArrive): 1 = direct to the field, report two miles (heliNm: distance at the call), 2 = cleared to land at the ramp; phase stays Away (no runway, pattern or landing sequence)
     // Traffic patterns, emergency, holding, landing assessment

@@ -1463,6 +1463,7 @@ partial class Ops
         var tk = tank >= 2 ? Tankers(air, me).FirstOrDefault(k => k.A.Group == tanker) : null;
         if (tk != null && Dist(t.X, t.Z, tk.A.X, tk.A.Z) > 25 * NM) { tank = 0; afterFull = false; OffLine(); tk = null; }   // away from the tanker (LA16: join from up to 20 NM)
         if (tk != null && TankerCoach(me, t, tk, now) is { } tc) return new() { tc };
+        if (scrUp < 0 && now - scrAt < 900 && t.Agl > 100) return ScrambleUp(me, air, now);   // A4
         return awacs && AwacsAuto(me, t, air, now) is { } call && !WbHold(call, me, t, air, now) ? new() { call } : new();
     }
 

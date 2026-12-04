@@ -367,6 +367,11 @@ public partial class Tower
             case "cancelapproach":
                 return Say($"{hdr}, roger, {CancelApproach(t)}");
 
+            case "alert":   // A4: alert status at this airfield; a scramble call comes from Program (Ops.Scramble) when an enemy enters the range
+            case "cancelalert":
+                Alert = intent == "alert" && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut or Phase.HoldShort;
+                return Say(intent == "cancelalert" ? $"{c}, roger, alert cancelled." : Alert ? $"{c}, roger, alert five." : $"{c}, unable alert status now.", "Tower");
+
             case "cancelemergency":
                 // R295: clearances remain valid (FAA JO 7110.65 3-10-5, 4-8-1); downwind only from initial/pattern, without emergency or far out only "roger"
                 if (!Emergency) return Say($"{c}, {OneOf("roger", "copy")}.");
@@ -1079,7 +1084,9 @@ public partial class Tower
 
     string Intent(string n, bool ground)
     {
-        if (Has(n, "cancel emergency", "cancel mayday", "cancel pan", "emergency cancel")) return "cancelemergency";
+        if (ground && Program.On("gci") && !IsHeli && Has(n, "cancel alert", "alert (?:status )?cancel", "alert off")) return "cancelalert";   // A4
+        if (ground && Program.On("gci") && !IsHeli && Has(n, "alert (?:five|5)", "(?:set|going on|on) alert", "alert status")) return "alert";
+        if (Has(n, "cancel emergency","cancel mayday", "cancel pan", "emergency cancel")) return "cancelemergency";
         // R101: emergency call only with MAYDAY/PAN PAN or own "emergency"; readbacks ("emergency traffic/in progress", "hold short, …") not
         if (Has(n, "mayday", "pan pan") || Regex.IsMatch(n, @"\bemergency\b(?! traffic| in progress| services)") && !Has(n, "hold short", "holding short", "continue approach", "expedite vacating")) return "emergency";
         if (Has(n, "minimum fuel", "min fuel", "low fuel", "low on fuel", "short on fuel", "fuel critical", "bingo")) return "minfuel";   // before "inbound"/rest, otherwise first contact or on the ground "say again"
