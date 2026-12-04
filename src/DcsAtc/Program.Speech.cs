@@ -165,7 +165,7 @@ static partial class Program
             .Concat(f.Routes.Values.SelectMany(r => r.Pts.Where(p => !Airfield.Silent(p.Fix)).Select(p => Airfield.Say(p.Fix)).Prepend(Airfield.Say(r.Name) + " recovery").Concat((r.Say ?? Array.Empty<string>()).Select(Airfield.Say))))
             .Concat(f.Departures.Values.Select(r => Airfield.Say(r.Name) + " departure")).Distinct()) : "CRP South";
         return $"Request startup. Request taxi. Ready for departure runway 25. Airborne, switching to departure. Inbound, {crps}. " +
-               "Initial 07, overhead, break, downwind. Final, touch and go. Request ILS approach. Runway vacated. Wilco. " +
+               "Initial 07, overhead, break, downwind. Final, touch and go. Request ILS approach. Runway vacated. Roger. Wilco. " +
                (role == null ? "Request picture. Request rejoin. " : "") +
                string.Join(", ", fields.OrderBy(x => Dist(x.X, x.Z, f.X, f.Z)).Take(6).Reverse().Select(Fn).Where(n => !f.StationOf("Tower").StartsWith(n))   // the five nearest and the own airfield (unless its stations already say it)
                    .Concat(names).Concat(Airfield.Roles.Select(f.StationOf)).Append(cs).Distinct()) + ".";
@@ -533,7 +533,16 @@ static partial class Program
     {
         text = Regex.Replace(Regex.Replace(text.Replace("Kutaisi", "Koo-tie-see"), @"\bSAM\b", "sam"), @"\bSA-(\d+)\b", "S-A-$1");
         foreach (var (k, v) in Cfg.Pronunciation) if (k != "") text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(k)}(?!\w)", v.Replace("$", "$$"), RegexOptions.IgnoreCase);
-        return DigitRun.Replace(text, slow ? m => m.Value : m => m.Value.Replace(" ", "-"));
+        return Regex.Replace(DigitRun.Replace(text, slow ? m => m.Value : m => m.Value.Replace(" ", "-")), @"[^.!?]+", m => SplitLong(m.Value));
+    }
+    /// #77 (LtJaeger, Nellis): Piper rushes a very long single sentence (57 words in 12 s, about 290 wpm instead of 150): above 40 words split at the comma nearest the middle.
+    static string SplitLong(string s)
+    {
+        var w = s.Split(' ');
+        if (w.Length <= 40) return s;
+        int best = -1;
+        for (int i = 0; i < w.Length - 1; i++) if (w[i].EndsWith(',') && (best < 0 || Math.Abs(i - w.Length / 2) < Math.Abs(best - w.Length / 2))) best = i;
+        return best < 0 ? s : SplitLong(string.Join(' ', w[..(best + 1)]).TrimEnd(',')) + ". " + SplitLong(string.Join(' ', w[(best + 1)..]));
     }
 
     /// Equalize the natural pace per Piper voice: the same radio call takes 10.0 s (ryan) to 14.1 s (bryce) at length_scale 1.

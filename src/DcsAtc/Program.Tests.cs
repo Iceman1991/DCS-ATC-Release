@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -601,6 +601,58 @@ static partial class Program
                 || Wheel.WbAll.First(i => i.Label == "General").Sub!.Select(i => i.Label + "/" + i.Text).Where(s => s.Contains("Crystals") || s.Contains("Arrival")).Count() != 2)
                 throw new Exception($"Warbirds Kristalle: {rt} | {cc0} | {cb?.Text} | {p51.Arrival} | {cc1} | {cn?.Text} | {string.Join(" / ", wmt.Select(t => t.Text))}");
             Console.WriteLine("OK   Warbirds Kristalle: P-51 auf Ch A -> Heimat-Tower, Ch B -> Zielplatz (\"channel B Azeville\"), Ch C -> Fighter Control, Ch D -> Flight; F-16 auf denselben Frequenzen unveraendert; Karte; Mayday setzt Ch B");
+        }
+        {   // Warbirds #71 (boatmpls, Cardonville): the crystal beats the airfield frequencies: Ch A shared with another field, idle UHF radio, replies on the crystal, Ch B/C/D heard, Ch A = Ch B
+            var (wf0, wc0, wm0, ws0) = (Fields, Warbirds.Cry, Warbirds.Mode, Srs);
+            Warbirds.Mode = "auto";
+            var car = new Airfield { Name = "Cardonville", Uhf = 250.05, Vhf = 118.1, X = 0, Z = 0 };
+            var abb = new Airfield { Name = "Abbeville Drucat", Uhf = 253.5, Vhf = 118.05, X = 20000, Z = 0 };
+            var fun = new Airfield { Name = "Funtington", Uhf = 251.0, Vhf = 119.15, X = 25000, Z = 5000 };
+            var aze = new Airfield { Name = "Azeville", Uhf = 252.0, Vhf = 119.0, X = -60000, Z = 0 };
+            foreach (var wfx in new[] { car, abb, fun, aze }) wfx.Ends = Airfield.Kutaisi().Ends;
+            Fields = new() { car, abb, fun, aze };
+            Warbirds.Cry = new() { ["BOAT"] = Warbirds.ParseX("X;BOAT;P-51D;Cardonville;Azeville;118.05;124.0;131.0;122.0".Split(';'))!, ["SAME"] = Warbirds.ParseX("X;SAME;P-51D;Cardonville;Azeville;118.05;118.05;131.0;122.0".Split(';'))! };
+            Srs = new SrsListener(5002, Array.Empty<double>(), _ => false, _ => { });
+            var boat = new Pilot { Unit = "BOAT", Callsign = "Boat 1-1", Type = "P-51D", Gid = 7, Id = 3, Tel = new Telemetry(10, 0, 0, 0, 4000, 0, 0, 0, 101325) };
+            var same = new Pilot { Unit = "SAME", Callsign = "Same 1-1", Type = "P-51D", Gid = 8, Id = 4, Tel = new Telemetry(10, 0, 0, 0, 4000, 0, 0, 0, 101325) };
+            var jet = new Pilot { Unit = "JET", Callsign = "Uzi 1-1", Type = "F-16C", Gid = 9, Id = 5, Tel = new Telemetry(10, 0, 0, 0, 4000, 0, 0, 0, 101325) };
+            string WbCl(uint unit, params int[] hz) => $$$"""{"ClientGuid":"g{{{unit}}}","Name":"x{{{unit}}}","RadioInfo":{"unitId":{{{unit}}},"radios":[{{{string.Join(",", hz.Select(h => $"{{\"freq\":{h}}}"))}}}]}}""";
+            void WbTune(uint unit, params int[] hz) => Srs.OnServerMessage($$$"""{"MsgType":1,"Clients":[{{{WbCl(unit, hz)}}}]}""");
+            string WbPk(Pilot p) { p.Active = null; p.Pinned = null; p.Fresh = null; p.LastFq = null; p.Towers.Clear(); return Pick(p, null)?.F.Name ?? "-"; }
+            WbTune(3, 118050000, 251000000); var pA = WbPk(boat);   // Ch A + idle UHF 251.0 (= Funtington): home field, not Abbeville (same VHF) and not Funtington
+            WbTune(3, 124000000, 251000000); var pB = WbPk(boat);   // Ch B: arrival
+            WbTune(3, 251000000); var pU = WbPk(boat);   // only the idle UHF radio: no field by frequency, the nearest is Cardonville
+            WbTune(5, 118050000, 251000000); var pJ = WbPk(jet);   // a jet keeps the frequency lookup (Abbeville on 118.05 and Funtington on 251.0, the nearer one)
+            boat.Active = TowerFor(boat, car); jet.Active = TowerFor(jet, car); boat.CalledOn = 118.05; var txA = ToTx(boat, new Msg("Tower", "x")).Freqs; var txJ = ToTx(jet, new Msg("Tower", "x")).Freqs;
+            boat.CalledOn = 124.0; var txB = ToTx(boat, new Msg("Tower", "x")).Freqs; boat.CalledOn = 131.0; boat.Active = TowerFor(boat, aze); var txAz = ToTx(boat, new Msg("Tower", "x")).Freqs;
+            var lf = ListenFreqs(new List<Pilot> { boat }).Take(20).ToList();
+            same.Tel = new Telemetry(500, 500, 0, 0, 20 * NM, 0, 0, 0, 101325); var rAir = CrystalRoute(same, 118.05)?.Via?.Name;   // Ch A = Ch B: airborne far from home -> Ch B (arrival)
+            same.Tel = new Telemetry(10, 0, 0, 0, 100, 0, 0, 0, 101325); var rGnd = CrystalRoute(same, 118.05)?.Via?.Name;
+            var wbHeard = CrystalCall(boat, "Boat 1-1, set channel B to Asville")?.Text; var wbHeardTo = boat.Arrival; var wbNo = CrystalCall(boat, "set channel B to nowhere");   // misheard name: edit distance fallback, no hit for a stranger
+            Warbirds.Cry = wc0; Warbirds.Mode = wm0; Fields = wf0; Srs = ws0;
+            string Fs(double[]? a) => string.Join("/", a ?? Array.Empty<double>());
+            var wbErr = new List<string>();
+            if (pA != "Cardonville" || pB != "Azeville" || pU != "Cardonville" || pJ != "Abbeville Drucat")
+                wbErr.Add($"Warbirds Kristall vor Platzfrequenz (Pick): Ch A {pA} (soll Cardonville), Ch B {pB} (Azeville), nur UHF-Funk {pU} (Cardonville), Jet {pJ}");
+            if (Fs(txA) != "118.05" || Fs(txB) != "124" || Fs(txAz) != "124" || Fs(txJ) != "250.05/118.1")
+                wbErr.Add($"Warbirds Antwort auf dem Kristall (ToTx): Ch A {Fs(txA)} (soll 118.05), Ch B {Fs(txB)} (124), Azeville ohne Ruf auf A/B {Fs(txAz)} (124), Jet {Fs(txJ)}");
+            if (!lf.Contains(124.0) || !lf.Contains(131.0) || !lf.Contains(122.0))
+                wbErr.Add($"Warbirds Abhoeren: Ch B/C/D fehlen in {string.Join(", ", lf)}");
+            if (rAir != "Azeville" || rGnd != "Cardonville")
+                wbErr.Add($"Warbirds Ch A = Ch B: in der Luft {rAir} (soll Azeville), am Boden {rGnd} (Cardonville)");
+            {   // Ch B picker: Nearest (8) plus alphabetical pages with every airfield of the map (88 on Normandy), at most 9 entries per wheel page
+                var (nr0, al0, cr0) = (Wheel.Near, Wheel.AllPlaces, Wheel.Crystals);
+                var wbNames = Enumerable.Range(0, 88).Select(i => $"{(char)('A' + i * 7 % 26)}field{i:00}").ToArray();
+                Wheel.Near = () => wbNames.Take(8).ToArray(); Wheel.AllPlaces = () => wbNames; Wheel.Crystals = () => true;
+                var pl = Wheel.Places(); Wheel.Crystals = () => false; var plJet = Wheel.Places(); (Wheel.Near, Wheel.AllPlaces, Wheel.Crystals) = (nr0, al0, cr0);
+                bool Ok9(Wheel.Item[] xs) => xs.Length <= 9 && xs.All(i => i.Sub == null || Ok9(i.Sub));
+                var named = new HashSet<string>(); void Walk(Wheel.Item[] xs) { foreach (var i in xs) if (i.Sub != null) Walk(i.Sub); else named.Add(i.Label); } Walk(pl);
+                if (!Ok9(pl) || pl[0].Label != "Nearest" && pl[0].Label != "Nächste" || named.Count != 88 || plJet.Length != 8)
+                    wbErr.Add($"Warbirds Ch B Platzwahl: {pl.Length} Eintraege oben, alle Seiten <= 9 {Ok9(pl)}, {named.Count} von 88 Plaetzen erreichbar, ohne Kristalle {plJet.Length} (soll 8)");
+            }
+            if (wbHeardTo != "Azeville" || wbNo != null || wbHeard == null) wbErr.Add($"Warbirds \"set channel B to Asville\": Ziel {wbHeardTo ?? "-"} (soll Azeville), \"nowhere\" {(wbNo == null ? "keine Antwort" : wbNo.Text)}");
+            if (wbErr.Count > 0) throw new Exception("Warbirds #71: " + string.Join(" || ", wbErr));
+            Console.WriteLine("OK   Warbirds Kristall vor Platzfrequenz (#71): Ch A -> Heimatplatz trotz Abbeville auf derselben Frequenz, idle UHF-Funk ohne Platz, Ch B -> Ziel; Antwort auf dem Kristall; Ch B/C/D im Abhoeren; Ch A = Ch B -> Ziel in der Luft");
         }
         {   // Warbirds (WWII) part 6: SCR-522 sound for transmissions to a warbird pilot (not a jet, not with RadioFx off), 1944 voices, kneeboard pages
             var (wmo0, wth0, wfx0, wpl0) = (Warbirds.Mode, Airfield.Theatre, Cfg.RadioFx, Pilots.ToDictionary(k => k.Key, k => k.Value));
@@ -1925,6 +1977,21 @@ static partial class Program
             || !clr.StartsWith("Enfield one one, Kutaisi Ground, cleared") || hint != "Enfield one one, this is Kutaisi Tower, you are on Kutaisi frequency, contact Batumi Tower two six five decimal zero.")
             throw new Exception($"Gerufener Platz: {string.Join(",", called.Select(f => f?.Name ?? "-"))} / {pk.Active?.F.Name} / {clr} / {hint}");
         Console.WriteLine("OK   Gerufener Platz: nur als Station; Clearance nach Batumi antwortet Kutaisi, Batumi auf Kutaisi-Frequenz -> Frequenzhinweis");
+        // #76: "Rota, Hawk 1-1" (whisper hearing "Roger, Hawk 1-1") is an acknowledgement, not a call to Rota Intl; real calls to Rota stay calls
+        var rota = Af("Rota Intl", 50);
+        Fields = new() { kut, rota };
+        SimLog = new();
+        var pr76 = new Pilot { Unit = "U10", Callsign = "Hawk 1-1", Tel = new Telemetry(kut.Elev, 0, 0, 0, kut.X, kut.Z, 0, 0, 0) };
+        Request(pr76, "Kutaisi Tower, Hawk 1-1, request taxi", "T", false);
+        while (SayQueue.TryTake(out _)) { }
+        string Say76(string t) { Request(pr76, t, "T", false, kut); return SayQueue.TryTake(out var q) ? q.Text : ""; }
+        var (r76a, r76b, r76c) = (Say76("Rota, Hawk 1-1."), Say76("Rota Approach, Hawk 1-1, request landing."), Say76("Rota Tower, Hawk 1-1, ready for departure."));
+        var r76d = Called("Rota, Hawk 1-1, request landing", null, kut);
+        while (SayQueue.TryTake(out _)) { }
+        (SimLog, Fields) = (null, new());
+        if (r76a.Contains("contact Rota") || !r76b.Contains("contact Rota") || !r76c.Contains("contact Rota") || r76d != rota)
+            throw new Exception($"Rota-Bestätigung: [{r76a}] [{r76b}] [{r76c}] {r76d?.Name}");
+        Console.WriteLine("OK   Marianen (#76): \"Rota, Hawk 1-1\" ist eine Bestätigung, \"Rota Approach/Tower\" und \"Rota, ... request landing\" bleiben Anrufe");
         // Center: "Tbilisi Control, ..." is a call to the Center, not to an airfield Tbilisi (its Approach stays one); the name changes with the map
         var tbi = Af("Tbilisi", 60);
         Fields = new() { kut, tbi, bat };

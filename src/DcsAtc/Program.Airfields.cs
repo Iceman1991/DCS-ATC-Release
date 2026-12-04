@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -561,9 +561,13 @@ static partial class Program
         double D(Airfield f) => tel == null ? 0 : Dist(tel.X, tel.Z, f.X, f.Z);
         bool Ok(Airfield f) => Served(p.Coalition, f);
         var fq = Srs?.TunedFreqs(p.Id);
+        // #71: a warbird pilot with crystals: his tuned Ch A / Ch B decides (home / arrival field, other fields on the same frequency do not count), UHF is not his radio
+        var cry = CryOf(p);
+        var cryF = cry == null || fq == null ? new List<Airfield>() : fq.Select(m => CryField(p, cry, CryChan(p, cry, m))).OfType<Airfield>().ToList();
+        if (cry != null) fq = fq?.Where(m => m < 200).ToArray();
         bool Has(double[]? fs, double[] ms) => fs != null && fs.Any(x => ms.Any(m => Math.Abs(m - x) < 0.005));
         var fa = fq?.Where(m => SrsRole(null, m) is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC" or "Center") || p.SharedPick is { Field: true } sp && Math.Abs(sp.Mhz - m) < 0.01).ToArray();   // AWACS/tanker/carrier/Center on the other radio is no airfield, even on an airfield frequency (Krasnodar 251.0 = AWACS 251.0), unless the airfield was called there; R304: the DCS tanker frequency (TankFq) still counts
-        bool On(Airfield f) => fa != null && Has(FieldFreqs(f, "*"), fa);
+        bool On(Airfield f) => cryF.Count > 0 ? cryF.Contains(f) : fa != null && Has(FieldFreqs(f, "*"), fa);
         // SRS does not know the selected radio: a newly tuned airfield wins over the running flow on the other radio
         // R304: within 3 s of the DCS tanker menu, DCS (Easy Comms) itself tunes the tanker's mission frequency (log: 255.5 -> 261.0 = also Senaki UHF): no new airfield, our tanker talks there too
         if (fq != null && p.LastFq is { } lf && !fq.SequenceEqual(lf))
@@ -600,8 +604,13 @@ static partial class Program
     {
         if (Tower.IsCenterCall(text)) return null;   // "Tbilisi Control, …" is the Center, not the airfield Tbilisi
         var n = Regex.Replace(text.ToLowerInvariant(), "[^a-z ]", " ");
-        return Tower.ByName(Fields.OrderBy(f => f != own).ThenBy(f => tel == null ? 0 : Dist(tel.X, tel.Z, f.X, f.Z)),
+        var hit = Tower.ByName(Fields.OrderBy(f => f != own).ThenBy(f => tel == null ? 0 : Dist(tel.X, tel.Z, f.X, f.Z)),
             w => Regex.IsMatch(n, $@"^\W*(?!contact\b)(?:\w+\W+)?{w}\b|(?<!\bcontact\W+(?:\w+\W+){{0,3}})\b{w}\W+(?:ground|tower|approach|departure|radar)\b"));
+        // #76: "Rota, Hawk 1-1" (whisper for "Roger, Hawk 1-1"): bare name, no station word, nothing but the callsign left = acknowledgement, no call
+        if (hit != null && !Regex.IsMatch(n, @"\b(?:ground|tower|approach|departure|radar)\b")
+            && Regex.Split(n, @"\W+").Count(w => w != "" && !hit.Name.ToLowerInvariant().Split('-', ' ').Contains(w) && w != hit.Callsign.ToLowerInvariant()
+                && !Regex.IsMatch(w, @"^(?:zero|one|two|three|four|five|six|seven|eight|nine|niner|roger|wilco|copy|thanks)$")) <= 1) return null;
+        return hit;
     }
 
 }

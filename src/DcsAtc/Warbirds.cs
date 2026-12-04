@@ -69,7 +69,7 @@ static class Warbirds
     }
 
     /// Part 4: the SCR-522 crystals of one player aircraft (mission line X;unit;type;home;dest;A;B;C;D, MHz): Ch A home Tower, Ch B arrival Tower, Ch C Fighter Control, Ch D own flight.
-    /// Only warbird slots get one (DcsAtcMission.lua), so a jet on the same frequency keeps the normal routing. ponytail: A = B on one frequency goes to Ch A; no shift of clashing stock frequencies.
+    /// Only warbird slots get one (DcsAtcMission.lua), so a jet on the same frequency keeps the normal routing. A = B on one frequency: Ch B once airborne and more than 3 NM from home, otherwise Ch A (Program.CryChan); no shift of clashing stock frequencies.
     internal record Crystals(string Home, string Dest, double[] Ch);
     internal static Dictionary<string, Crystals> Cry = new();   // unit name -> crystals, replaced with every state reading
     internal static Crystals? ParseX(string[] p) =>

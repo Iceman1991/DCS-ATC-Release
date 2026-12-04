@@ -340,10 +340,11 @@ static partial class Program
             lock (TowerLock)
             {
                 var h = Host(); var fld = (h?.Lead ?? h)?.Active?.F;
-                var fs = (fld != null ? FieldFreqs(fld, (h?.Lead ?? h)!.Active!.Dep(role)) : null) ?? new[] { f };
+                var fs = (fld != null ? FreqsFor(h!.Lead ?? h, fld, (h.Lead ?? h).Active!.Dep(role)) : null) ?? new[] { f };
                 return h != null && Srs?.TunedFreqs(h.Id) is { } fq && !fs.Any(x => fq.Any(m => Math.Abs(m - x) < 0.005));
             }
         };
+        Wheel.AllPlaces = () => { lock (TowerLock) { var h = Host(); return Fields.Where(f => Served(h?.Coalition ?? 2, f)).Select(f => f.Name).ToArray(); } };   // #71: Ch B can be any airfield of the map
         Wheel.Near = () =>
         {
             lock (TowerLock) { var h = Host(); return NearPlaces(h?.Tel, h?.Coalition ?? 2); }

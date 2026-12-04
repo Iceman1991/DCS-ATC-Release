@@ -36,7 +36,7 @@ public partial class Tower
     List<Msg> Airborne(Telemetry? t, double now, string hdr)
     {
         // R7: VFR still in the zone (not at the departure CRP): departure clearance remains valid, sign-off at the zone edge
-        zoneReport = !depClr && climbOut == null && Phase is Phase.ClearedTakeoff or Phase.Departing && t != null && Dist(t.X, t.Z, CX, CZ) < CtrM && !AtExit(t);
+        zoneReport = !depClr && !vfrDep && climbOut == null && Phase is Phase.ClearedTakeoff or Phase.Departing && t != null && Dist(t.X, t.Z, CX, CZ) < CtrM && !AtExit(t);
         dueAt = -1;   // Reporting obligation: checked in; #10 "leaving the control zone" is due from now on
         var dep = DRt;   // charts.jsonc departure being flown: keeps its next fix
         Phase = Phase.Away;
