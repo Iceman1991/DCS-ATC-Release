@@ -2117,6 +2117,10 @@ Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgrupp
 - Ohne Feind im Radarbild und bei *„request vectors home“* oder *„request vectors Kobuleti“* kommt wie bisher der Heimweg.
 - Radare, die nur 2D sehen, geben keine Höhenanweisung.
 
+#### Eigene SAM-Zonen
+
+Jede Bodengruppe deiner Seite mit Flugabwehrraketen ab 10 km Reichweite gilt als Raketenzone, mit der Reichweite ihrer weitesten Rakete als Radius (MANPADS und kurze IR-Werfer zählen nicht). Bist du eingecheckt und in der Luft und führt dein Kurs in so eine Zone, warnt dich der Lotse einmal, 10 Meilen vor ihrem Rand: *„Enfield one one, Overlord, caution, friendly SAM zone 10 miles ahead, weapons tight.“* Überlappende Stellungen geben eine Warnung, eine Zone, in der du schon bist (Start von einem verteidigten Platz), wird nicht angesagt, und dieselbe Zone warnt erst wieder, nachdem du 20 Meilen Abstand hattest. Feindstellungen werden so nicht angesagt.
+
 #### Check-in und Check-out
 
 Das AWACS ruft dich von sich aus erst nach dem Check-in. Ein Check-in am Boden bekommt *„check in airborne“* und zählt nicht. Stellst du nach der Landung ab, ist dein Check-in gelöscht. Ein Touch-and-go behält ihn.

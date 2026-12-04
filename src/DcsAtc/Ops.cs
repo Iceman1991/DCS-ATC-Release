@@ -1070,6 +1070,7 @@ partial class Ops
             ask = new(now, eg.Ids!, $"{e.Kind} {Nm(eg)}", false);
             return Tell(eg, $"{e.Kind} {Nm(eg)}, {With(Braa(t, eg.Lead), Fill(eg))}");
         }
+        if (SamCaution(me, t) is { } sam) return sam;   // A5a
         if (TacTick(groups.Select(x => x.G).ToList(), me, t, now) is { } tc) return tc;   // A3: steering call
         foreach (var (g, d) in groups)
         {
@@ -2957,6 +2958,7 @@ partial class Ops
         }
         StationTest(check);   // A1/A2
         InterceptTest(check);   // A3
+        ZoneTest(check);        // A5
         WbGciTest(check);   // Warbirds part 5
         JtacTest(check);   // J6-J12
         Vectors = vecs;
