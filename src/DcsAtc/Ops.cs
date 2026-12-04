@@ -721,8 +721,10 @@ partial class Ops
         if (Has(n, "resetting", "time on station", "minutes on station") || wasIn && Has(n, "on station") && !Has(n, "check in", "checking in", "picture")) return new() { A($"{c}, {awName}, copy.") };
         if (Has(n, "rtb", "off station", "bingo", "winchester")) { onStation = false; Abm.Release(side, Flight(me)); }   // LD16: winchester releases
         // A3: "request vectors" with an enemy on the scope -> tactical control onto the named, assigned or nearest free group; without an enemy it stays the way home (below)
-        if (t != null && TacAsk(n, fields) && (groups.FirstOrDefault(g => Said(g, groups, n)) ?? groups.FirstOrDefault(Own) ?? groups.FirstOrDefault(g => Tgt(g) == "") ?? groups.FirstOrDefault()) is { } tg)
-            return TacStart(tg, t, me, now);
+        bool conv = SternRx.IsMatch(n);   // A3b: "request stern conversion" / "request guns attack"
+        if (t != null && (conv || TacAsk(n, fields)) && (groups.FirstOrDefault(g => Said(g, groups, n)) ?? groups.FirstOrDefault(Own) ?? groups.FirstOrDefault(g => Tgt(g) == "") ?? groups.FirstOrDefault()) is { } tg)
+            return TacStart(tg, t, me, now, conv);
+        if (conv) return new() { A($"{c}, {awName}, clean.") };
         // declare: spoken position before the locked target (tighter: 3 NM, ±5000 ft); R371: an aircraft there that the AWACS does not detect -> clean, with or without altitude; detected, unidentified -> bogey (Fill)
         if (Has(n, "declare") && t != null && (DeclarePos(n, t, me.Coalition) ?? LockPos(t)) is { } q)
         {
@@ -1071,7 +1073,7 @@ partial class Ops
         foreach (var (g, d) in groups)
         {
             bool hotAspect = Hot(g.Lead, t);
-            if (d < 3 * NM && Math.Abs(g.Lead.AltMsl - t.AltMsl) < 5000 * Ft && !g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180))
+            if (d < 3 * NM && Math.Abs(g.Lead.AltMsl - t.AltMsl) < 5000 * Ft && !(tac != null && g.Ids!.Any(tac.Contains)) && !g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180))   // A3: tactical control says it itself
             {
                 foreach (var id in g.Ids!) mergeTold[id] = now;
                 return Tell(g, Stored(g) is { } mn ? mn + " merged" : "merged");   // R291: "north group merged" (ATP 1-02.1), unnamed just "merged"

@@ -2106,6 +2106,7 @@ The controller (ground radar station, GCI or AWACS) talks you onto an enemy grou
 - **Every 12 seconds:** *"come right zero four seven"* (or *"steady …"*), *"target 12 o'clock, 40 miles"*, the aspect, *"climb angels 25"* or *"descend angels 10"* if you are more than 2,000 ft off, and once when it changes *"buster"* (you are slow), *"gate"* (no cut-off possible) or *"reduce speed"* (overtaking close behind).
 - **Close in:** inside 10 miles *"…, level / slightly high / low, judy?"*, inside 5 miles *"…, call tally."*, then *"merged."*
 - **End:** *"judy"* or *"tally"* (you have it), *"abort"* (*"copy, intercept cancelled."*), *fox*, *defending*, *unable*, *RTB*, *bingo*, checking out, landing. A readback of a vector gets no reply.
+- **Stern conversion:** *"request stern conversion"* or *"request guns attack"* brings you onto the target's tail: *"vector … for stern conversion, …"*, an offset of about 5 miles to one side while you are ahead of its wing line, then at once *"turn right zero eight niner, converting, target 3 o'clock, 5 miles"*, behind it *"…, judy?"* inside 5 miles, and when you are inside 3 miles within 30 degrees of its tail *"target 12 o'clock, 3 miles, level, call tally."* You need to be faster than the target; without a target: *"clean."*
 - Without an enemy on the scope, and for *"request vectors home"* or *"request vectors Kobuleti"*, you get the way home as before.
 - Radars that only see in 2D give no altitude advice.
 
