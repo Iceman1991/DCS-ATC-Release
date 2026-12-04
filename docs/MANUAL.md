@@ -499,6 +499,7 @@ Each level shows at most 9 entries.
 | Request runway crossing | `request runway crossing` | While taxiing |
 | Hot brakes | `hot brakes` | On the ground |
 | Alert status | `alert five` | Before takeoff, module GCI / ground radar (see [Scramble](#scramble-quick-reaction-alert)) |
+| Closed / SFO → *Request scramble* | `request scramble departure` (also `request scramble`, `request immediate departure`, `request priority departure`) | Before takeoff, priority departure on request (see [Scramble](#scramble-quick-reaction-alert)) |
 
 The IFR clearance list shows nearby airfields; carriers and your current airfield are not listed.
 
@@ -625,7 +626,7 @@ In every mission with DCS-ATC, each player group gets **F10 Other → DCS-ATC**.
 | Submenu | Entries |
 |---|---|
 | Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · Alert status · IFR clearance → *Next in departure direction* / up to 8 friendly or neutral airfields, nearest first |
-| Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure |
+| Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure · Request scramble |
 | Approach | Airborne (after takeoff) · Inbound for landing · Inbound, pattern work · Request ILS / straight in · Flight following · Cancel approach · Traffic → Traffic in sight / Negative contact · C R P · More → Report airspeed / Say again / Request higher |
 | Range (only if the mission has a range) | Check in · IP inbound · In hot · Off safe · Check out · Check out, hung ordnance |
 | AWACS / Tanker / Center | AWACS → Check in · Picture · Bogey dope · Sort · Nearest tanker · Vector nearest airfield · Check out · Combat → Committing / Fox three / Splash / Defending / Request support / Unable / Winchester / Bingo, RTB / Say again. Tanker → Request rejoin · Visual · Observation · Pre-contact · Refuel complete · Abort · Say position · Center → Check in · Request altitude · Request direct · Leaving frequency |
@@ -2093,6 +2094,7 @@ Module GCI / ground radar, needs a radar station, GCI or AWACS of your side. Not
 - **After takeoff:** the radar station that is responsible for you checks you in as if you had called, *"Enfield one one, Moscow, radar contact, picture ..."*.
 - **Once per contact:** a group scrambles you once; after a scramble there is a pause of ten minutes.
 - **Debriefing:** one line with the time of the scramble and the time until you were airborne.
+- **Priority departure on request:** you do not need to be on alert and no radar call is needed. Say *"Kutaisi Tower, Enfield 1-1, request scramble departure"* (also *"request scramble"*, *"request immediate departure"*, *"request priority departure"*; radio wheel and F10: Tower, Closed / SFO, Request scramble) before takeoff, also as a helicopter. The tower answers like for a scramble: *"Enfield one one, scramble departure approved, taxi runway 25, cleared for takeoff, contact Kutaisi Approach airborne."*, at the holding point *"scramble departure, runway 25, cleared for takeoff"*, and other traffic holds until you are airborne. If the radar picture of your side has an enemy contact, the clearance carries the vector like the scramble call and you are handed to the radar station (module GCI only). An emergency at the field comes first: *"unable, emergency in progress, expect delay"*, the request stays queued and is cleared when the emergency is over. Warbirds: *"Kutaisi Tower, scramble, cleared to take off."*
 - DCS-ATC starts no AI aircraft and gives no intercept vectors after the handover.
 
 #### Check-in and check-out

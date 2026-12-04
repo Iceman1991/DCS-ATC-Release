@@ -155,12 +155,17 @@ public partial class Tower
 
     /// A4: scramble departure: takeoff clearance right away from wherever he is (parking, taxiway, holding point), others hold (ScrambleAhead, Program.Prep).
     /// Tick leaves the clearance alone (no withdrawal, no 120-s timeout, no lapse far from the runway) until he is airborne; contact = the radar station named in the call.
-    public List<Msg> StartScramble(Telemetry t, string contact)
+    public List<Msg> StartScramble(Telemetry t, string contact, string? vec = null, bool ask = false)   // ask (A4b): requested by the player, wording by position; vec: radar vector
     {
         (Alert, Scramble) = (false, true);
         Runway = wantRw ?? WindRunway(t, true);
+        bool hold = Phase == Phase.HoldShort || AtHold(t);
         (Phase, handedOff, zoneReport, lineUp, rejecting, backtrack, heliWait, nav, clrStill) = (Phase.ClearedTakeoff, false, false, false, false, false, false, null, -1);
-        return Say($"{Cs()}, scramble departure, runway {RwSay(Runway)}, cleared for takeoff, contact {contact} airborne.", "Tower");
+        var tail = (vec != null ? vec + ", " : "") + $"contact {contact} airborne.";
+        if (ask && Warbird) return Say($"{F.Name} Tower, scramble, cleared to take off. " + (vec != null ? vec[0].ToString().ToUpper() + vec[1..] + ", " : "") + $"contact {contact} airborne.", "Tower");
+        if (ask && IsHeli) return Say($"{Cs()}, scramble departure, cleared for takeoff from present position, {tail}", "Tower");
+        if (ask && !hold) return Say($"{Cs()}, scramble departure approved, taxi runway {RwSay(Runway)}, cleared for takeoff, {tail}", "Tower");
+        return Say($"{Cs()}, scramble departure, runway {RwSay(Runway)}, cleared for takeoff, {tail}", "Tower");
     }
 
     /// V16: heavy traffic shortly ahead of me on the same runway axis (landed, departed, on final ahead of me).

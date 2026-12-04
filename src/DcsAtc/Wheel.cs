@@ -35,6 +35,7 @@ sealed class Wheel : Form
                 new("Request SFO", "Tower: request S F O"), new("High key", "Tower: high key"), new("Low key, gear down", "Tower: low key, gear down"),
                 new("Ready, practice approach", "Tower: ready for departure, practice approach"),   // R253: IMC instead of closed pattern (radar pattern)
                 new("Ready, unrestricted climb", "Tower: ready for departure, request unrestricted climb"), new("Ready, tactical departure", "Tower: ready for departure, request tactical departure"),
+                new(L("Alarmstart anfordern", "Request scramble"), "Tower: request scramble departure"),   // A4b
             }),
         }),
         new("Approach", Sub: new Item[]
