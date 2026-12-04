@@ -2108,6 +2108,7 @@ Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgrupp
 - **Alle 12 Sekunden:** *„come right zero four seven“* (oder *„steady …“*), *„target 12 o'clock, 40 miles“*, der Aspekt, *„climb angels 25“* oder *„descend angels 10“*, wenn du mehr als 2000 ft abweichst, und jeweils einmal beim Wechsel *„buster“* (du bist langsam), *„gate“* (kein Vorhalt möglich) oder *„reduce speed“* (nah dahinter mit Überschuss).
 - **Nah dran:** innerhalb 10 Meilen *„…, level / slightly high / low, judy?“*, innerhalb 5 Meilen *„…, call tally.“*, dann *„merged.“*
 - **Ende:** *„judy“* oder *„tally“* (du hast ihn), *„abort“* (*„copy, intercept cancelled.“*), *fox*, *defending*, *unable*, *RTB*, *bingo*, Check-out, Landung. Ein Readback eines Vektors bekommt keine Antwort.
+- **Stern Conversion:** *„request stern conversion“* oder *„request guns attack“* bringt dich ins Heck des Ziels: *„vector … for stern conversion, …“*, etwa 5 Meilen seitlicher Versatz, solange du vor seiner Flügellinie bist, dann sofort *„turn right zero eight niner, converting, target 3 o'clock, 5 miles“*, hinter ihm innerhalb 5 Meilen *„…, judy?“*, und sobald du innerhalb 3 Meilen und 30 Grad um sein Heck bist *„target 12 o'clock, 3 miles, level, call tally.“* Du musst schneller sein als das Ziel; ohne Ziel: *„clean.“*
 - Ohne Feind im Radarbild und bei *„request vectors home“* oder *„request vectors Kobuleti“* kommt wie bisher der Heimweg.
 - Radare, die nur 2D sehen, geben keine Höhenanweisung.
 
