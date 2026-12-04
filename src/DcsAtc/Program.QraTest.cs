@@ -107,6 +107,53 @@ static partial class Program
             LoadModules(null);
             Chk(Wheel.All.First(i => i.Label == "Ground").Sub!.Any(i => i.Text == "Ground: alert five") && wOn && !wOff, "A4 Funkrad: Eintrag nur mit Modul gci");
 
+            // A4b: priority departure on request ("request scramble departure" and variants), no alert and no radar trigger needed
+            Ops.Qra = new();
+            List<string> Req(Pilot p, List<Pilot> all, IReadOnlyList<Traffic> tr, double now, string say, bool emg = false)
+            {
+                Prep(p, p.Active!, all);
+                p.Active!.OtherEmergency = emg;
+                if (p.Active.IntentOf(say, p.Tel) == "scramblereq") p.Active.ScrHint = p.Ops.ScrambleHint(MeOf(p), p.Active, tr, now);
+                return p.Active.OnTranscript(say, p.Tel, tr, now).Select(m => m.Text).ToList();
+            }
+            var ok4 = true; var said4 = new List<string>();
+            foreach (var ph4 in new[] { "request scramble departure", "request scramble", "request immediate departure", "request priority departure" })
+            {
+                var pr = Pl("PR", "Enfield 1-1", ap, Phase.Parked);
+                var rr = Req(pr, new() { pr }, none, 300, $"Kutaisi Tower, Enfield 1-1, {ph4}");
+                ok4 &= rr is [var r0] && r0.StartsWith("Enfield one one, scramble departure approved, taxi runway ") && r0.EndsWith("airborne.") && !r0.Contains("vector") && pr.Active!.Scramble && pr.Active.Phase == Phase.ClearedTakeoff;
+                said4.Add(string.Join("|", rr));
+            }
+            Chk(ok4, $"A4b: vier Formulierungen -> Alarmstart-Freigabe am Boden ({string.Join(" / ", said4)})");
+            var rA4 = Pl("RA", "Enfield 1-1", ap, Phase.Parked); var rB4 = Pl("RB", "Colt 1-1", hs, Phase.TaxiOut);
+            var all4 = new List<Pilot> { rA4, rB4 };
+            Req(rA4, all4, none, 300, "Kutaisi Tower, Enfield 1-1, request scramble departure");
+            var held4 = Req(rB4, all4, none, 301, "Kutaisi Tower, Colt 1-1, ready for departure");
+            rA4.Tel = rA4.Tel! with { AltMsl = fld.Elev + 200, Agl = 200, Ias = 160, X = e.At(3000, 0).X, Z = e.At(3000, 0).Z };
+            Prep(rA4, rA4.Active!, all4); rA4.Active!.Tick(rA4.Tel, none, 310);
+            Prep(rB4, rB4.Active!, all4); var go4 = rB4.Active!.Tick(rB4.Tel, none, 311).Select(m => m.Text).ToList();
+            Chk(held4 is [var h4] && h4.Contains("scramble departure in progress") && go4.Count == 1 && go4[0].Contains("cleared for takeoff"), $"A4b: anderer Verkehr wartet, nach dem Start frei ({string.Join("|", held4)} / {string.Join("|", go4)})");
+            var pH4 = Pl("PHH", "Enfield 2-1", hs, Phase.HoldShort);
+            var vec4 = Req(pH4, new() { pH4 }, new[] { Mig(1, 50) }, 400, "Kutaisi Tower, Enfield 2-1, request scramble departure");
+            Chk(vec4 is [var v4] && v4 == "Enfield two one, scramble departure, runway " + Tower.RwSay(pH4.Active!.Runway) + ", cleared for takeoff, vector three five four, angels 20, contact Darkstar airborne.",
+                $"A4b: Gegner im Radarbild -> Vektor in der Freigabe ({string.Join("|", vec4)})");
+            var pE4 = Pl("PE", "Enfield 3-1", ap, Phase.Parked);
+            var em4 = Req(pE4, new() { pE4 }, none, 500, "Kutaisi Tower, Enfield 3-1, request scramble departure", true);
+            var st4 = pE4.Active!.Tick(pE4.Tel, none, 510).Select(m => m.Text).ToList();
+            bool early4 = pE4.Active.Scramble;
+            pE4.Active.OtherEmergency = false;
+            var af4 = pE4.Active.Tick(pE4.Tel, none, 520).Select(m => m.Text).ToList();
+            Chk(em4 is [var e4] && e4.Contains("unable, emergency in progress, expect delay") && !early4 && !st4.Any(s => s.Contains("scramble")) && af4.Any(s => s.Contains("scramble departure approved")) && pE4.Active.Scramble,
+                $"A4b: Notfall hat Vorrang, danach Freigabe ({string.Join("|", em4)} / {string.Join("|", st4)} / {string.Join("|", af4)})");
+            var pHe = Pl("PHE", "Dodge 1-1", ap, Phase.Parked, "UH-1H", true);
+            var he4 = Req(pHe, new() { pHe }, none, 600, "Kutaisi Tower, Dodge 1-1, request scramble departure");
+            Chk(he4 is [var hh4] && hh4.Contains("cleared for takeoff from present position"), $"A4b: Hubschrauber startet von der Position ({string.Join("|", he4)})");
+            bool aOn = TextOn("Tower: request scramble departure");
+            LoadModules("core,gci,m4");
+            bool aOff = TextOn("Tower: request scramble departure");
+            LoadModules(null);
+            Chk(Wheel.All.First(i => i.Label == "Tower").Sub!.Where(i => i.Sub != null).Any(i => i.Sub!.Any(s => s.Text == "Tower: request scramble departure")) && aOn && !aOff, "A4b Funkrad: Eintrag nur mit Modul atc");
+
             // Warbirds (WWII map, coastal radar): short wording
             Ops.Qra = new() { new QraEntry { Field = "Kutaisi" } };
             Warbirds.Mode = "auto"; Airfield.Theatre = "Normandy";
@@ -115,6 +162,9 @@ static partial class Program
             var wb = Scr(pw, new() { pw }, new[] { bf }, 10);
             Chk(wb.Count == 2 && wb[0].Text == "Mustang one one, scramble! Angels one-five, vector three-five-four, bandits 40 miles." && wb[1].Text.Contains("scramble departure") && wb[1].Text.Contains("contact Fighter Control airborne"),
                 $"A4 Warbirds: kurze Meldung ({string.Join(" | ", wb.Select(c => c.Text))})");
+            var pw2 = Pl("PW2", "Mustang 2-1", ap, Phase.Parked, "P-51D");
+            var wr = Req(pw2, new() { pw2 }, none, 700, "Kutaisi Tower, Mustang 2-1, request scramble");
+            Chk(wr is [var w4] && w4.StartsWith("Kutaisi Tower, scramble, cleared to take off."), $"A4b Warbirds: kurzer Wortlaut ({string.Join("|", wr)})");
         }
         finally
         {

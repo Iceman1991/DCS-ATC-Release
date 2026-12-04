@@ -721,6 +721,7 @@ static partial class Program
                 var flow = tw.Suggest(q.Tel);
                 if ((ask is { } ak && Answer(p, ak.Role, ak.Ask, flow) is { } ans ? ans : flow?.Text) is { } ex && tw.IntentOf(ex, q.Tel) == intent) conf = MinConf;
             }
+            if (intent == "scramblereq" && conf >= MinConf && other == null && q.Tel != null) tw.ScrHint = q.Ops.ScrambleHint(MeOf(q), tw, TrafficFor(q), Now());   // A4b: radar vector for the priority departure
             if (Regex.IsMatch(text, @"^\s*atis\s*$", RegexOptions.IgnoreCase))
             {
                 if (MissionData) UpdateAtis(tw.F);   // R120: without fresh mission data no weather from the previous mission

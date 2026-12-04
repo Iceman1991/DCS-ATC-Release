@@ -84,6 +84,8 @@ public partial class Tower
         // R205: heavy in takeoff roll/departure on the active runway (up to 500 ft): 2-min interval counts from the last time
         if (traffic.Any(a => Heavy(a.Type) && a.Speed > 30 && a.AltMsl - FieldElev < 500 * Ft && HdgDiff(a.Hdg * 180 / Math.PI, LandHdg(rw)) < 30 &&
                              Approach(a.X, a.Z, rw).lateral < 0.5 * NM && HeavyDep(a, rw))) heavyDepAt = now;
+        if (scrReq && !(ground && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut or Phase.HoldShort)) scrReq = false;
+        if (scrReq && !OtherEmergency) { scrReq = false; return StartScramble(t, ScrHint?.Station ?? Contact("Approach"), ScrHint?.Vec, true); }   // A4b: emergency over
         if (heliWait && !(ground && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut)) heliWait = false;   // lifted off / other phase: nothing to wait for
         if ((Phase == Phase.HoldShort && holdSince >= 0 || heliWait) && now - heavyDepAt >= 120 && !EmgWithin(15) && !ScrambleAhead && !VfrBlocked && HoldAhead == 0 &&!TrafficOnRunway(traffic) && !TrafficOnFinal(traffic, Airfield.Opposite(rw), 4 * NM))   // R339: no VFR takeoff in IMC; R341: earliest report first
         {

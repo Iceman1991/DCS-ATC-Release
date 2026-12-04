@@ -501,6 +501,7 @@ Jede Ebene zeigt höchstens 9 Einträge.
 | Request runway crossing | `request runway crossing` | Beim Rollen |
 | Hot brakes | `hot brakes` | Am Boden |
 | Alert status | `alert five` | Vor dem Start, Modul GCI / Bodenradar (siehe [Alarmstart](#alarmstart-quick-reaction-alert)) |
+| Closed / SFO → *Request scramble* | `request scramble departure` (auch `request scramble`, `request immediate departure`, `request priority departure`) | Vor dem Start, Startvorrang auf Anfrage (siehe [Alarmstart](#alarmstart-quick-reaction-alert)) |
 
 Die IFR-Liste zeigt nahe Plätze; Träger und dein aktueller Platz stehen nicht darin.
 
@@ -627,7 +628,7 @@ In jeder Mission mit DCS-ATC bekommt jede Spielergruppe **F10 Andere → DCS-ATC
 | Untermenü | Einträge |
 |---|---|
 | Ground | Request startup · Request taxi · Runway vacated, taxi to parking · Progressive taxi · Say again taxi · Request runway crossing · Hot brakes · Alert status · IFR clearance → *Nächster in Abflugrichtung* / bis zu 8 eigene oder neutrale Plätze, nächster zuerst |
-| Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure |
+| Tower | Ready for departure · Ready, closed pattern · Initial · Overhead · Base, gear down · Final, gear down, full stop · Base, touch and go · Going around · Closed / SFO → Request closed · Request SFO · High key · Low key, gear down · Ready, practice approach · Ready, unrestricted climb · Ready, tactical departure · Request scramble |
 | Approach | Airborne (nach Start) · Inbound for landing · Inbound, pattern work · Request ILS / straight in · Flight following · Abmelden (cancel approach) · Verkehr → Traffic in sight / Negative contact · C R P · Mehr → Fahrt melden / Say again / Request higher |
 | Range (nur wenn die Mission eine Range hat) | Check in · IP inbound · In hot · Off safe · Check out · Check out, hung ordnance |
 | AWACS / Tanker / Center | AWACS → Check in · Picture · Bogey dope · Sort · Nächster Tanker · Vektor nächster Platz · Check out · Gefecht → Committing / Fox three / Splash / Defending / Request support / Unable / Winchester / Bingo, RTB / Say again. Tanker → Request rejoin · Visual · Observation · Pre-contact · Refuel complete · Abort · Say position · Center → Check in · Request altitude · Request direct · Leaving frequency |
@@ -2095,6 +2096,7 @@ Modul GCI / Bodenradar, braucht eine Radarstation, ein GCI oder ein AWACS deiner
 - **Nach dem Start:** die für dich zuständige Radarstation meldet dich an, als hättest du gerufen, *„Enfield one one, Moscow, radar contact, picture ...“*.
 - **Einmal je Kontakt:** eine Gruppe löst nur einen Alarmstart aus, danach zehn Minuten Pause.
 - **Debriefing:** eine Zeile mit der Uhrzeit des Alarmstarts und der Zeit bis zum Abheben.
+- **Startvorrang auf Anfrage:** du musst nicht in Bereitschaft sein und es braucht keinen Radarruf. Sag vor dem Start *„Kutaisi Tower, Enfield 1-1, request scramble departure“* (auch *„request scramble“*, *„request immediate departure“*, *„request priority departure“*; Funkrad und F10: Tower, Closed / SFO, Request scramble), auch als Hubschrauber. Der Tower antwortet wie beim Alarmstart: *„Enfield one one, scramble departure approved, taxi runway 25, cleared for takeoff, contact Kutaisi Approach airborne.“*, am Rollhalt *„scramble departure, runway 25, cleared for takeoff“*, anderer Verkehr wartet, bis du abgehoben hast. Zeigt das Radarbild deiner Seite einen Feindkontakt, trägt die Freigabe den Vektor wie der Scramble-Ruf und du wirst an die Radarstation übergeben (nur mit Modul GCI). Ein Notfall am Platz geht vor: *„unable, emergency in progress, expect delay“*, die Anfrage bleibt vorgemerkt und wird freigegeben, sobald der Notfall vorbei ist. Warbirds: *„Kutaisi Tower, scramble, cleared to take off.“*
 - DCS-ATC startet keine KI-Flugzeuge und gibt nach der Übergabe keine Abfangvektoren.
 
 #### Check-in und Check-out

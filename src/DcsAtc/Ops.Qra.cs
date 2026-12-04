@@ -37,6 +37,14 @@ partial class Ops
             : $"{Cs(me)}, scramble, scramble, vector {Brg(brg)}, {Angels(c.Lead.AltMsl)}, buster, contact {AwacsContact(air, me, Freqs.GetValueOrDefault("AWACS", 251.5))}.", scrSt);
     }
 
+    /// A4b: requested scramble departure: vector to the nearest hostile of the side's picture and its station (null without module gci, radar picture or hostile). Arms the check-in after takeoff like Scramble.
+    internal (string Vec, string Station)? ScrambleHint(Me me, Tower tw, IReadOnlyList<Traffic> air, double now)
+    {
+        if (!Program.On("gci") || !AwacsUp(air, me) || Hostiles(air, me, now).MinBy(g => Dist(tw.F.X, tw.F.Z, g.Lead.X, g.Lead.Z)) is not { } c) return null;
+        (scrAt, scrUp, scrSt) = (now, -1, AwacsName(AwacsOf(air, me), me));
+        return ($"vector {Brg(Bearing(tw.F.X, tw.F.Z, c.Lead.X, c.Lead.Z))}, {Angels(c.Lead.AltMsl)}", scrSt);
+    }
+
     /// Airborne after the scramble: debriefing line with the time to airborne, the station checks him in as if he had called (Tower has released him).
     List<Call> ScrambleUp(Me me, IReadOnlyList<Traffic> air, double now)
     {

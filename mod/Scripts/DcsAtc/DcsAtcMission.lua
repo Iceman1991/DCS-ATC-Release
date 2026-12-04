@@ -302,7 +302,8 @@ local function start()
         { "Request SFO", "Tower: request S F O" }, { "High key", "Tower: high key" },
         { "Low key, gear down", "Tower: low key, gear down" }, { "Ready, practice approach", "Tower: ready for departure, practice approach" },
         { "Ready, unrestricted climb", "Tower: ready for departure, request unrestricted climb" },
-        { "Ready, tactical departure", "Tower: ready for departure, request tactical departure" } } } } },
+        { "Ready, tactical departure", "Tower: ready for departure, request tactical departure" },
+        { L("Alarmstart anfordern", "Request scramble"), "Tower: request scramble departure" } } } } },   -- A4b
     { "Approach", nil, {
       { L("Airborne (nach Start)", "Airborne (after takeoff)"), "Approach: airborne, climbing" }, { "Inbound for landing", "Approach: inbound for landing" },
       { "Inbound, pattern work", "Approach: inbound for pattern work, touch and go" }, { "Request ILS / straight in", "Approach: request straight in" },

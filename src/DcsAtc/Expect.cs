@@ -60,6 +60,7 @@ static partial class Program
             "Ground: request IFR clearance" or "Tower: ready for departure" or "Tower: ready for departure, closed pattern" or "Tower: ready for departure, practice approach"
                 or "Tower: ready for departure, request unrestricted climb" or "Tower: ready for departure, request tactical departure" => gnd && before,
             "Ground: alert five" => gnd && before && !h.Heli,
+            "Tower: request scramble departure" => gnd && before,   // A4b
             "Ground: request runway crossing" => gnd && ph is Phase.TaxiOut or Phase.TaxiIn,
             "Ground: runway vacated, request taxi to parking" => gnd && (!before && ph != Phase.ClearedTakeoff || ph == Phase.HoldShort && a!.HoldSince == -2),   // after landing or rejected takeoff; LA26: not while cleared for takeoff
             "minimum fuel" => air,   // LA26 (log: on the ground "stand by" + "you are on the ground. Say request.")

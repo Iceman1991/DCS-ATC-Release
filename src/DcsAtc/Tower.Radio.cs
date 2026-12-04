@@ -367,6 +367,11 @@ public partial class Tower
             case "cancelapproach":
                 return Say($"{hdr}, roger, {CancelApproach(t)}");
 
+            case "scramblereq":   // A4b: request by voice/wheel; emergency at the field first (queued, Tick), radar vector from Program (ScrHint)
+                if (t == null) return Say($"{c}, unable scramble departure now.");
+                if (OtherEmergency) { scrReq = true; return Neg($"{c}, unable, emergency in progress, expect delay."); }
+                return StartScramble(t, ScrHint?.Station ?? Contact("Approach"), ScrHint?.Vec, true);
+
             case "alert":   // A4: alert status at this airfield; a scramble call comes from Program (Ops.Scramble) when an enemy enters the range
             case "cancelalert":
                 Alert = intent == "alert" && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut or Phase.HoldShort;
@@ -1084,6 +1089,7 @@ public partial class Tower
 
     string Intent(string n, bool ground)
     {
+        if (ground && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut or Phase.HoldShort && Has(n, "(?:request|requesting) (?:a |an )?(?:scramble|immediate departure|priority departure)")) return "scramblereq";   // A4b: priority departure on request
         if (ground && Program.On("gci") && !IsHeli && Has(n, "cancel alert", "alert (?:status )?cancel", "alert off")) return "cancelalert";   // A4
         if (ground && Program.On("gci") && !IsHeli && Has(n, "alert (?:five|5)", "(?:set|going on|on) alert", "alert status")) return "alert";
         if (Has(n, "cancel emergency","cancel mayday", "cancel pan", "emergency cancel")) return "cancelemergency";
