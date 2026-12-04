@@ -2126,6 +2126,26 @@ partial class Ops
                   $"Tanker DCS-Menü nach Kontakt: Abrutschen {slipDc.FirstOrDefault()?.Text} -> Menü {afterSlip}, voll -> Menü {od.Menu}, DcsIntent {od.DcsIntent}");
             od.Menu = null;
         }
+        {   // Skydogs: player without keys (dedicated server): join/intent -> 4125, Ready pre-contact -> 4127 (not 4125 again), after complete a new intent -> 4125
+            var (ah, nl) = (Program.AiHook, new List<string>());
+            Program.AiHook = nl.Add;
+            var np = new Pilot { Unit = "F16-2" };
+            od.OffLine();   // the earlier flight leaves the tanker queue
+            var sk = np.Ops;
+            string St() => nl.Count == 0 ? "-" : nl[^1][(nl[^1].LastIndexOf('|') + 1)..];
+            var seq = new List<string>();
+            void Send() { if (sk.Menu is { } m) { Program.TankerNative(np, m.Step, m.Group); seq.Add(St()); } else seq.Add("-"); sk.Menu = null; }
+            sk.OnTranscript("Tanker", "Texaco, request rejoin", me, air, f, 0); sk.Menu = null;
+            sk.OnTranscript("Tanker", "Texaco, visual", meN, air, f, 1); Send();
+            sk.OnTranscript("Tanker", "Texaco, ready pre contact", meN, air, f, 1); Send();
+            sk.OnTranscript("Tanker", "Texaco, ready pre contact", meN, air, f, 1); Send();
+            sk.OnTranscript("Tanker", "Texaco, complete", meN, air, f, 4); sk.Menu = null;
+            sk.TankerGroup = "Aerial-1"; Program.TankerRelease(np, "Tanker", "Texaco, complete");
+            sk.OnTranscript("Tanker", "Texaco, request rejoin", me, air, f, 100); sk.Menu = null;
+            sk.OnTranscript("Tanker", "Texaco, visual", meN, air, f, 101); Send();
+            Program.AiHook = ah; sk.OffLine();
+            check(string.Join(",", seq) == "4125,4127,4127,4125", $"Tanker nativ (Skydogs): Join {seq.ElementAtOrDefault(0)}, Pre-contact {seq.ElementAtOrDefault(1)}/{seq.ElementAtOrDefault(2)}, nach complete {seq.ElementAtOrDefault(3)} | {string.Join(",", seq)}");
+        }
         line.Clear();
         {   // forum (jojojung, external tanks): stop at >= 97 % + new contact 2 s later = same contact; "full" only 5 s after the last stop
             var ox = new Ops();
