@@ -1,7 +1,7 @@
 ﻿; DCS Theatre Control Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-Theatre-Control-Setup.exe und (ISCC /DSmall) dist\DCS-Theatre-Control-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.92.1-beta"
+#define AppVer "0.93.0-beta"
 #define Src ".."
 
 [Setup]
