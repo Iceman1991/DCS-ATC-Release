@@ -176,6 +176,11 @@ static partial class Program
                 if (Atis.Count != 1) throw new Exception("ATIS R120: 60 s Pause darf die Kennung nicht löschen");
                 MissionGap(2);
                 if (Atis.Count != 0) throw new Exception("ATIS R120: Missionslaufzeit zurück (neue Mission) muss die Kennungen löschen");
+                // restart: DCS reuses unit ids, so shot-down / hostile marks of the old mission must be gone
+                MissionGap(500);
+                Ops.OnEvent("X;kill;Red 1;Red 1;Red 2;x".Split(';'), 5); Ops.OnEvent("X;shot;Red 1;Red 1;1;R-27R;missile;aam;radar_semi_active;Enfield11;Enfield;0;0".Split(';'), 6);
+                MissionGap(2);
+                if (Ops.killed.Count != 0 || Ops.hostileAct.Values.Any(h => h.Count != 0)) throw new Exception($"Missions-Neustart: killed {Ops.killed.Count}, hostileAct {Ops.hostileAct.Values.Sum(h => h.Count)} muessen leer sein");
                 Wx[fld.Name] = (3, 3, 10, pa);
                 if (UpdateAtis(fld) || Atis[fld.Name].Text == "") throw new Exception("ATIS R120: neue Mission = erste Kennung ohne Ansage");
                 // LA22: airfield with terrain file (Id) and side from the terrain: no ATIS without terrain at 10 s mission time; still none at 3 min -> without

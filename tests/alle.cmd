@@ -11,6 +11,7 @@ dotnet build src\DcsAtc -c Release -v q -nologo > tmp\tests.log || (echo Build f
 call :run selftest %EXE% --selftest || exit /b 1
 call :run anflugtest %EXE% --anflugtest || exit /b 1
 call :run mptest %EXE% --mptest * * || exit /b 1
+call :run patchtest powershell -NoProfile -ExecutionPolicy Bypass -File tests\patchtest.ps1 || exit /b 1
 if not exist "%LUAE%" (
   echo Teilpruefung: C#-Tests OK. Vier DCS-Lua-Suiten uebersprungen.
   echo Fehlende Datei: "%LUAE%". DCS_ROOT auf den DCS-Installationsordner setzen.
@@ -27,7 +28,7 @@ exit /b 0
 :run
 set NAME=%1
 shift
-%1 %2 %3 %4 %5 > tmp\%NAME%.log 2>&1
+%1 %2 %3 %4 %5 %6 %7 > tmp\%NAME%.log 2>&1
 rem not "if errorlevel 1": an unhandled .NET exception exits with a negative code (0xE0434352) and slipped through as OK
 if %errorlevel% neq 0 (echo FEHLER %NAME%: & findstr /b /c:"FAIL" /c:"FEHL" /c:"Unhandled" tmp\%NAME%.log & echo Log: tmp\%NAME%.log & exit /b 1)
 echo OK %NAME%

@@ -116,6 +116,30 @@ static partial class Program
     }
 
     /// Self-test: ElevenLabs speed is its own setting (not SpeechRate), above the API range the rest goes to ffmpeg atempo.
+    /// Self-test: typos in config.jsonc and exceptions in a radio call must not crash the app or vanish.
+    static void ConfigTypoTest()
+    {
+        var bad = new List<string>();
+        void T(string what, Func<bool> ok) { try { if (!ok()) bad.Add(what); } catch (Exception e) { bad.Add($"{what}: {e.GetType().Name}"); } }
+        T("Stimme @x", () => VoicePitch("amy@x", "amy@x".Split('@')) == 1);
+        T("Stimme @1.2", () => VoicePitch("amy@1.2", "amy@1.2".Split('@')) == 1.2);
+        T("Stimme ohne @", () => VoicePitch("amy", ["amy"]) == 1);
+        var live = Path.Combine(Path.GetTempPath(), $"DcsAtc-TypoTest-{Environment.ProcessId}.jsonc");
+        var (kept, oldLog) = (Cfg, SimLog);
+        try
+        {
+            File.WriteAllText(live, "{ \"Frequencies\": null, \"Voices\": null, \"CenterNames\": null, \"MapPort\": 70000, \"TelemetryPort\": -5 }");
+            cfgFile = live;
+            T("Frequencies/Voices null", () => LoadConfig() == null && Cfg.Frequencies.ContainsKey("Tower") && Cfg.Voices.ContainsKey("Approach") && Cfg.Voices.ContainsKey("Departure"));
+            T("Port ausserhalb 0-65535", () => Cfg.MapPort == 18600 && Cfg.TelemetryPort == 18500);
+            var log = SimLog = new();
+            T("Funkspruch wirft", () => { SrsListener.RunTx(_ => throw new InvalidOperationException("boom"), new(Array.Empty<short>(), 251, 1, "x")); return log.Any(l => l.Contains("boom")); });
+        }
+        finally { cfgFile = null; SimLog = oldLog; File.Delete(live); LoadConfig(); Cfg = kept; }
+        if (bad.Count > 0) throw new Exception("Tippfehler in config.jsonc / Funkspruch: " + string.Join("; ", bad));
+        Console.WriteLine("OK   Tippfehler in config.jsonc: schlechte Stimmen-Endung, null-Listen und Ports ausserhalb des Bereichs stuerzen nicht ab; Fehler im Funkspruch steht im Log");
+    }
+
     static void ElevenSpeedTest()
     {
         var (rate, speed) = (Cfg.SpeechRate, Cfg.ElevenLabsSpeed);
@@ -321,6 +345,15 @@ static partial class Program
         if (!nested.Contains("\"Range\": 267.5, \"Tower\": 251.5, \"ATIS\": 263.5 }") || !nested.Contains("\"Tower\": \"alan|joe\",   // fest") || Settings.WithNested(nest, "Voices", Array.Empty<(string, string)>(), "") != nest ||
             Settings.WithNested("{\n}", "Voices", new[] { ("Tower", "\"x\"") }, "{\"Tower\":\"x\"}") != "{\n  \"Voices\": {\"Tower\":\"x\"},\n}")
             throw new Exception("Einstellungen (Block): " + nested);
+        if (Settings.Touched("1.5", "2", "1.5") || !Settings.Touched("1.2", "2", "1.5") || Settings.Touched("\"\"", "\"USB Headset\"", "\"\"") || !Settings.Touched("\"Mic\"", "\"USB Headset\"", "\"\""))
+            throw new Exception("Einstellungen: unberuehrter Regler/Mikrofon darf die config.jsonc nicht ueberschreiben");
+        if (Settings.CallsignToSave("Howling Puppies 1-1", "Howling Puppies 1-1") != "Howling Puppies 1-1" || Settings.CallsignToSave("Howling Puppies 1-2", "Howling Puppies 1-1") != null || Settings.CallsignToSave("viper11", "Howling Puppies 1-1") != "Viper 1-1")
+            throw new Exception("Einstellungen: unveraendertes Rufzeichen blockiert das Speichern");
+        {   // dialog opens with hand-typed enum values the lists do not know
+            var png = Path.Combine(Path.GetTempPath(), "dcsatc-settings-" + Environment.ProcessId + ".png");
+            Settings.Snapshot(new Config { WheelInGame = "ON", RunwayLights = "x", AltimeterUnit = "x", AiFlightComms = "x", MicName = "Gibt es nicht" }, png);
+            File.Delete(png);
+        }
         Console.WriteLine("OK   Einstellungen: config.jsonc-Werte setzen (Kommentare bleiben), alte Option WheelStyle stört nicht, Rufzeichen \"viper11\" -> \"Viper 1-1\", Unitname \"VICTORY 9-1\" -> \"Victory 9-1\"");
         {   // diagnostics zip: entries present, API key not anywhere in it
             var dd = Path.Combine(Path.GetTempPath(), $"DcsAtc-DiagTest-{Environment.ProcessId}");

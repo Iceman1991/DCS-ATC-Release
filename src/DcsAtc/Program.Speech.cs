@@ -332,11 +332,15 @@ static partial class Program
                     lock (c) for (long ms; ((ms = until - Environment.TickCount64) > 0 || (ms = (long)(HotUntil - Clock).TotalMilliseconds) > 0 && Hot(c.Q)) && !c.Q.Any(Lso);) Monitor.Wait(c, (int)Math.Min(ms, 500));   // A19: Paddles does not wait for a pause, not even in the middle of one
                     Item it;
                     lock (c) { it = c.Q.MinBy(x => x.Rank)!; c.Q.Remove(it); c.FreeAt = Clock.AddSeconds(it.Sec); }   // choose only after the pause: urgent calls still overtake
+                    try
+                    {
                     if (it.Redo?.Invoke() is double s2 && s2 > 0) { it = it with { Sec = s2, At = Clock }; lock (c) c.FreeAt = Clock.AddSeconds(s2); }   // LD4: BRAA changed -> spoken with the current state
                     bool fresh = (Clock - it.At).TotalSeconds <= it.MaxAge;
                     if (fresh || !Lso(it) && it.Key == null) it.Show();   // A19: outdated LSO call not even as text; Issue #49: nor an outdated aspect update
                     Trace("SENDEN", FormattableString.Invariant($"{Path.GetFileName(it.Mp3)} {it.Name} {f:0.0##} prio {it.Prio} nach {(Clock - it.At).TotalSeconds:0.0} s in der Warteschlange, {it.Sec:0.0} s") + (fresh ? "" : $" -> verworfen, älter als {it.MaxAge:0} s" + (Lso(it) || it.Key != null ? "" : " (nur Text)")));
                     if (fresh && File.Exists(it.Mp3)) { Transmit(it.Mp3, f, it.Name, it.Freq2, it.Side, it.Mod); lastEnd = Clock; if (it.Rank == 1) HotUntil = Clock.AddSeconds(5); }
+                    }
+                    catch (Exception e) { Log($"[Funk] {it.Name} {f:0.0##}: {e}"); }   // one failed item must not end this frequency
                     lock (c) c.FreeAt = Clock;
                     try { File.Delete(it.Mp3); } catch (IOException) { }
                 }
@@ -429,6 +433,7 @@ static partial class Program
     {
         int n = 0;
         foreach (var tx in SayQueue.GetConsumingEnumerable())
+        try
         {
             if (tx.Role == "AWACS" && !tx.Pilot && GciVoice(tx) ? !On("gci") : !RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) continue;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
             bool busy = tx.Standby != null && Backlog(FreqOf(tx.Standby)) > StandbySec;   // Controller still has other things to send before the reply: first "stand by", reply afterwards
@@ -436,6 +441,7 @@ static partial class Program
             Say(tx);
             if (busy && tx.Pilot) Say(tx.Standby!);   // Menu/wheel: after the own call, before the reply
         }
+        catch (Exception e) { Log($"[Sprache] {tx.Station}: {e}"); }   // one failed sentence must not end the radio
 
         void Say(Tx tx)
         {
@@ -564,6 +570,9 @@ static partial class Program
         return (api, eff / api);
     }
 
+    internal static double VoicePitch(string voice, string[] parts) => parts.Length < 2 ? 1 : double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var p) && double.IsFinite(p) ? p : BadPitch(voice);
+    static double BadPitch(string voice) { Log(L($"Stimme \"{voice}\": Endung nach @ ist keine Zahl, nehme 1.", $"Voice \"{voice}\": suffix after @ is not a number, using 1.")); return 1; }
+
     /// ElevenLabs voice part "id@1.25" -> (id, speed); no or bad "@speed" -> ElevenLabsSpeed; speed clamped to 0.5-2.0.
     internal static (string Id, double Speed) ElevenSpec(string spec)
     {
@@ -645,7 +654,7 @@ static partial class Program
             if (!el) { voice = voice[(h + 1)..]; fell = true; }
         }
         var parts = el ? new[] { "el" } : voice.Split('@');
-        double pitch = parts.Length > 1 ? double.Parse(parts[1], CultureInfo.InvariantCulture) : 1;
+        double pitch = VoicePitch(voice, parts);
         bool nine = Regex.IsMatch(text, @"\b[Ll]ine \d,");   // 9-line: natural pace, digits single, longer pause after each line (the pilot writes it down)
         string sil = nine ? "0.7" : "0.2", say = ForPiper(text, nine), model = Path.Combine(Root, "models", parts[0] + ".onnx"),   // Pronunciation; digits bound: brisk as on the radio
                scale = ((pilot ? 0.95 : Cfg.SpeechRate) * VoicePace.GetValueOrDefault(parts[0], 1) * (stress ? 0.85 : 1) * pace).ToString("0.###", CultureInfo.InvariantCulture);   // Combat: faster

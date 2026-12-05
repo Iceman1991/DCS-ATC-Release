@@ -25,8 +25,8 @@ foreach ($d in $dirs | Where-Object { $_ } | ForEach-Object { $_.Trim().TrimEnd(
     $f = Join-Path $d 'Scripts\autoexec.lua'
     if ((Test-Path -LiteralPath $f) -and (Test-Path -LiteralPath (Join-Path $d 'bin\DCS.exe'))) {
         $t = [IO.File]::ReadAllText($f)
-        $n = [regex]::Replace($t, '\r\n[^\r\n]*DcsAtcWing[^\r\n]*\r\n', '')
-        if (-not $Remove) { $n += "`r`npcall(function() local f = lfs.writedir() .. 'Scripts/DcsAtc/DcsAtcWing.lua' if lfs.attributes(f) then dofile(f) end end)   -- DCS-ATC (Mod)`r`n" }
+        $n = [regex]::Replace($t, '(?m)^[^\r\n]*DcsAtcWing[^\r\n]*(\r?\n|\z)', '')   # whole line incl. its own terminator, CRLF or LF
+        if (-not $Remove) { if ($n -and $n -notmatch '\n\z') { $n += "`r`n" }; $n += "pcall(function() local f = lfs.writedir() .. 'Scripts/DcsAtc/DcsAtcWing.lua' if lfs.attributes(f) then dofile(f) end end)   -- DCS-ATC (Mod)`r`n" }
         if ($n -ne $t) { [IO.File]::WriteAllText($f, $n); "$f : angepasst / patched" }
     }
 }

@@ -128,6 +128,12 @@ static class Settings
         t.Join();
     }
 
+    /// Write a key only if the user changed its control: value differs from the file and from what the control showed on opening (clamped slider, missing mic).
+    internal static bool Touched(string value, string? was, string? init) => value != was && value != init;
+
+    /// Callsign to save, null = invalid. Unchanged stays as in the file even if NormCallsign rejects it.
+    internal static string? CallsignToSave(string text, string cfgCall) => text.Trim() == "" ? "" : text.Trim() == cfgCall ? cfgCall : Program.NormCallsign(text);
+
     /// "Parent": { ... } holds keys that also exist elsewhere (Tower in Frequencies and Voices): change only inside that block; block missing: insert it whole.
     internal static string WithNested(string c, string parent, IEnumerable<(string Key, string Value)> changed, string full)
     {
@@ -652,8 +658,10 @@ static class Settings
         keys.Click += (_, _) => Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--keys") { WorkingDirectory = AppContext.BaseDirectory, UseShellExecute = true });
         Row(L("Funkrad-Taste, HOTAS, Sprechtaste", "Wheel key, HOTAS, push-to-talk"), keys);
         var mics = Enumerable.Range(0, WaveInEvent.DeviceCount).Select(i => WaveInEvent.GetCapabilities(i).ProductName).ToArray();
-        var mic = Combo(mics.Prepend(L("Windows-Standard", "Windows default")).ToArray(),
-                        cfg.MicName == "" ? 0 : Array.FindIndex(mics, m => m.Contains(cfg.MicName, StringComparison.OrdinalIgnoreCase)) + 1);
+        var micAt = cfg.MicName == "" ? 0 : Array.FindIndex(mics, m => m.Contains(cfg.MicName, StringComparison.OrdinalIgnoreCase)) + 1;
+        var gone = cfg.MicName != "" && micAt == 0;   // saved mic not plugged in: shown as its own last entry, so "Windows default" is a real change
+        var mic = Combo(mics.Prepend(L("Windows-Standard", "Windows default")).Concat(gone ? new[] { cfg.MicName + L(" (nicht angeschlossen)", " (not connected)") } : Array.Empty<string>()).ToArray(),
+                        gone ? mics.Length + 1 : micAt);
         Row(L("Mikrofon (nur ohne SRS) *", "Microphone (only without SRS) *"), mic);
         Group(L("Funkrad", "Radio wheel"));
         string[] ingames = { "auto", "on", "off", "window" };
@@ -706,7 +714,7 @@ static class Settings
             if (radioStop != null) { radioStop.Cancel(); return; }
             using var stop = new CancellationTokenSource();
             radioStop = stop;
-            int device = mic.SelectedIndex - 1;
+            int device = mic.SelectedIndex > mics.Length ? -1 : mic.SelectedIndex - 1;   // unplugged entry: default
             var folder = srs.Text;
             var voice = voices.First(v => v.Key == "Tower").Get();
             result.Text = "";
@@ -813,6 +821,21 @@ static class Settings
         f.Tag = (Action<int>)(i => { sel = Math.Clamp(i, 0, pages.Count - 1); Mark(); });   // Snapshot picks the page
         Mark();
 
+        (string Key, string Value, string After)[] Set(string call, int mapPort) => new (string Key, string Value, string After)[]
+            {
+                ("MyCallsign", J(call!), "Callsign"), ("CallsignFromUnit", J(unitCs.Checked), "MyCallsign"), ("CallsignFromPlayer", J(playerCs.Checked), "CallsignFromUnit"), ("WheelFixed", J(wfix.Checked), "WheelSize"),("Volume", D(vol.Value / 100), "RadioFx"), ("SpeechRate", D(rate.Value), "Volume"),
+                ("ReplyPause", D(pause.Value), "SpeechRate"), ("RadioFx", J(fx.SelectedIndex > 0), "PilotVoice"), ("RadioFxStyle", J(fx.SelectedIndex > 0 ? Program.RadioStyles[fx.SelectedIndex - 1] : Program.RadioStyle(cfg.RadioFxStyle)), "RadioFx"), ("RadioText", J(rtx.Checked), "RadioFx"), ("HintText", J(htx.Checked), "RadioText"),
+                ("PilotVoice", J(pv.SelectedIndex == 0 ? "" : known[pv.SelectedIndex - 1] == pilot ? cfg.PilotVoice : known[pv.SelectedIndex - 1]), "Voices"),   // same model: its "@pitch" stays
+                ("AiChatter", J(chat.Checked), "ReplyPause"), ("AwacsBullseye", J(bull.Checked), "Coalition"), ("AwacsNewGroupNm", D(awNm.Value), "AwacsBullseye"), ("Atis", J(atis.Checked), "AiChatter"), ("RunwayLights", J(lights[light.SelectedIndex]), "Atis"), ("AltimeterUnit", J(units[unit.SelectedIndex]), "RunwayLights"), ("AiFlightComms", J(modes[combat.SelectedIndex]), "Volume"), ("IffCheck", J(iffc.Checked), "AirspaceWatch"), ("StationPositions", J(spos.Checked), "IffCheck"), ("RandomNotams", J(notam.Checked), "StationPositions"),("AirspaceWatch", J(watch.Checked), "RunwayLights"), ("DebugLog", J(dbg.Checked), "AirspaceWatch"),
+                ("WheelInGame", J(ingames[ingame.SelectedIndex]), "WheelSize"), ("MicName", J(mic.SelectedIndex == 0 ? "" : mic.SelectedIndex > mics.Length ? cfg.MicName : mics[mic.SelectedIndex - 1]), "WheelSize"), ("SrsPath", J(srs.Text.Trim()), "DebugLog"),
+                ("KneeboardPages", J(knee.Checked), "DebugLog"), ("F10Drawings", J(f10.Checked), "KneeboardPages"),("AiFlightRadiusNm", D(aiNm.Value), "AiFlightComms"), ("AiOwnWingmen", J(wingmen.Checked), "AiFlightRadiusNm"), ("TankerVectors", J(tvec.Checked), "AiOwnWingmen"),
+                ("AiFollowAwacs", J(follow.Checked), "AiFlightComms"), ("Modulation", J(modu.Text), "AwacsNewGroupNm"), ("Coalition", side.SelectedIndex == 1 ? "1" : "2", "Modulation"),
+                ("WheelSize", D(wsize.Value / 100), "WheelButton"), ("SrsListen", J(listen.Checked), "AiChatter"), ("SrsAutoConnect", J(auto.Checked), "SrsListen"), ("SrsStart", J(srsStart.Checked), "SrsPath"),
+                ("AsrGpu", J(gpu.Checked), "DebugLog"), ("AsrApiUrl", J(apiUrl.Text.Trim()), "AsrGpu"), ("AsrApiKey", J(apiKey.Text.Trim()), "AsrApiUrl"), ("AsrApiModel", J(apiModel.Text.Trim()), "AsrApiKey"),
+                ("ElevenLabsKey", J(elKey.Text.Trim()), "PilotVoice"),
+                ("MapPort", mapPort.ToString(), "DebugLog"), ("MapLan", J(lan.Checked), "MapPort"), ("UpdateCheck", J(updAuto.Checked), "DebugLog"),
+            };
+        var init = Set("\0", -1).ToDictionary(s => s.Key, s => s.Value);   // what the controls show on opening (callsign/port are never equal to it)
         save.Click += (_, _) =>
         {
             bool Bad(Control c, string msg)   // message, then the page with the field
@@ -821,7 +844,7 @@ static class Settings
                 sel = pages.FindIndex(p => p.Contains(c)); Mark(); c.Focus();
                 return true;
             }
-            var call = cs.Text.Trim() == "" ? "" : Program.NormCallsign(cs.Text);
+            var call = CallsignToSave(cs.Text, cfg.MyCallsign);
             if (call == null && Bad(cs, L("Rufzeichen wie in DCS: Name und zwei Ziffern, z. B. \"Viper 1-1\".", "Callsign like in DCS: a name and two digits, e.g. \"Viper 1-1\"."))) return;
             if (srs.Text.Trim() != cfg.SrsPath && Program.SrsRoot(srs.Text) == null &&
                 Bad(srs, L("Kein SRS-Ordner: darin fehlt ExternalAudio\\DCS-SR-ExternalAudio.exe.", "Not an SRS folder: ExternalAudio\\DCS-SR-ExternalAudio.exe is missing."))) return;
@@ -834,20 +857,7 @@ static class Settings
             if ((!int.TryParse(port.Text.Trim(), out var mapPort) || mapPort is < 0 or > 65535) && Bad(port, L("Port: Zahl von 0 bis 65535.", "Port: a number from 0 to 65535."))) return;
             var voice = voices.ToDictionary(v => v.Key, v => v.Get() == v.Was ? cfg.Voices[v.Key] : v.Get());   // untouched row: as written in the file ("@1.0" stays)
             if (voices.FirstOrDefault(v => voice[v.Key] == "").C is { } empty && Bad(empty, L("Stimme fehlt.", "Voice is missing."))) return;
-            var set = new (string Key, string Value, string After)[]
-            {
-                ("MyCallsign", J(call!), "Callsign"), ("CallsignFromUnit", J(unitCs.Checked), "MyCallsign"), ("CallsignFromPlayer", J(playerCs.Checked), "CallsignFromUnit"), ("WheelFixed", J(wfix.Checked), "WheelSize"),("Volume", D(vol.Value / 100), "RadioFx"), ("SpeechRate", D(rate.Value), "Volume"),
-                ("ReplyPause", D(pause.Value), "SpeechRate"), ("RadioFx", J(fx.SelectedIndex > 0), "PilotVoice"), ("RadioFxStyle", J(fx.SelectedIndex > 0 ? Program.RadioStyles[fx.SelectedIndex - 1] : Program.RadioStyle(cfg.RadioFxStyle)), "RadioFx"), ("RadioText", J(rtx.Checked), "RadioFx"), ("HintText", J(htx.Checked), "RadioText"),
-                ("PilotVoice", J(pv.SelectedIndex == 0 ? "" : known[pv.SelectedIndex - 1] == pilot ? cfg.PilotVoice : known[pv.SelectedIndex - 1]), "Voices"),   // same model: its "@pitch" stays
-                ("AiChatter", J(chat.Checked), "ReplyPause"), ("AwacsBullseye", J(bull.Checked), "Coalition"), ("AwacsNewGroupNm", D(awNm.Value), "AwacsBullseye"), ("Atis", J(atis.Checked), "AiChatter"), ("RunwayLights", J(lights[light.SelectedIndex]), "Atis"), ("AltimeterUnit", J(units[unit.SelectedIndex]), "RunwayLights"), ("AiFlightComms", J(modes[combat.SelectedIndex]), "Volume"), ("IffCheck", J(iffc.Checked), "AirspaceWatch"), ("StationPositions", J(spos.Checked), "IffCheck"), ("RandomNotams", J(notam.Checked), "StationPositions"),("AirspaceWatch", J(watch.Checked), "RunwayLights"), ("DebugLog", J(dbg.Checked), "AirspaceWatch"),
-                ("WheelInGame", J(ingames[ingame.SelectedIndex]), "WheelSize"), ("MicName", J(mic.SelectedIndex == 0 ? "" : mics[mic.SelectedIndex - 1]), "WheelSize"), ("SrsPath", J(srs.Text.Trim()), "DebugLog"),
-                ("KneeboardPages", J(knee.Checked), "DebugLog"), ("F10Drawings", J(f10.Checked), "KneeboardPages"),("AiFlightRadiusNm", D(aiNm.Value), "AiFlightComms"), ("AiOwnWingmen", J(wingmen.Checked), "AiFlightRadiusNm"), ("TankerVectors", J(tvec.Checked), "AiOwnWingmen"),
-                ("AiFollowAwacs", J(follow.Checked), "AiFlightComms"), ("Modulation", J(modu.Text), "AwacsNewGroupNm"), ("Coalition", side.SelectedIndex == 1 ? "1" : "2", "Modulation"),
-                ("WheelSize", D(wsize.Value / 100), "WheelButton"), ("SrsListen", J(listen.Checked), "AiChatter"), ("SrsAutoConnect", J(auto.Checked), "SrsListen"), ("SrsStart", J(srsStart.Checked), "SrsPath"),
-                ("AsrGpu", J(gpu.Checked), "DebugLog"), ("AsrApiUrl", J(apiUrl.Text.Trim()), "AsrGpu"), ("AsrApiKey", J(apiKey.Text.Trim()), "AsrApiUrl"), ("AsrApiModel", J(apiModel.Text.Trim()), "AsrApiKey"),
-                ("ElevenLabsKey", J(elKey.Text.Trim()), "PilotVoice"),
-                ("MapPort", mapPort.ToString(), "DebugLog"), ("MapLan", J(lan.Checked), "MapPort"), ("UpdateCheck", J(updAuto.Checked), "DebugLog"),
-            };
+            var set = Set(call!, mapPort);
             var was = JsonSerializer.SerializeToElement(cfg);   // write only what changed: the file keeps its shape, and a value another window wrote meanwhile (wheel size) stays
             try
             {
@@ -858,7 +868,7 @@ static class Settings
                 if (!active.Checked && Directory.Exists(dcs)) File.WriteAllText(offFile, "DCS-ATC aus / off: DCS-ATC Einstellungen / settings -> DCS-ATC aktiv / active\n");
                 else if (active.Checked && File.Exists(offFile)) File.Delete(offFile);
                 string text = File.ReadAllText(Program.ConfigPath), before = text;
-                foreach (var s in set.Where(s => !was.TryGetProperty(s.Key, out var o) || o.GetRawText() != s.Value)) text = Program.WithConfigValue(text, s.Key, s.Value, s.After);
+                foreach (var s in set.Where(s => !was.TryGetProperty(s.Key, out var o) || Touched(s.Value, o.GetRawText(), init[s.Key]))) text = Program.WithConfigValue(text, s.Key, s.Value, s.After);
                 text = WithNested(text, "Frequencies", mhz.Where(x => x.Value != cfg.Frequencies[x.Key]).Select(x => (x.Key, D(x.Value))), J(mhz));
                 text = WithNested(text, "Voices", voice.Where(x => x.Value != cfg.Voices[x.Key]).Select(x => (x.Key, J(x.Value))), J(voice));
                 var defSpeed = cfg.ElevenLabsSpeed.ToString("0.00", CultureInfo.InvariantCulture);

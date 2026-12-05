@@ -296,9 +296,12 @@ sealed class SrsListener
             if (Debug) Console.WriteLine($"rx end {rx.Freq} {rx.Frames.Count} frames {pcm.Length} samples");
             if (pcm.Length < 16000 / 2) continue;   // under 0.5 s: clicks
             var tx = new Transmission(pcm, rx.Freq, rx.Unit, rx.Name);
-            Task.Run(() => onTx(tx));
+            Task.Run(() => RunTx(onTx, tx));
         }
     }
+
+    internal static void RunTx(Action<Transmission> onTx, Transmission tx)
+        => Program.Guard("SRS", () => onTx(tx));
 
     // ------------------------------------------------------------ Opus (opus.dll from the SRS installation)
     [DllImport("opus", CallingConvention = CallingConvention.Cdecl)] static extern IntPtr opus_decoder_create(int fs, int channels, out int error);

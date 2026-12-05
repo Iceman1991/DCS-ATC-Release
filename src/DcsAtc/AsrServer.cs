@@ -68,7 +68,7 @@ static class AsrServer
             lock (Lk) { if (proc != p) return; (Url, starting) = ($"http://127.0.0.1:{port}/inference", false); }
             Program.Log(Ui.L($"[ASR] Spracherkennung bleibt geladen ({(dev < 0 ? "CPU" : $"GPU {dev}")}, {sw.Elapsed.TotalSeconds:0.0} s)", $"[ASR] Speech recognition stays loaded ({(dev < 0 ? "CPU" : $"GPU {dev}")}, {sw.Elapsed.TotalSeconds:0.0} s)"));
         }
-        catch (Exception e) when (e is IOException or InvalidOperationException or Win32Exception or TimeoutException or HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException)
+        catch (Exception e)   // any: Task.Run in Ensure would swallow it and "starting" would stay set
         {
             bool stopped; lock (Lk) stopped = proc != p;   // Stop() killed it on purpose: no failure
             if (stopped) return;

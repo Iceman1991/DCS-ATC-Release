@@ -512,14 +512,14 @@ sealed class Wheel : Form
         }
         Close2($"Auswahl {i + 1} {it.Label}");
         if (it.Text == "settings") { AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--settings") { UseShellExecute = false, CreateNoWindow = true }); return; }   // Settings window (own process, the app takes over on saving)
-        if (it.Text != null) Task.Run(() => send(it.Text));
+        if (it.Text != null) Task.Run(() => Program.Guard("Funkrad", () => send(it.Text)));
     }
 
     void Suggested()
     {
         if (sug is not { } s) return;
         Close2($"Vorschlag {s.Role}");
-        Task.Run(() => send($"{s.Role}: {s.Text}"));
+        Task.Run(() => Program.Guard("Funkrad", () => send($"{s.Role}: {s.Text}")));
     }
 
     void Back()

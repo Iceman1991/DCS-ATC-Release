@@ -538,9 +538,9 @@ partial class Ops
     /// LK1 (ATP 1-02.1 BOGEY/HOSTILE): new contacts are bogey; hostile when the type is recognized and the track is followed that long (ID criteria), or immediately after a hostile act.
     public static double IdSec = 40;
     static readonly Dictionary<int, Dictionary<int, double>> firstSeen = new();   // side -> enemy unit -> first detected
-    static readonly Dictionary<int, HashSet<int>> hostileAct = new();             // side -> units that have fired at this side
+    internal static readonly Dictionary<int, HashSet<int>> hostileAct = new();            // side -> units that have fired at this side
 
-    static readonly Dictionary<int, double> killed = new();                       // LK6/LK8: shot-down unit -> time (not "faded", but splash)
+    internal static readonly Dictionary<int, double> killed = new();                      // LK6/LK8: shot-down unit -> time (not "faded", but splash)
 
     /// Mission event (Program, X lines like Flights.OnEvent): X;shot;unit;group;side;weapon;…;target;… – a shot at the other side is a hostile act (LK1);
     /// X;kill;shooter;group;victim;… – the victim is shot down, not vanished (LK6/LK8).
@@ -561,6 +561,8 @@ partial class Ops
         }
     }
     static readonly Dictionary<int, double> cleanAt = new();   // LK8: side -> last time "picture clean" was said (player splash, AI splash)
+    /// New mission or restart (Program.MissionGap): unit ids are reused, forget the picture state of the old one.
+    public static void NewMission() { labels.Clear(); scope.Clear(); net.Clear(); firstSeen.Clear(); hostileAct.Clear(); killed.Clear(); cleanAt.Clear(); visId.Clear(); }
 
     /// Enemy (with neutral also neutral) groups detected by own sensors, up to 250 NM from the player.
     /// Group = contacts ≤ 3 NM together (V10, per coalition); name = smallest unit id, stays the same in flight.

@@ -203,7 +203,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RadioGraphTest(); Update.Test(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RadioGraphTest(); Update.Test(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS-ATC erneut starten.", "\nCorrect the file, save it and restart DCS-ATC.");
@@ -412,7 +412,7 @@ static partial class Program
                 writer.Dispose(); rec.Dispose();
                 Console.Write("\r");
                 if ((Clock - pressed).TotalSeconds > 0.5)
-                    Task.Run(() => Handle(file));
+                    Task.Run(() => Guard("Funkspruch", () => Handle(file)));
             }
             down = p;
 
@@ -555,6 +555,13 @@ static partial class Program
     static Telemetry? CurrentTel() => (Clock - TelTime).TotalSeconds < 3 ? Tel : null;
     static IReadOnlyList<Traffic> CurrentTraffic() => (Clock - TrafficTime).TotalSeconds < 5 ? TrafficList : Array.Empty<Traffic>();
     static double Dist(double x1, double z1, double x2, double z2) => Math.Sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2));
+
+    /// Run a fire-and-forget action: Task.Run would swallow its exception, the pilot just got no answer. Logs it in full, never throws.
+    internal static void Guard(string tag, Action a)
+    {
+        try { a(); }
+        catch (Exception e) { Log($"[{tag}] {e}"); }
+    }
 
     static void Handle(string wav)
     {
@@ -1165,6 +1172,10 @@ static partial class Program
             return L($"Konfiguration nicht lesbar: {path}.", $"Cannot read configuration: {path}.");
         }
         cfgAt = stamp;
+        var def = new Config();
+        foreach (var p in typeof(Config).GetProperties()) if (p.CanWrite && p.GetValue(Cfg) == null) p.SetValue(Cfg, p.GetValue(def));   // "Voices": null in the file: defaults instead of a NullReferenceException later
+        if (Cfg.MapPort is < 0 or > 65535) { Log(L($"MapPort {Cfg.MapPort} ungültig, nehme {def.MapPort}.", $"MapPort {Cfg.MapPort} invalid, using {def.MapPort}.")); Cfg.MapPort = def.MapPort; }   // would throw ArgumentOutOfRange at startup
+        if (Cfg.TelemetryPort is < 1 or > 65535) { Log(L($"TelemetryPort {Cfg.TelemetryPort} ungültig, nehme {def.TelemetryPort}.", $"TelemetryPort {Cfg.TelemetryPort} invalid, using {def.TelemetryPort}.")); Cfg.TelemetryPort = def.TelemetryPort; }
         var mf = Path.Combine(AppContext.BaseDirectory, "modules.txt");
         LoadModules(File.Exists(mf) && !TestRun ? File.ReadAllText(mf) : null);
         foreach (var kv in new Config().Frequencies) Cfg.Frequencies.TryAdd(kv.Key, kv.Value);
