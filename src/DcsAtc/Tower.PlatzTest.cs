@@ -454,7 +454,42 @@ public partial class Tower
                     && !vci.Concat(vm).Any(m => m.Text.Contains("control zone") || m.Text.Contains("resume own navigation")),
                     "#77 VFR-Abflug: Tower kurz, kein Ende an der Zonengrenze: " + J(vtk) + " / " + J(vci) + " / " + J(vm));
             }
-            n += 13;
+            {   // #73 (LtJaeger): a heading leg starts where the pilot is when it begins, not at the leg before (chart JSON -> Airfield -> Tower)
+                var oc73 = Airfield.OwnChart;
+                try
+                {
+                    var kk = Airfield.Kutaisi(); var ee = kk.End("25");
+                    int g1 = (int)Math.Round(ee.Hdg - kk.MagVar), g2 = (g1 + 270) % 360;   // leg 1 runway heading until 3000 ft, leg 2 90 degrees left until 12 NM
+                    var tp = ee.At(-ee.Len - 7 * NM, 0);   // the pilot passes 3000 ft here and turns
+                    double h2 = (g2 + kk.MagVar) * Math.PI / 180;
+                    var bp = (X: tp.X + 11 * NM * Math.Cos(h2), Z: tp.Z + 11 * NM * Math.Sin(h2));
+                    Airfield.OwnChart = System.Text.Json.JsonDocument.Parse(FormattableString.Invariant($"{{ \"Kutaisi\": {{ \"departures\": {{ \"ROMEO\": {{ \"rwy\": [\"25\"], \"pts\": [ {{ \"hdg\": {g1}, \"until\": 3000 }}, {{ \"hdg\": {g2}, \"turn\": \"left\", \"untilNm\": 12 }}, {{ \"fix\": \"BRAVO\", \"pos\": [{bp.X:0}, {bp.Z:0}] }} ] }} }} }} }}"), Airfield.ChartOpts).RootElement;
+                    kk.ApplyChart();
+                    var hq = ee.At(150, 100);
+                    Telemetry Gq() => new(kk.Elev, 0, 0, ee.Hdg * Math.PI / 180, hq.X, hq.Z, 0, 0, 760);
+                    Tower Dep()
+                    {
+                        var w0 = new Tower(kk, "Enfield 1-1") { FieldWind = (-ee.Dx * 5, -ee.Dz * 5) }; w0.Tick(Gq(), none, 0); (w0.Phase, w0.Runway, w0.home) = (Phase.TaxiOut, "25", kk.Ramps[0]);
+                        w0.OnTranscript("Kutaisi Ground, Enfield 11, request VFR clearance via romeo departure", Gq(), none, 10);   // VFR: radar service up to the last point, no release at the zone edge
+                        w0.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", Gq(), none, 20);
+                        var a1 = new Telemetry(kk.Elev + 500, 500, 150 * Kt, ee.Hdg * Math.PI / 180, ee.At(-ee.Len, 0).X, ee.At(-ee.Len, 0).Z, 0, 0, 760); w0.Tick(a1, none, 25); w0.OnTranscript("Kutaisi Approach, Enfield 11, airborne", a1, none, 27);
+                        return w0;
+                    }
+                    double ts = 30;
+                    Telemetry At(double m, double d, double hdg, (double X, double Z) from) => new(kk.Elev + m, m, 150 * Kt, hdg, from.X + d * Math.Cos(hdg), from.Z + d * Math.Sin(hdg), 0, 0, 760);
+                    List<Msg> Climb(Tower w0) { var ms = new List<Msg>(); for (double q = 0; q <= 7 * NM; q += 385) ms.AddRange(w0.Tick(At(500, q, ee.Hdg * Math.PI / 180, ee.At(-ee.Len, 0)), none, ts += 5)); return ms; }   // leg 1 on the runway heading below 3000 ft
+                    var wt = Dep(); var mt = Climb(wt);
+                    for (double q = 0; q <= 13 * NM && wt.depAt < 2; q += 385) mt.AddRange(wt.Tick(At(1200, q, h2, tp), none, ts += 5));   // turned onto leg 2, holds its heading
+                    Chk(!mt.Any(m => m.Text.Contains("heading")) && wt.depAt == 2 && Dist(wt.nav?.X ?? 0, wt.nav?.Z ?? 0, bp.X, bp.Z) < 1,
+                        $"#73 zweite Kursstrecke: wer ihren Kurs haelt, bekommt keine Korrektur, Ende bei 12 NM, dann der Punkt ({wt.depAt}): " + J(mt));
+                    var wn = Dep(); var mn = Climb(wn);
+                    for (int i = 0; i < 14; i++) mn.AddRange(wn.Tick(At(1200, i * 385, ee.Hdg * Math.PI / 180, tp), none, ts += 5));   // keeps the runway heading after leg 1
+                    Chk(wn.depAt == 1 && mn.Any(m => m.Text.Contains($"turn left heading {Tower.Digits(g2.ToString("000"))}")) && !mn.Any(m => m.Text.Contains("to Bravo")),
+                        $"#73 zweite Kursstrecke: wer nicht eindreht, bekommt den Kurs der Strecke ({wn.depAt}): " + J(mn));
+                }
+                finally { Airfield.OwnChart = oc73; }
+            }
+            n += 15;
         }
 
         // Forum (Heling): chart with entries but no exit (Andersen: no published VFR exits) - departure as without a chart, arrival still from the entries; runway end missing in the chart: as without a chart

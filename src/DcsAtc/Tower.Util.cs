@@ -444,8 +444,10 @@ public partial class Tower
     /// #57: chart departure, aircraft more than 4 NM from the route (current leg: previous point or the field, and the next leg).
     bool OffRoute(Telemetry t, Airfield.Route r)
     {
+        if (r.Pts[depAt].Cross == "hdg")   // #73: heading leg = hold the heading from wherever it begins (its static point is no anchor)
+            return HdgDiff(t.Hdg * 180 / Math.PI, int.Parse(Regex.Match(r.Pts[depAt].Fix, @"HDG (\d+)").Groups[1].Value) + MagVar) > 20;
         var cur = (r.Pts[depAt].X, r.Pts[depAt].Z);
-        var d = SegDist(t.X, t.Z, depAt > 0 ? (r.Pts[depAt - 1].X, r.Pts[depAt - 1].Z) : (CX, CZ), cur);   // ponytail: field centre instead of the runway end, the 4 NM cover the difference
+        var d = SegDist(t.X, t.Z, depAt > 0 ? r.Pts[depAt - 1].Cross == "hdg" ? legEnd : (r.Pts[depAt - 1].X, r.Pts[depAt - 1].Z) : (CX, CZ), cur);   // ponytail: field centre instead of the runway end, the 4 NM cover the difference; #73: after a heading leg from where it ended
         if (depAt + 1 < r.Pts.Length) d = Math.Min(d, SegDist(t.X, t.Z, cur, (r.Pts[depAt + 1].X, r.Pts[depAt + 1].Z)));
         return d > 4 * NM;
     }

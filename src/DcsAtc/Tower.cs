@@ -76,7 +76,7 @@ public partial class Tower
     Airfield.Route? arrRoute; int routeAt;   // charts.jsonc route being flown, index of the next fix; only valid while entry is its "to" (Rt)
     Airfield.Route? Rt => arrRoute != null && entry == arrRoute.To && Phase == Phase.Inbound ? arrRoute : null;
     static string CrpSay(string k) => Airfield.Say(k);
-    Airfield.Route? depRoute, depSaid; int depAt;   // depSaid: departure the IFR clearance named (#31: the takeoff clearance then only names it again; not saved, like depRoute)   // charts.jsonc departure (on request with taxi or ready), index of the next fix; until the last fix (DRt)
+    Airfield.Route? depRoute, depSaid; int depAt; (double X, double Z) legEnd;   // #73: legEnd = where the last heading leg ended; depSaid: departure the IFR clearance named (#31: the takeoff clearance then only names it again; not saved, like depRoute)   // charts.jsonc departure (on request with taxi or ready), index of the next fix; until the last fix (DRt)
     Airfield.Route? DRt => depRoute != null && (Phase is Phase.TaxiOut or Phase.HoldShort || Phase is Phase.ClearedTakeoff or Phase.Departing or Phase.Away && nav != null) ? depRoute : null;   // released (nav null): no longer flown
     /// #57: index / spoken name of the first point from i on that is not silent (-1 / null = none left).
     static int NextSpokenAt(Airfield.Route r, int i) => i < r.Pts.Length ? Array.FindIndex(r.Pts, i, p => !Airfield.Silent(p.Fix)) : -1;
@@ -84,7 +84,7 @@ public partial class Tower
     /// Crossing altitudes of a route as said: "Mintt at or above 15000 feet, Simns at 5500 feet".
     internal static string CrossTxt(Airfield.Route r) => string.Join(", ", r.Pts.Where(p => p.Ft > 0 && !Airfield.Silent(p.Fix)).Select(p => p.Cross == "between" ? $"{CrpSay(p.Fix)} between {(p.Ft2 < 18000 ? $"{p.Ft:0} and {p.Ft2:0}" : $"{AltNum(p.Ft)} and {AltNum(p.Ft2)}")}" : $"{CrpSay(p.Fix)} {p.Cross} {AltNum(p.Ft)}"));
     /// #73: heading legs of a departure as said ("fly runway heading until 5800, then turn left heading 240 until 8000"), "" without legs.
-    string HdgTxt(Airfield.Route r) => string.Join(", then ", r.Pts.Where(p => p.Cross == "hdg").Select(p =>
+    string HdgTxt(Airfield.Route r, int only = -1) => string.Join(", then ", r.Pts.Where((p, i) => p.Cross == "hdg" && (only < 0 || i == only)).Select(p =>
     {
         var m = Regex.Match(p.Fix, @"HDG (\d+)(?: (\w+))?");
         int h = int.Parse(m.Groups[1].Value);

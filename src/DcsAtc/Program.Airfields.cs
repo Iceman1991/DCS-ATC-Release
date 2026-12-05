@@ -188,9 +188,9 @@ static partial class Program
         var parts = new List<string>();
         var seen = new HashSet<string>();
         static string N(double v) => v.ToString("0", CultureInfo.InvariantCulture);
-        void Point(int style, string k, double x, double z)
+        void Point(int style, string k, double x, double z, string? text = null)
         {
-            string name = Airfield.Label(k).Replace(';', ' ').Replace('|', ' ');
+            string name = (text ?? Airfield.Label(k)).Replace(';', ' ').Replace('|', ' ');
             if (!seen.Add($"{name};{N(x)};{N(z)}")) return;
             parts.Add($"C;{style};{N(x)};{N(z)};300");
             parts.Add($"T;{style};{N(x)};{N(z)};{name}");
@@ -204,8 +204,20 @@ static partial class Program
             foreach (var (style, routes) in new[] { (2, f.Routes), (3, f.Departures) })
                 foreach (var rt in routes.Values)
                 {
-                    var pts = rt.Pts.Select(p => (p.X, p.Z)).ToList();
-                    foreach (var p in rt.Pts.Where(p => p.Cross != "hdg")) Point(style, p.Fix, p.X, p.Z);   // #73: a heading leg has no point to label
+                    var pts = new List<(double X, double Z)>();
+                    for (int i = 0; i < rt.Pts.Length; i++)
+                    {
+                        var p = rt.Pts[i];
+                        if (p.Cross != "hdg") { Point(style, p.Fix, p.X, p.Z); pts.Add((p.X, p.Z)); continue; }
+                        // #73: a heading leg is a 5 NM stub on its heading from the point before (the field), labelled with its end; the route goes on from the stub end
+                        var m = System.Text.RegularExpressions.Regex.Match(p.Fix, @"HDG (\d+)(?: (\w+))?");
+                        var from = i > 0 ? pts[^1] : (f.X, f.Z);
+                        if (i == 0) pts.Add(from);
+                        double b = (int.Parse(m.Groups[1].Value) + f.MagVar) * Math.PI / 180;
+                        var end = (X: from.Item1 + 5 * 1852 * Math.Cos(b), Z: from.Item2 + 5 * 1852 * Math.Sin(b));
+                        pts.Add(end);
+                        Point(style, "", end.X, end.Z, $"HDG {int.Parse(m.Groups[1].Value):000}{(m.Groups[2].Success ? " " + m.Groups[2].Value : "")} until {(p.Ft > 0 ? N(p.Ft) : N(p.Ft2) + " NM")}");
+                    }
                     if (rt.To != "" && f.Crp.TryGetValue(rt.To, out var to)) pts.Add(to);
                     for (int i = 1; i < pts.Count; i++)
                         if (seen.Add($"L;{N(pts[i - 1].X)};{N(pts[i - 1].Z)};{N(pts[i].X)};{N(pts[i].Z)}"))

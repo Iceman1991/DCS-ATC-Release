@@ -1096,6 +1096,17 @@ static partial class Program
             if (lg.Length != 3 || lg[0].Fix != "_HDG 90" || lg[0].Cross != "hdg" || lg[0].Ft != 5800 || lg[1].Fix != "_HDG 240 left" || lg[1].Ft2 != 12 || lg[2].Fix != "ECHO" || Math.Abs(legD - 30 * 1852) > 1
                 || Math.Abs(lg[0].X - ed.X - 30 * 1852 * Math.Cos(legB)) > 1 || Tower.CrossTxt(ed.Departures["LEGS"]) != "")
                 throw new Exception($"hdg-Strecke: {string.Join(" | ", lg)}");
+            // #73: F10 map: a heading leg is a 5 NM stub on its heading, labelled, the line goes on from the stub end (no 30 NM line)
+            {
+                string Nn(double v) => v.ToString("0", CultureInfo.InvariantCulture);
+                var (s1x, s1z) = (ed.X + 5 * 1852 * Math.Cos(legB), ed.Z + 5 * 1852 * Math.Sin(legB));
+                double legB2 = (240 + ed.MagVar) * Math.PI / 180;
+                var (s2x, s2z) = (s1x + 5 * 1852 * Math.Cos(legB2), s1z + 5 * 1852 * Math.Sin(legB2));
+                var dd = DrawLine(new[] { ed }).Split('|');
+                string[] wl = { $"T;3;{Nn(s1x)};{Nn(s1z)};HDG 090 until 5800", $"T;3;{Nn(s2x)};{Nn(s2z)};HDG 240 left until 12 NM", $"L;3;{Nn(ed.X)};{Nn(ed.Z)};{Nn(s1x)};{Nn(s1z)}", $"L;3;{Nn(s1x)};{Nn(s1z)};{Nn(s2x)};{Nn(s2z)}", $"L;3;{Nn(s2x)};{Nn(s2z)};11;12" };
+                if (wl.Any(w => !dd.Contains(w)) || dd.Any(q => q.Contains(Nn(lg[0].X))))
+                    throw new Exception($"F10-Zeichnung hdg-Strecke: {string.Join(" | ", dd.Where(q => q.Contains("HDG") || q.StartsWith("L;3")))}");
+            }
             File.WriteAllText(ownF, """{ "Banias": { "crp": { "TEST": [1, 2] }, "rwy": { "09": { "entry": { "TEST": { "via": "initial" } }, "exit": { "TEST": {} } } }, "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "hdg": 90 } ] } } } }""");
             if (OwnChart(ownF) != null) throw new Exception("hdg-Strecke ohne until nicht erkannt");
             File.WriteAllText(ownF, """{ "Banias": { "crp": { "TEST": [1, 2] }, "rwy": { "09": { "entry": { "TEST": { "via": "initial" } }, "exit": { "TEST": {} } } }, "departures": { "FLEX": { "rwy": ["09"], "pts": [ { "fix": "ECHO", "pos": [11, 12], "above": 7000, "below": 5000 } ] } } } }""");
