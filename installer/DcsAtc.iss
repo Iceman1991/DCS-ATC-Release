@@ -1,7 +1,7 @@
 ﻿; DCS-ATC Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-ATC-Setup.exe und (ISCC /DSmall) dist\DCS-ATC-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.92.0-beta"
+#define AppVer "0.92.1-beta"
 #define Src ".."
 
 [Setup]
@@ -32,6 +32,10 @@ ShowLanguageDialog=yes
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+de.SelectComponentsLabel2=Wähle die gewünschten Komponenten. Jedes Modul lässt sich auch später in der App unter Einstellungen -> Module abschalten. Klicke auf Weiter.
+en.SelectComponentsLabel2=Select the components you want. Every module can also be switched off later in the app under Settings -> Modules. Click Next to continue.
 
 [CustomMessages]
 de.IconStart=DCS-ATC starten
@@ -74,6 +78,8 @@ de.ServerDcs=Installationsordner des Dedicated Servers (enthält bin\DCS_server.
 en.ServerDcs=Installation folder of the dedicated server (contains bin\DCS_server.exe):
 de.TypeFull=Vollständig (alle Module)
 en.TypeFull=Full (all modules)
+de.TypeAtc=Nur Flugsicherung (Ground, Tower, Approach, ATIS, Center)
+en.TypeAtc=Air traffic control only (Ground, Tower, Approach, ATIS, Center)
 de.TypeCustom=Benutzerdefiniert
 en.TypeCustom=Custom
 de.CompCore=Grundprogramm (Spracherkennung, Stimmen, SRS, Funkrad, Debriefing)
@@ -96,8 +102,8 @@ de.CompJtac=JTAC / FAC(A) (9-Liner, Zielmarkierung, Laser, BDA)
 en.CompJtac=JTAC / FAC(A) (9-line, target marking, laser, BDA)
 de.CompCenter=Center (Streckenkontrolle: Radar contact, Hoehenfreigaben, Uebergabe an Approach)
 en.CompCenter=Center (en-route control: radar contact, altitude clearances, handoff to approach)
-de.CompGci=GCI / Bodenradar (Radarstationen, GCI ohne AWACS, Fighter Control)
-en.CompGci=GCI / ground radar (radar stations, GCI without an AWACS, Fighter Control)
+de.CompGci=GCI / Bodenradar (Radarstationen, Alarmstart, Abfangführung, SAM-Zonen, Waffenstatus)
+en.CompGci=GCI / ground radar (radar stations, scramble, intercept control, SAM zones, weapons status)
 de.CompCsar=CSAR (Rettung abgeschossener Piloten)
 en.CompCsar=CSAR (rescue of downed pilots)
 de.CompCheckride=Prüfflug / Fluglehrer
@@ -109,12 +115,13 @@ en.CompMission=Mission scripts (DCSATC.say, DCSATC_CONFIG)
 
 [Types]
 Name: "full"; Description: "{cm:TypeFull}"
+Name: "atc"; Description: "{cm:TypeAtc}"
 Name: "custom"; Description: "{cm:TypeCustom}"; Flags: iscustom
 
 ; Modules: all files are always installed (same voices and models), the choice goes to modules.txt (app) and DcsAtcModules.txt (F10 menu); the settings window changes it later
 [Components]
-Name: "core"; Description: "{cm:CompCore}"; Types: full custom; Flags: fixed
-Name: "atc"; Description: "{cm:CompAtc}"; Types: full custom
+Name: "core"; Description: "{cm:CompCore}"; Types: full atc custom; Flags: fixed
+Name: "atc"; Description: "{cm:CompAtc}"; Types: full atc custom
 Name: "range"; Description: "{cm:CompRange}"; Types: full custom
 Name: "awacs"; Description: "{cm:CompAwacs}"; Types: full custom
 Name: "tanker"; Description: "{cm:CompTanker}"; Types: full custom
@@ -122,7 +129,7 @@ Name: "carrier"; Description: "{cm:CompCarrier}"; Types: full custom
 Name: "ai"; Description: "{cm:CompAi}"; Types: full custom
 Name: "crew"; Description: "{cm:CompCrew}"; Types: full custom
 Name: "jtac"; Description: "{cm:CompJtac}"; Types: full custom
-Name: "center"; Description: "{cm:CompCenter}"; Types: full custom
+Name: "center"; Description: "{cm:CompCenter}"; Types: full atc custom
 Name: "gci"; Description: "{cm:CompGci}"; Types: full custom
 Name: "csar"; Description: "{cm:CompCsar}"; Types: full custom
 Name: "checkride"; Description: "{cm:CompCheckride}"; Types: full custom
@@ -288,7 +295,7 @@ begin
   if Pos(',' + Id + ',', S) > 0 then WizardSelectComponents(Id)
   else begin
     WizardSelectComponents('!' + Id);
-    WizardForm.TypesCombo.ItemIndex := 1;   { custom }
+    WizardForm.TypesCombo.ItemIndex := WizardForm.TypesCombo.Items.Count - 1;   { custom is the last type }
   end;
 end;
 
@@ -310,6 +317,13 @@ begin
       RestoreModule(S, 'atc'); RestoreModule(S, 'range'); RestoreModule(S, 'awacs'); RestoreModule(S, 'tanker');
       RestoreModule(S, 'carrier'); RestoreModule(S, 'ai'); RestoreModule(S, 'crew'); RestoreModule(S, 'jtac'); RestoreModule(S, 'center');
       RestoreModule(S, 'gci'); RestoreModule(S, 'csar'); RestoreModule(S, 'checkride'); RestoreModule(S, 'wingman'); RestoreModule(S, 'mission');
+      { programmatic selection does not update the type: show "ATC only" when exactly atc + center are left }
+      if WizardIsComponentSelected('atc') and WizardIsComponentSelected('center') and not WizardIsComponentSelected('range') and
+         not WizardIsComponentSelected('awacs') and not WizardIsComponentSelected('tanker') and not WizardIsComponentSelected('carrier') and
+         not WizardIsComponentSelected('ai') and not WizardIsComponentSelected('crew') and not WizardIsComponentSelected('jtac') and
+         not WizardIsComponentSelected('gci') and not WizardIsComponentSelected('csar') and not WizardIsComponentSelected('checkride') and
+         not WizardIsComponentSelected('wingman') and not WizardIsComponentSelected('mission') then
+        WizardForm.TypesCombo.ItemIndex := 1;
     end;
   end;
   if (CurPageID = wpSelectTasks) and not TaskSet then begin

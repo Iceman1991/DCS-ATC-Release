@@ -160,7 +160,22 @@ static partial class Program
                 Chk(!two.RunwayTaxi("09L", 0, 600) && !two.RunwayTaxiField("09L"), "synthetic network: two parallel runways, route uses/crosses the other one -> not runway taxi");
                 Chk(one.RunwayTaxi("09L", 0, 600) && one.RunwayTaxiField("09L"), "synthetic network: one runway without taxiway -> runway taxi");
             }
-
+            // #78: field with a big taxi network (Nellis: hundreds of stands and edges): the first "request taxi" decides RunwayTaxiField for every stand, that must not take seconds
+            {
+                var f = new Airfield { Name = "Big", X = 0, Z = 0, Elev = 0 };
+                f.Ends.Add(new RwyEnd("09L", -1000, 0, 0, 2000, 0, 0)); f.Ends.Add(new RwyEnd("27R", 1000, 0, 180, 2000, 0, 0));
+                var nd = new List<(double X, double Z)>(); var ed = new List<(int A, int B, (double X, double Z)[] Poly, double Len)>();
+                const int Cols = 30, Rows = 20;
+                for (int j = 0; j < Rows; j++) for (int i = 0; i < Cols; i++) nd.Add((-1000 + i * 70, 100 + j * 70));
+                void E(int a, int b) => ed.Add((a, b, new[] { nd[a], nd[b] }, Dist(nd[a].X, nd[a].Z, nd[b].X, nd[b].Z)));
+                for (int j = 0; j < Rows; j++) for (int i = 0; i < Cols; i++) { if (i + 1 < Cols) E(j * Cols + i, j * Cols + i + 1); if (j + 1 < Rows) E(j * Cols + i, (j + 1) * Cols + i); }
+                nd.Add((-1000, 0)); E(nd.Count - 1, 0);   // threshold of 09L, reached over the first grid row
+                f.TaxiNet = new Rollnetz { Nodes = nd.ToArray(), Edges = ed.ToArray() };
+                for (int k = Cols; k < Cols * Rows; k += 2) f.Spots.Add((nd[k].X, nd[k].Z, k, 16));   // 290 stands
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                bool field = f.RunwayTaxiField("09L");
+                Chk(!field && sw.ElapsedMilliseconds < 400, $"big taxi network: RunwayTaxiField for 290 stands takes {sw.ElapsedMilliseconds} ms (budget 400 ms)");
+            }
         }
         finally
         {

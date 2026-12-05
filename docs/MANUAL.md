@@ -64,7 +64,7 @@ Optional: on the additional-tasks page, the box "Desktop icon for the settings" 
 
 #### Choosing modules
 
-Setup asks which parts of DCS-ATC you want. **Full** ticks everything. With **Custom** you untick what you don't need:
+Setup asks which parts of DCS-ATC you want. **Full** ticks everything, **Air traffic control only** keeps Ground, Tower, Approach, ATIS and Center. With **Custom** you untick what you don't need:
 
 | Module | What it covers |
 |---|---|
@@ -77,7 +77,7 @@ Setup asks which parts of DCS-ATC you want. **Full** ticks everything. With **Cu
 | AI radio | AI traffic talking to the controllers, AI flight calls (fox, splash, bingo) |
 | JTAC / FAC(A) | Situation, 9-line, marking, laser, damage report |
 | Ground crew | Crew chief, fuel and ammo trucks, fire service |
-| GCI / ground radar | The mission's ground radar stations (handover, coverage calls, own voices, GCI kneeboard page), the GCI that answers without an AWACS, GCI sectors from the config, and Fighter Control on the WWII maps. An AWACS in the air belongs to "AWACS" |
+| GCI / ground radar | The mission's ground radar stations (handover, coverage calls, own voices, GCI kneeboard page), the GCI that answers without an AWACS, GCI sectors from the config, the air defence zone calls (SAM zone warnings, weapons status sectors, the intercept break-off at a SAM zone, also when an AWACS would speak them), and Fighter Control on the WWII maps. An AWACS in the air belongs to "AWACS" |
 | CSAR | Downed pilots, "will pick up", smoke and flare |
 | Checkride / instructor | The checkride with the instructor on the intercom |
 | Wingman voice orders | "Two, go trail", "Flight, engage" and the Flight / Wingman wheel page |
@@ -2106,7 +2106,7 @@ The controller (ground radar station, GCI or AWACS) talks you onto an enemy grou
 - **Every 12 seconds:** *"come right zero four seven"* (or *"steady …"*), *"target 12 o'clock, 40 miles"*, the aspect, *"climb angels 25"* or *"descend angels 10"* if you are more than 2,000 ft off, and once when it changes *"buster"* (you are slow), *"gate"* (no cut-off possible) or *"reduce speed"* (overtaking close behind).
 - **Close in:** inside 10 miles *"…, level / slightly high / low, judy?"*, inside 5 miles *"…, call tally."*, then *"merged."*
 - **End:** *"judy"* or *"tally"* (you have it), *"abort"* (*"copy, intercept cancelled."*), *fox*, *defending*, *unable*, *RTB*, *bingo*, checking out, landing. A readback of a vector gets no reply.
-- **He breaks off himself:** with less than 20 % internal fuel *"abort, bingo for intercept, RTB."* (asked for it like that: *"negative, bingo for intercept, RTB."*; the fuel is only known for the player on the PC that runs DCS-ATC), when the target has been off the scope for 30 s *"abort intercept, target lost."*, and when it has been shot down *"target destroyed, intercept complete."* When the way to the target leads into a [missile zone of your own side](#friendly-sam-zones) within 10 miles (and you are not already inside it): *"abort, abort, friendly SAM zone, out right one seven four."*
+- **He breaks off himself:** with less than 20 % internal fuel *"abort, bingo for intercept, RTB."* (asked for it like that: *"negative, bingo for intercept, RTB."*; the fuel is only known for the player on the PC that runs DCS-ATC), when the target has been off the scope for 30 s *"abort intercept, target lost."*, and when it has been shot down *"target destroyed, intercept complete."* When the way to the target leads into a [missile zone of your own side](#friendly-sam-zones) within 10 miles (and you are not already inside it): *"abort, abort, friendly SAM zone, out right one seven four."* (module GCI / ground radar)
 - **Debriefing:** one line per intercept with the duration, the number of calls and how it ended.
 - **Radio wheel and F10:** AWACS → Intercept (Request vectors, Stern conversion, Judy, Tally, Abort, Identify bogey, Visual ID).
 - **Stern conversion:** *"request stern conversion"* or *"request guns attack"* brings you onto the target's tail: *"vector … for stern conversion, …"*, an offset of about 5 miles to one side while you are ahead of its wing line, then at once *"turn right zero eight niner, converting, target 3 o'clock, 5 miles"*, behind it *"…, judy?"* inside 5 miles, and when you are inside 3 miles within 30 degrees of its tail *"target 12 o'clock, 3 miles, level, call tally."* You need to be faster than the target; without a target: *"clean."*
@@ -2117,11 +2117,15 @@ The controller (ground radar station, GCI or AWACS) talks you onto an enemy grou
 
 #### Friendly SAM zones
 
+Module GCI / ground radar: switched off, there is no zone warning, no *"SAM threat"* and no intercept break-off at a zone, also with an AWACS in the air.
+
 Every ground group of your side with surface-to-air missiles of 10 km reach or more counts as a missile zone, with the reach of its longest missile as the radius (MANPADS and short-range IR launchers do not count). When you are checked in and airborne and your track leads into such a zone, the controller warns you once, 10 miles before its edge: *"Enfield one one, Overlord, caution, friendly SAM zone 10 miles ahead, weapons tight."* Sites that overlap give one warning, a zone you are already in (takeoff from a defended field) is not announced, and the same zone warns again only after you were 20 miles clear of it. Enemy sites are not announced this way. The status named in the warning is the one of the weapons sector the site stands in, otherwise *tight*.
 
 **Enemy sites** are only known once one of their radars has locked somebody of your side (a player or an AI unit); from then on they stay known for the mission, at the place where that radar was at its last lock. Flying toward a known one (10 miles before its edge) or being inside it you hear once: *"Enfield one one, Overlord, SAM threat, SA-6, bullseye zero eight four, 10."* Without a bullseye the controller gives *"bearing …, range"* from you. The system is named when the radar type is known. The same site warns again only after you were 20 miles clear of it.
 
 #### Weapons status sectors
+
+Module GCI / ground radar: switched off, entering a sector is not announced.
 
 A sector can be *weapons free*, *tight* or *hold*. Define it either in the mission, as a trigger zone whose name contains *"WEAPONS FREE"*, *"WEAPONS TIGHT"* or *"WEAPONS HOLD"* (the rest of the name is the sector's name, *blue* or *red* in it limits it to that side, e.g. *"WEAPONS HOLD blue Kobuleti"*; a quad zone counts as the circle around it), or in `config.jsonc` under [`WeaponZones`](#configjsonc-reference). When you are checked in and airborne and enter one, the controller says *"Enfield one one, Overlord, entering Kobuleti sector, weapons hold."* (a zone without a name: *"weapons hold in this sector"*). Where sectors overlap, the most restrictive one counts. The same sector is announced again only after you were two minutes outside all sectors. In a *hold* sector (you or your target) the Soviet-style intercept gives *"weapons hold"* instead of *"launch authorised"*. Speech only: nothing in DCS changes its rules of engagement.
 

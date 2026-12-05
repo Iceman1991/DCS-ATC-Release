@@ -996,6 +996,30 @@ static partial class Program
         if (ownOk == null || ownK.PatternFt != 1234 || !ownK.Crp.ContainsKey("x") || ownK.Crp.ContainsKey("north") || ownBad != null || Airfield.Kutaisi().PatternFt == 1234)
             throw new Exception($"Eigene charts.jsonc: {ownOk != null} {ownK.PatternFt} {string.Join(",", ownK.Crp.Keys)} {ownBad != null}");
         Console.WriteLine("OK   Eigene charts.jsonc ersetzt den Platz, fehlerhafte wird ignoriert");
+        {   // #77 (LtJaeger): a departure name twice in one object (IFR block, VFR block) keeps both; "after" error names the departure that holds it
+            var d77 = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "dcsatc-charts-77")).FullName;
+            File.WriteAllText(Path.Combine(d77, "charts.jsonc"), """
+                { "Zeta": { "departures": {
+                    "ONE": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "A", "pos": [1, 2] } ] } ],
+                    "ONE": [ { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "B", "pos": [3, 4] } ] } ],
+                    "TWO": [ { "rwy": ["09"], "after": "NOPE", "pts": [ { "fix": "C", "pos": [5, 6] } ] } ] } } }
+                """);
+            var (sl77, log77) = (SimLog, new List<string>());
+            SimLog = log77;
+            try { OwnChart(Path.Combine(d77, "charts.jsonc")); } finally { SimLog = sl77; }
+            File.WriteAllText(Path.Combine(d77, "charts.jsonc"), """
+                { "Zeta": { "departures": {
+                    "ONE": [ { "rwy": ["09"], "ifr": true, "pts": [ { "fix": "A", "pos": [1, 2] } ] } ],
+                    "ONE": [ { "rwy": ["09"], "ifr": false, "pts": [ { "fix": "B", "pos": [3, 4] } ] } ] } } }
+                """);
+            Airfield.OwnChart = OwnChart(Path.Combine(d77, "charts.jsonc"));
+            var z77 = new Airfield { Name = "Zeta" }.ApplyChart();
+            Airfield.OwnChart = null;
+            Directory.Delete(d77, true);
+            if (!log77.Any(x => x.Contains("departures TWO:")) || z77.Departures.Values.Count(d => d.Name == "ONE") != 2 || !z77.Departures.Values.Any(d => d.Name == "ONE" && d.Ifr == true))
+                throw new Exception($"#77 charts.jsonc: doppelter Name / Fehlermeldung: {string.Join(" | ", log77)} | {z77.Departures.Count}");
+            Console.WriteLine("OK   charts.jsonc #77: doppelter Abflugname behält beide Blöcke, \"after\"-Fehler nennt den Abflug");
+        }
         // Forum 0.20 (Lt_Jaeger): charts.jsonc on another map, lat/lon over the fitted projection; the built-in Caucasus data stay off there
         var th = Airfield.Theatre;
         try

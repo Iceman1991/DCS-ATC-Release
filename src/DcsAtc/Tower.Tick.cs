@@ -956,7 +956,7 @@ public partial class Tower
     string AirRc(Telemetry? t)
     {
         if (climbOut != null) return $"{Rc}{(t != null ? $", {Where(t)}" : "")}. {(climbOut == "tactical" ? "Continue spiral climb as cleared, then resume" : "Unrestricted climb approved, resume")} own navigation.";
-        if (DRt is { } dr && nav != null && t != null) return $"{Rc}, {Where(t)}. Continue {CrpSay(dr.Name)} departure{(zoneReport ? ", report leaving the control zone" : depClr ? $", then climb and maintain {AltNum(Cruise)}" : "")}.";   // charts.jsonc departure being flown
+        if (DRt is { } dr && nav != null && t != null) return $"{Rc}, {Where(t)}. Continue {Airfield.SayName(dr.Name)} departure{(zoneReport ? ", report leaving the control zone" : depClr ? $", then climb and maintain {AltNum(Cruise)}" : "")}.";   // charts.jsonc departure being flown
         if (zoneReport && t != null) return $"{Rc}, {Where(t)}. {(devTold.Any(k => k.StartsWith("takeoff without clearance")) ? "Report" : "Continue as cleared, report")} leaving the control zone.";   // R7: VFR still in the zone; Own log (Bagram 2026-11-27): no "as cleared" after a departure without clearance
         if (depClr && t != null && (dest != null ? (dest.X, dest.Z) : toRange != null ? (toRange.X, toRange.Z) : exitDir != null && Crp.TryGetValue(exitDir, out var xp) ? xp : ((double, double)?)null) is { } dg)
             return $"{Rc}, {Where(t)}. {Cap(Steer(t, dg, dest?.Name.Replace('-', ' ') ?? toRange?.Name ?? CrpSay(exitDir!)))}, climb and maintain {AltNum(Cruise)}.";

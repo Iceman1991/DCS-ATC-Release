@@ -85,7 +85,9 @@ public class Airfield
         if (Backtrack.Contains(rw)) return true;
         if (rwyTaxiField.TryGetValue(rw, out var r)) return r;
         var ps = (Spots.Count > 0 ? Spots.Select(s => (s.X, s.Z)) : Ramps.Select(q => (q.X, q.Z))).ToList();   // every parking spot, memoized per runway
-        return rwyTaxiField[rw] = ps.Count > 0 && ps.Count(p => OverRunway(rw, p.X, p.Z)) * 2 > ps.Count;
+        int over = 0, clear = 0;   // #78: stop as soon as the majority is decided (every stand costs two route searches)
+        foreach (var p in ps) { if (OverRunway(rw, p.X, p.Z)) over++; else clear++; if (over * 2 > ps.Count || clear * 2 >= ps.Count) break; }
+        return rwyTaxiField[rw] = over * 2 > ps.Count;
     }
     /// Taxi edge along the strip of rw (rw and its opposite end only): other runways (parallel, crossing) may serve as taxiway, that is not "taxiing on the runway" of rw.
     public Func<(double X, double Z), (double X, double Z), bool> AlongStrip(string rw)
@@ -107,6 +109,10 @@ public class Airfield
     public record Route(string Name, string[] Rwy, string To, (string Fix, double X, double Z, double Ft, string Cross, double Ft2)[] Pts, string[]? Say = null, bool? Ifr = null);   // Ifr (forum Lt_Jaeger 2026-12-01): variant only with (true) / without (false) an IFR clearance, null = both   // Say: other spoken names (#23: "ECHO" for ARCOE, which the speech recognition does not get)   // Cross: "at or above", "at", "at or below", "between" (Ft..Ft2) (Ft 0 = none)
     public Dictionary<string, Route> Routes = new();                           // Forum (Lt_Jaeger): named arrival chains (charts.jsonc "routes"), after the last point the CRP "to" = handover to Tower
     public Dictionary<string, Route> Departures = new();                       // Forum: named departure chains (charts.jsonc "departures"), after the last fix own navigation (To unused)
+    /// #77: a route / departure name is no CRP: as written when it has lowercase ("GATE 5 via LATN-W"), otherwise like a fix.
+    public static string SayName(string n) => n.Any(char.IsLower) ? n : Say(n);
+    /// #77: "CONTINUE_MOPAR" is an instruction in the chart, as clearance limit only the point itself ("Mopar").
+    public static string SayLimit(string k) => Say(k.StartsWith("CONTINUE_") ? k[9..] : k);
     /// Chart point written in capitals ("CRAIG", "GASS_PEAK") = named fix, said by its name ("Gass Peak"); otherwise "C R P north".
     public static string Say(string k) => k.Any(char.IsLower) || !k.Any(char.IsLetter) ? "C R P " + k.Replace('_', ' ')
         : string.Join(' ', k.Replace('_', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => w[0] + w[1..].ToLowerInvariant()));
@@ -417,7 +423,9 @@ public class Airfield
                     if (!dep && rws.FirstOrDefault(rw => !(Entry.TryGetValue(rw, out var en) && en.Any(e => e.Crp == to))) is { } bad)
                         throw new FormatException($"{Name} route {r.Name}: \"to\": \"{to}\" is no entry of runway {bad}");
                     var say = rv.TryGetProperty("say", out var sy) ? (sy.ValueKind == JsonValueKind.Array ? sy.EnumerateArray().Select(v => v.GetString()!).ToArray() : new[] { sy.GetString()! }) : null;
-                    (dep ? Departures : Routes)[vi == 0 ? r.Name : $"{r.Name}#{vi}"] = new(r.Name, rws, to, pts, say, rv.TryGetProperty("ifr", out var ifr) && ifr.ValueKind is JsonValueKind.True or JsonValueKind.False ? ifr.GetBoolean() : null);
+                    var (tgt, slot) = (dep ? Departures : Routes, vi == 0 ? r.Name : $"{r.Name}#{vi}");
+                    for (int dn = 2; tgt.ContainsKey(slot); dn++) slot = $"{r.Name}#{vi}.{dn}";   // #77: the same name twice in one object (IFR block, VFR block) keeps both
+                    tgt[slot] = new(r.Name, rws, to, pts, say, rv.TryGetProperty("ifr", out var ifr) && ifr.ValueKind is JsonValueKind.True or JsonValueKind.False ? ifr.GetBoolean() : null);
                 }
         if (a.TryGetProperty("ground", out var g) && g.TryGetProperty("holds", out var holds))
             foreach (var h in holds.EnumerateObject()) { var (x, z) = Pos(h.Value.GetProperty("pos")); Holds[h.Name] = (x, z, h.Value.GetProperty("rwy").EnumerateArray().Select(v => v.GetString()!).ToArray()); }

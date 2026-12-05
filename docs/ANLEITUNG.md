@@ -66,7 +66,7 @@ Optional: Auf der Seite mit den Zusatzaufgaben legt das Kästchen „Desktop-Sym
 
 #### Module wählen
 
-Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an, bei **Benutzerdefiniert** nimmst du raus, was du nicht brauchst:
+Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an, **Nur Flugsicherung** lässt Ground, Tower, Approach, ATIS und Center übrig, bei **Benutzerdefiniert** nimmst du raus, was du nicht brauchst:
 
 | Modul | Umfang |
 |---|---|
@@ -79,7 +79,7 @@ Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an,
 | KI-Funk | KI-Verkehr spricht mit den Lotsen, Sprüche der KI-Flüge (Fox, Splash, Bingo) |
 | JTAC / FAC(A) | Lage, 9-Liner, Markierung, Laser, Wirkungsmeldung |
 | Bodenpersonal | Crew Chief, Tank- und Munitionswagen, Feuerwehr |
-| GCI / Bodenradar | Die Bodenradarstationen der Mission (Übergabe, Abdeckungsmeldungen, eigene Stimmen, Kneeboard-Seite GCI), das GCI, das ohne AWACS antwortet, GCI-Sektoren aus der Config und Fighter Control auf den WWII-Karten. Ein AWACS in der Luft gehört zu „AWACS“ |
+| GCI / Bodenradar | Die Bodenradarstationen der Mission (Übergabe, Abdeckungsmeldungen, eigene Stimmen, Kneeboard-Seite GCI), das GCI, das ohne AWACS antwortet, GCI-Sektoren aus der Config, die Ansagen zu Luftabwehrzonen (SAM-Zonen-Warnungen, Waffenstatus-Sektoren, der Abbruch der Abfangführung vor einer SAM-Zone, auch wenn ein AWACS sie sprechen würde) und Fighter Control auf den WWII-Karten. Ein AWACS in der Luft gehört zu „AWACS“ |
 | CSAR | Abgeschossene Piloten, „will pick up“, Rauch und Leuchtkugel |
 | Prüfflug / Fluglehrer | Der Prüfflug mit dem Fluglehrer im Bordfunk |
 | Wingman-Sprachbefehle | „Two, go trail“, „Flight, engage“ und die Funkrad-Seite Flight / Wingman |
@@ -2108,7 +2108,7 @@ Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgrupp
 - **Alle 12 Sekunden:** *„come right zero four seven“* (oder *„steady …“*), *„target 12 o'clock, 40 miles“*, der Aspekt, *„climb angels 25“* oder *„descend angels 10“*, wenn du mehr als 2000 ft abweichst, und jeweils einmal beim Wechsel *„buster“* (du bist langsam), *„gate“* (kein Vorhalt möglich) oder *„reduce speed“* (nah dahinter mit Überschuss).
 - **Nah dran:** innerhalb 10 Meilen *„…, level / slightly high / low, judy?“*, innerhalb 5 Meilen *„…, call tally.“*, dann *„merged.“*
 - **Ende:** *„judy“* oder *„tally“* (du hast ihn), *„abort“* (*„copy, intercept cancelled.“*), *fox*, *defending*, *unable*, *RTB*, *bingo*, Check-out, Landung. Ein Readback eines Vektors bekommt keine Antwort.
-- **Er bricht selbst ab:** unter 20 % internem Sprit *„abort, bingo for intercept, RTB.“* (fragst du so an: *„negative, bingo for intercept, RTB.“*; den Sprit kennt DCS-ATC nur für den Spieler am PC, auf dem es läuft), ist das Ziel 30 s vom Schirm *„abort intercept, target lost.“*, ist es abgeschossen *„target destroyed, intercept complete.“* Führt der Weg zum Ziel innerhalb 10 Meilen in eine [Raketenzone deiner eigenen Seite](#eigene-sam-zonen) (und bist du noch nicht darin): *„abort, abort, friendly SAM zone, out right one seven four.“*
+- **Er bricht selbst ab:** unter 20 % internem Sprit *„abort, bingo for intercept, RTB.“* (fragst du so an: *„negative, bingo for intercept, RTB.“*; den Sprit kennt DCS-ATC nur für den Spieler am PC, auf dem es läuft), ist das Ziel 30 s vom Schirm *„abort intercept, target lost.“*, ist es abgeschossen *„target destroyed, intercept complete.“* Führt der Weg zum Ziel innerhalb 10 Meilen in eine [Raketenzone deiner eigenen Seite](#eigene-sam-zonen) (und bist du noch nicht darin): *„abort, abort, friendly SAM zone, out right one seven four.“* (Modul GCI / Bodenradar)
 - **Debriefing:** eine Zeile je Abfangführung mit Dauer, Zahl der Sprüche und dem Grund des Endes.
 - **Funkrad und F10:** AWACS → Abfangführung (Request vectors, Stern conversion, Judy, Tally, Abort, Identify bogey, Visual ID).
 - **Stern Conversion:** *„request stern conversion“* oder *„request guns attack“* bringt dich ins Heck des Ziels: *„vector … for stern conversion, …“*, etwa 5 Meilen seitlicher Versatz, solange du vor seiner Flügellinie bist, dann sofort *„turn right zero eight niner, converting, target 3 o'clock, 5 miles“*, hinter ihm innerhalb 5 Meilen *„…, judy?“*, und sobald du innerhalb 3 Meilen und 30 Grad um sein Heck bist *„target 12 o'clock, 3 miles, level, call tally.“* Du musst schneller sein als das Ziel; ohne Ziel: *„clean.“*
@@ -2119,11 +2119,15 @@ Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgrupp
 
 #### Eigene SAM-Zonen
 
+Modul GCI / Bodenradar: abgewählt gibt es keine Zonenwarnung, kein *„SAM threat“* und keinen Abbruch der Abfangführung vor einer Zone, auch mit einem AWACS in der Luft.
+
 Jede Bodengruppe deiner Seite mit Flugabwehrraketen ab 10 km Reichweite gilt als Raketenzone, mit der Reichweite ihrer weitesten Rakete als Radius (MANPADS und kurze IR-Werfer zählen nicht). Bist du eingecheckt und in der Luft und führt dein Kurs in so eine Zone, warnt dich der Lotse einmal, 10 Meilen vor ihrem Rand: *„Enfield one one, Overlord, caution, friendly SAM zone 10 miles ahead, weapons tight.“* Überlappende Stellungen geben eine Warnung, eine Zone, in der du schon bist (Start von einem verteidigten Platz), wird nicht angesagt, und dieselbe Zone warnt erst wieder, nachdem du 20 Meilen Abstand hattest. Feindstellungen werden so nicht angesagt. Der Status in der Warnung ist der des Waffensektors, in dem die Stellung steht, sonst *tight*.
 
 **Feindstellungen** sind erst bekannt, wenn eines ihrer Radare jemanden deiner Seite aufgeschaltet hat (Spieler oder KI); ab dann bleiben sie für die Mission bekannt, an dem Ort, an dem das Radar beim letzten Aufschalten stand. Fliegst du auf eine bekannte zu (10 Meilen vor ihrem Rand) oder bist du drin, hörst du einmal: *„Enfield one one, Overlord, SAM threat, SA-6, bullseye zero eight four, 10.“* Ohne Bullseye nennt der Lotse *„bearing …, Entfernung“* von dir aus. Das System wird genannt, wenn der Radartyp bekannt ist. Dieselbe Stellung warnt erst wieder, nachdem du 20 Meilen Abstand hattest.
 
 #### Waffenstatus-Sektoren
+
+Modul GCI / Bodenradar: abgewählt wird der Einflug in einen Sektor nicht angesagt.
 
 Ein Sektor kann *weapons free*, *tight* oder *hold* sein. Du legst ihn entweder in der Mission an, als Triggerzone mit *„WEAPONS FREE“*, *„WEAPONS TIGHT“* oder *„WEAPONS HOLD“* im Namen (der Rest des Namens ist der Sektorname, *blue* oder *red* darin beschränkt ihn auf diese Seite, z. B. *„WEAPONS HOLD blue Kobuleti“*; eine Vierecks-Zone zählt als der Kreis darum), oder in der `config.jsonc` unter [`WeaponZones`](#configjsonc-referenz). Bist du eingecheckt und in der Luft und fliegst hinein, sagt der Lotse *„Enfield one one, Overlord, entering Kobuleti sector, weapons hold.“* (Zone ohne Namen: *„weapons hold in this sector“*). Überlappen sich Sektoren, zählt der strengste. Denselben Sektor sagt er erst wieder an, nachdem du zwei Minuten außerhalb aller Sektoren warst. In einem *hold*-Sektor (du oder dein Ziel) sagt die sowjetische Abfangführung *„weapons hold“* statt *„launch authorised“*. Nur Sprache: an den Einsatzregeln in DCS ändert sich nichts.
 
