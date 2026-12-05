@@ -476,7 +476,8 @@ public partial class Tower
                 (dp.Pts[depAt].Cross == "hdg" ? dp.Pts[depAt].Ft > 0 && IndFt(t) >= dp.Pts[depAt].Ft || dp.Pts[depAt].Ft2 > 0 && Dist(t.X, t.Z, CX, CZ) >= dp.Pts[depAt].Ft2 * NM   // #73: heading leg done at the altitude / distance from the field
                  : d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, depAt + 1 < dp.Pts.Length ? 4 * NM : 1.5 * NM) || depAt + 1 < dp.Pts.Length && Dist(t.X, t.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z) < Dist(goal.X, goal.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z)))
             {
-                if (++depAt < dp.Pts.Length) (nav, navName) = ((dp.Pts[depAt].X, dp.Pts[depAt].Z), NextSpoken(dp, depAt) ?? "");
+                if (dp.Pts[depAt].Cross == "hdg") legEnd = (t.X, t.Z);   // #73: the next leg / fix is measured from here
+                if (++depAt < dp.Pts.Length) { (nav, navName) = ((dp.Pts[depAt].X, dp.Pts[depAt].Z), NextSpoken(dp, depAt) ?? ""); if (dp.Pts[depAt].Cross == "hdg") lastVector = now; }   // #73: a new heading leg gets 45 s to be turned onto
                 else (nav, depRoute) = (null, null);
                 return new();   // #57: no forced heading call after the turn any more (#49 had one): the departure is corrected only when more than 4 NM off the route (below)
             }
@@ -516,6 +517,7 @@ public partial class Tower
                      !(Phase is Phase.ClearedTakeoff or Phase.Departing && (Dist(t.X, t.Z, CX, CZ) < 2 * NM || handedOff)))   // Reporting obligation #8: handed over, no check-in yet: Departure does not vector; landing clearance (e.g. emergency on the way to the initial), A13 after "say intentions": no heading any more
             {
                 if (DRt is not { } dr2 || depAt >= dr2.Pts.Length) return Say($"{c}, {Steer(t, goal, navName)}, {MilesTxt(d)} to {navName}.");
+                if (dr2.Pts[depAt].Cross == "hdg") { lastVector = now; return Say($"{c}, {HdgTxt(dr2, depAt)}."); }   // #73: heading leg: its own heading, no "miles to" a point
                 var si = NextSpokenAt(dr2, depAt);   // #57: names the next spoken point, miles along the route to it (silent points in between)
                 var miles = d + (si > depAt ? Enumerable.Range(depAt, si - depAt).Sum(j => Dist(dr2.Pts[j].X, dr2.Pts[j].Z, dr2.Pts[j + 1].X, dr2.Pts[j + 1].Z)) : 0);
                 return Say($"{c}, {Steer(t, goal, navName)}{(navName != "" ? $", {MilesTxt(miles)} to {navName}" : "")}.");
