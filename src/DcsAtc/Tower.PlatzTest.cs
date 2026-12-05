@@ -384,6 +384,12 @@ public partial class Tower
             Chk(rh.Any(m => m.Text.Contains("via the High departure, climb and maintain flight level two zero zero, ") && !m.Text.Contains("expect")) && wh.depFt == 20000 && wh.cruiseFt >= 20000
                 && rc.Any(m => m.Text.Contains("expect")),
                 $"#31 Hoehe nach Departure: {wh.depFt}/{wh.cruiseFt} " + J(rh));
+            // #77 (LtJaeger, "Gate 5 via LATN-W" -> "cleared to Continue Mopar via the C R P GATE 5 via LATN-W departure"): a departure name is no CRP, a CONTINUE_ fix is limited by the point itself
+            k.Departures["GATE 5 via LATN-W"] = new("GATE 5 via LATN-W", new[] { "25" }, "", new[] { ("CONTINUE_BRAVO", pb.X, pb.Z, 8000.0, "at or below", 0.0) }, new[] { "GATE 5 via LATN-W" }, false);
+            var r77 = Hold().OnTranscript("Kutaisi Ground, Enfield 11, request clearance, Gate 5 via LATN-W.", G0(), none, 10);
+            Chk(r77.Any(m => m.Text.Contains("cleared to Bravo via the GATE 5 via LATN-W departure,")) && !r77.Any(m => m.Text.Contains("C R P") || m.Text.Contains("Continue")),
+                "#77 Departure-Name und Limit: " + J(r77));
+            k.Departures.Remove("GATE 5 via LATN-W");
             // #57 (LtJaeger, FYTTR departure with an arc): a point named "_..." is flown but never spoken; ATC corrects a chart departure only when the aircraft is more than 4 NM off the route
             {
                 var (start57, sp, bp) = (e.At(-e.Len, 0), e.At(-e.Len - 9 * NM, 0), e.At(-e.Len - 12 * NM, 5.2 * NM));   // ALPHA, silent arc point, BRAVO: 60 degree turn at the silent point

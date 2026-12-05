@@ -49,7 +49,7 @@ static partial class Program
     /// #41: the same charts*.jsonc pattern in the charts subfolder, after the ones next to charts.jsonc (the shipped caucasus.jsonc there does not match).
     internal static JsonElement? OwnChart(string path)
     {
-        var all = new System.Text.Json.Nodes.JsonObject();
+        var all = new Dictionary<string, string>();   // name -> entry text as written (#77: a JsonObject would drop the first of two equal keys)
         string[] Find(string d) => Directory.Exists(d) ? Directory.GetFiles(d, "charts*.jsonc").Where(f => !f.Equals(path, StringComparison.OrdinalIgnoreCase)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray() : Array.Empty<string>();
         var dir = Path.GetDirectoryName(path)!;
         foreach (var f in new[] { path }.Concat(Find(dir)).Concat(Find(Path.Combine(dir, "charts"))).Where(File.Exists))
@@ -63,7 +63,7 @@ static partial class Program
                 foreach (var a in own.EnumerateObject())   // checks every entry once
                     try { new Airfield { Name = a.Name }.ApplyChart(); }
                     catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException) { throw new FormatException(ChartWhere(text, own, a, e)); }
-                foreach (var a in own.EnumerateObject()) if (!all.ContainsKey(a.Name)) all[a.Name] = System.Text.Json.Nodes.JsonNode.Parse(a.Value.GetRawText(), null, Airfield.ChartOpts);
+                foreach (var a in own.EnumerateObject()) all.TryAdd(a.Name, a.Value.GetRawText());
                 Log(L($"[Karten] eigene Verfahren aus {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}", $"[Charts] own procedures from {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}"));
             }
             catch (Exception e)
@@ -72,7 +72,7 @@ static partial class Program
             }
             finally { Airfield.OwnChart = null; }
         }
-        return all.Count == 0 ? null : JsonDocument.Parse(all.ToJsonString()).RootElement;
+        return all.Count == 0 ? null : JsonDocument.Parse("{" + string.Join(",", all.Select(kv => JsonSerializer.Serialize(kv.Key) + ":" + kv.Value)) + "}", Airfield.ChartOpts).RootElement;
     }
 
     /// Discussion #46: a wrong value type (text where an object is expected) only says "requires an element of type 'Object'": add entry, key (the first key of the

@@ -440,23 +440,23 @@ public partial class Tower
                 }
                 var dpq = DepOf(n, !vfr);   // forum Lt_Jaeger 2026-12-01: this is the IFR clearance, the "ifr": true variant; #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
                 if (dpq != null && !dpq.Rwy.Contains(rw))
-                    return Neg($"{c}, negative, {CrpSay(dpq.Name)} departure is for runway {string.Join(" and ", dpq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Say request.");
+                    return Neg($"{c}, negative, {Airfield.SayName(dpq.Name)} departure is for runway {string.Join(" and ", dpq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Say request.");
                 depRoute = dpq ?? depRoute; depSaid = dpq;
                 if (vfr)
                 {
                     vfrDep = dpq != null;
                     var (vto, vlast, vhl) = (toRange?.Name ?? df?.Name.Replace('-', ' '), dpq?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix) && p.Cross != "hdg").Fix, dpq != null ? HdgTxt(dpq) : "");
-                    return Say($"{hdr}, {rwAck}cleared VFR departure{(vto != null ? " to " + vto : "")}{(dpq != null ? $" via the {CrpSay(dpq.Name)} departure" : "")}, {(vhl != "" ? vhl + ", " : "")}{(vlast != null ? $"radar service until {CrpSay(vlast)}, " : "")}squawk {Digits(TakeSquawk())}.");
+                    return Say($"{hdr}, {rwAck}cleared VFR departure{(vto != null ? " to " + vto : "")}{(dpq != null ? $" via the {Airfield.SayName(dpq.Name)} departure" : "")}, {(vhl != "" ? vhl + ", " : "")}{(vlast != null ? $"radar service until {Airfield.SayLimit(vlast)}, " : "")}squawk {Digits(TakeSquawk())}.");
                 }
                 vfrDep = false;
                 if (dpq != null && dpq.Pts.Where(p => p.Cross is "at or above" or "between").Select(p => p.Ft).DefaultIfEmpty(0).Max() is var need && need > depFt)   // #31 (log Nellis): cleared altitude not below what the departure requires
                     cruiseFt = Math.Max(cruiseFt, depFt = Math.Ceiling(need / 1000) * 1000);
                 var lastFix = df == null ? dpq?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix)).Fix : null;   // #57: last spoken point   // #31: departure without a named airfield: its last fix is the limit, not the next airfield
-                var lim = toRange != null ? toRange.Name : !string.IsNullOrEmpty(lastFix) ? CrpSay(lastFix) : null;   // #61: the range replaces the last fix
+                var lim = toRange != null ? toRange.Name : !string.IsNullOrEmpty(lastFix) ? Airfield.SayLimit(lastFix) : null;   // #61: the range replaces the last fix
                 var hl = dpq != null && HdgTxt(dpq) is { Length: > 0 } hx ? hx + ", " : "";   // #73: heading legs of the departure
-                return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {CrpSay(dpq.Name)} departure, {hl}" :
+                return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {Airfield.SayName(dpq.Name)} departure, {hl}" :
                            $"{(toRange != null ? $"to {toRange.Name}" : dest != null ? $"to {dest.Name.Replace('-', ' ')} airport" : "out of the control zone")} via radar vectors, " +
-                           $"after departure {(dpq != null ? $"fly the {CrpSay(dpq.Name)} departure" : "fly runway heading")}, {hl}") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
+                           $"after departure {(dpq != null ? $"fly the {Airfield.SayName(dpq.Name)} departure" : "fly runway heading")}, {hl}") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
                            $"{(F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}")}, squawk {Digits(TakeSquawk())}.");   // own departure frequency (AirfieldFrequencies): the one in the clearance
             }
 
@@ -514,7 +514,7 @@ public partial class Tower
                 if (DepOf(n, depClr) is { } dq)   // "ready for departure, FLEX departure" (IFR/VFR variant by depClr)
                 {
                     if (!dq.Rwy.Contains(rw))
-                        return Neg($"{c}, negative, {CrpSay(dq.Name)} departure is for runway {string.Join(" and ", dq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Report ready for departure.");
+                        return Neg($"{c}, negative, {Airfield.SayName(dq.Name)} departure is for runway {string.Join(" and ", dq.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Report ready for departure.");
                     depRoute = dq;
                 }
                 bool exitCh = F.Charted && ExitChart(rw);   // no exit in the chart for this runway: as without a chart
@@ -807,11 +807,11 @@ public partial class Tower
             {
                 var ro = RouteOf(n)!;
                 if (!ro.Rwy.Contains(rw))
-                    return Neg($"{hdr}, negative, {CrpSay(ro.Name)} recovery is for runway {string.Join(" and ", ro.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use.");
+                    return Neg($"{hdr}, negative, {Airfield.SayName(ro.Name)} recovery is for runway {string.Join(" and ", ro.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use.");
                 (arrRoute, routeAt, entry, Phase, vec, holding, crpAsked, crpWaved, Expected) = (ro, 0, ro.To, Phase.Inbound, null, false, false, false, false);
                 var (p0, sp0) = (ro.Pts[0], NextSpoken(ro, 0) ?? CrpSay(ro.To));   // #57: silent points are not said
                 var cross = CrossTxt(ro);
-                return Say($"{hdr}, {Qnh(t)}, cleared {CrpSay(ro.Name)} recovery runway {RwSay(rw)}, proceed direct {sp0}{SteerTo(t, (p0.X, p0.Z), sp0)}" +
+                return Say($"{hdr}, {Qnh(t)}, cleared {Airfield.SayName(ro.Name)} recovery runway {RwSay(rw)}, proceed direct {sp0}{SteerTo(t, (p0.X, p0.Z), sp0)}" +
                            $"{(cross != "" ? ", cross " + cross : "")}, report {CrpSay(ro.To)}.{TrafficNote(traffic, rw)}", "Approach");
             }
 

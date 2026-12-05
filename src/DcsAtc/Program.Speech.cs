@@ -163,7 +163,7 @@ static partial class Program
         string Fn(Airfield x) => x.Name.Replace('-', ' ') + (x.Name.Contains(x.Callsign) ? "" : $" ({x.Callsign})");   // "Mineralnye Vody (Minvody)"
         var crps = f.Charted ? string.Join(", ", f.Crp.Keys.Select(k => Airfield.Say(k).Replace("C R P", "CRP"))   // chart CRP names ("black sea", "river west"), named fixes ("Craig")
             .Concat(f.Routes.Values.SelectMany(r => r.Pts.Where(p => !Airfield.Silent(p.Fix)).Select(p => Airfield.Say(p.Fix)).Prepend(Airfield.Say(r.Name) + " recovery").Concat((r.Say ?? Array.Empty<string>()).Select(Airfield.Say))))
-            .Concat(f.Departures.Values.Select(r => Airfield.Say(r.Name) + " departure")).Distinct()) : "CRP South";
+            .Concat(f.Departures.Values.Select(r => Airfield.SayName(r.Name) + " departure")).Distinct()) : "CRP South";
         return $"Request startup. Request taxi. Ready for departure runway 25. Airborne, switching to departure. Inbound, {crps}. " +
                "Initial 07, overhead, break, downwind. Final, touch and go. Request ILS approach. Runway vacated. Roger. Wilco. " +
                (role == null ? "Request picture. Request rejoin. " : "") +

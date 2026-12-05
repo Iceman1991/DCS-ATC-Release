@@ -80,10 +80,10 @@ public partial class Tower
         {
             var sp = NextSpoken(dr, 0);   // #57: silent points are flown, not said; none spoken at all: "fly the X departure"
             (depAt, nav, navName) = (0, (dr.Pts[0].X, dr.Pts[0].Z), sp ?? "");
-            if (depSaid == dr) return $"{c}, after departure fly the {CrpSay(dr.Name)} departure, {clr}";   // #31 (log Nellis): Ground already cleared it by name, no second reading of the fixes
+            if (depSaid == dr) return $"{c}, after departure fly the {Airfield.SayName(dr.Name)} departure, {clr}";   // #31 (log Nellis): Ground already cleared it by name, no second reading of the fixes
             var cross = CrossTxt(dr);
             var hl = HdgTxt(dr);   // #73: heading legs first
-            return $"{c}, after departure {(sp != null ? $"{CrpSay(dr.Name)} departure, {(hl != "" ? hl + ", then " : "")}proceed direct {sp}" : $"fly the {CrpSay(dr.Name)} departure{(hl != "" ? ", " + hl : "")}")}{(cross != "" ? ", cross " + cross : "")}, " +
+            return $"{c}, after departure {(sp != null ? $"{Airfield.SayName(dr.Name)} departure, {(hl != "" ? hl + ", then " : "")}proceed direct {sp}" : $"fly the {Airfield.SayName(dr.Name)} departure{(hl != "" ? ", " + hl : "")}")}{(cross != "" ? ", cross " + cross : "")}, " +
                    $"then {(depClr ? $"climb and maintain {AltNum(depFt)}" : "own navigation")}, {clr}";
         }
         if (depClr)

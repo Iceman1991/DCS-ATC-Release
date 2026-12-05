@@ -16,6 +16,7 @@ public class WeaponZone : CenterSector
 /// A5b: weapons status per sector from config "WeaponZones" or trigger zones "WEAPONS FREE/TIGHT/HOLD ..." (V;side;status;x;z;r;name, side 0 = both), announced on entry;
 /// an intercept that leads into a missile zone of the own side is broken off.
 /// A5d: an enemy site is known once one of its radars has tracked somebody of the pilot's side (M;...;x;z;radar type, where it was then): "SAM threat".
+/// Module gci off: no zone warning, no sector announcement, no abort at a zone.
 partial class Ops
 {
     internal record Sam(string Group, double X, double Z, double R, string? Radar = null, double HeardX = 0, double HeardZ = 0);
@@ -44,7 +45,7 @@ partial class Ops
     Call? WeaponsEntry(Me me, Telemetry t, double now)
     {
         if (t.Agl <= 0) { wzSaid = null; return null; }
-        if (stBlind) return null;
+        if (stBlind || !Program.On("gci")) return null;
         if (WeaponsAt(me.Coalition, t.X, t.Z) is not { } w) { if (now - wzSeen > 120) wzSaid = null; return null; }
         wzSeen = now;
         if (wzSaid == w.Name + "|" + w.Status) return null;
@@ -85,7 +86,7 @@ partial class Ops
     Call? SamCaution(Me me, Telemetry t)
     {
         if (t.Agl <= 0) { samTold.Clear(); return null; }
-        if (stBlind) return null;
+        if (stBlind || !Program.On("gci")) return null;
         var foes = Sams.GetValueOrDefault(3 - me.Coalition)?.Where(s => s.Radar != null).Select(s => s with { X = s.HeardX, Z = s.HeardZ });
         if (foes != null && SamNext(foes, t, true) is { S: var f })
         {
@@ -103,7 +104,7 @@ partial class Ops
         double px = a.X - t.X, pz = a.Z - t.Z, vx = a.Speed * Math.Cos(a.Hdg), vz = a.Speed * Math.Sin(a.Hdg), tt = CutTime(px, pz, vx, vz, Tas(t));
         px += vx * tt; pz += vz * tt;
         var len = Math.Sqrt(px * px + pz * pz);
-        return len < 1 ? null : Sams.GetValueOrDefault(me.Coalition)?.FirstOrDefault(s => EntryDist(s, t.X, t.Z, px / len, pz / len) is { } e && e <= Math.Min(len, SamWarnNm * NM));
+        return len < 1 || !Program.On("gci") ? null : Sams.GetValueOrDefault(me.Coalition)?.FirstOrDefault(s => EntryDist(s, t.X, t.Z, px / len, pz / len) is { } e && e <= Math.Min(len, SamWarnNm * NM));
     }
 
     // A5c: visual identification. "request identify" talks him onto the nearest bogey; his "visual ID" within 5 NM of it declares it hostile with its type to everyone.
@@ -147,11 +148,12 @@ partial class Ops
             // pilot at (x, 0) in NM, heading in degrees; a checked-in flight, one list of the calls that contain the word per run of positions
             Telemetry At(double nm, double deg = 0, double agl = 6096) => new(6096, agl, 180, deg * Math.PI / 180, nm * NM, 0, 0, 0, 0);
             Me Pl(Telemetry t) => new("Enfield 1-1", t, "F-16C", 2);
+            var air = Array.Empty<Traffic>();   // the module check puts an AWACS in the air
             string Fly(string word, double deg, bool checkIn, params double[] nm)
             {
                 Fresh(); var os = new Ops(); var said = new List<string>();
-                if (checkIn) os.OnTranscript("AWACS", "Magic, Enfield 1-1, checking in", Pl(At(nm[0], deg)), Array.Empty<Traffic>(), f, 0);
-                for (var i = 0; i < nm.Length; i++) said.AddRange(os.Tick(Pl(At(nm[i], deg)), Array.Empty<Traffic>(), 20 * (i + 1)).Select(c => c.Text));
+                if (checkIn) os.OnTranscript("AWACS", "Magic, Enfield 1-1, checking in", Pl(At(nm[0], deg)), air, f, 0);
+                for (var i = 0; i < nm.Length; i++) said.AddRange(os.Tick(Pl(At(nm[i], deg)), air, 20 * (i + 1)).Select(c => c.Text));
                 return string.Join(" | ", said.Where(s => s.Contains(word)));
             }
 
@@ -208,8 +210,8 @@ partial class Ops
             (string Said, Ops O) Tac(double nm, Traffic a, string type = "F-16C", int coal = 2, double ias = 180)
             {
                 Fresh(); var os = new Ops(); var me = new Me("Enfield 1-1", At(nm) with { Ias = ias }, type, coal);
-                var s = os.OnTranscript("AWACS", "Magic, Enfield 1-1, request vectors", me, new[] { a }, f, 0).Select(c => c.Text).ToList();
-                for (var i = 1; i <= 3; i++) s.AddRange(os.Tick(me, new[] { a }, i).Select(c => c.Text));
+                var s = os.OnTranscript("AWACS", "Magic, Enfield 1-1, request vectors", me, air.Prepend(a).ToArray(), f, 0).Select(c => c.Text).ToList();
+                for (var i = 1; i <= 3; i++) s.AddRange(os.Tick(me, air.Prepend(a).ToArray(), i).Select(c => c.Text));
                 return (string.Join(" | ", s), os);
             }
             var into = Tac(12, mig); var far = Tac(0, mig); var inside = Tac(25, mig);
@@ -242,7 +244,26 @@ partial class Ops
             Fresh(); var running = new Ops(); Say(running, "identify", 0, 0); var done = Txt(Say(running, "identified, it's a bandit", 36, 30));
             var none = Txt(Say(new Ops(), "identify", 0, 100));
             check(done.Contains("visual ID, hostile") && !running.TacOn && running.Debrief.Any(l => l.Contains("identifi")) && none == "Enfield one one, Magic, negative, no bogey.", $"A5c Ende der Führung, nichts mehr zu identifizieren: {done} // {none}");
+
+            // module gci: the zone calls follow the switch, also with an AWACS in the air
+            (Detected, WeaponZones, air) = (new(), new(), new[] { new Traffic(80, "E-3A", -60 * NM, 0, 9000, 0, 150, "Magic", "", true, 2) });
+            (string Own, string Foe, string Sector, string Tac, bool TacRuns) Zones()
+            {
+                MissionWz = new(); Sams = new() { [2] = new() { hawk } };
+                var own = Fly("SAM", 0, true, 12);
+                var cut = Tac(12, mig);
+                Sams = new() { [1] = new() { SamLine("M;1;Kub;74080;0;37040;74080;0;Kub 1S91 str".Split(';')).S } };
+                var enemy = Fly("SAM", 0, true, 12);
+                Sams = new(); MissionWz = new() { new("hold", "", 0, 0, 0, 5000) };
+                return (own, enemy, Fly("weapons", 0, true, 0), cut.Said, cut.O.TacOn);
+            }
+            Program.LoadModules("core,atc,awacs,m4");
+            var off = Zones();
+            Program.LoadModules(null);
+            var on = Zones();
+            check(off is { Own: "", Foe: "", Sector: "", TacRuns: true } && off.Tac.Contains("vector") && !off.Tac.Contains("SAM"), $"gci aus: keine Zonenansagen, kein Abbruch: {off}");
+            check(on.Own.Contains("friendly SAM zone") && on.Foe.Contains("SAM threat") && on.Sector.Contains("weapons hold") && on.Tac.Contains("abort, abort, friendly SAM zone") && !on.TacRuns, $"gci an: Zonenansagen kommen: {on}");
         }
-        finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle, Bulls) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0, bull0); Fresh(); }
+        finally { (Gci, Stations, Detected, Sams, WeaponZones, MissionWz, IdSec, MagVar, GciStyle, Bulls) = (gci0, st0, det0, sam0, cwz0, mwz0, id0, mv0, sty0, bull0); Fresh(); Program.LoadModules(null); }
     }
 }

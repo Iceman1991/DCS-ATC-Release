@@ -41,10 +41,11 @@ public sealed class Rollnetz
         bool any = false;
         for (int i = 0; i < Nodes.Length; i++) if (Tower.Dist(p.X, p.Z, Nodes[i].X, Nodes[i].Z) is var c && c <= near) (d[i], any) = (c, true);
         if (!any) return null;
+        var live = Edges.Where(e => !Skipped(e, skip)).ToArray();   // #78: skip() once per edge, not once per edge and relaxation round (3 s at Nellis)
         for (bool ch = true; ch;)   // ponytail: relaxation until nothing changes, 100-500 edges; Dijkstra with a queue only if networks get large
         {
             ch = false;
-            foreach (var (a, b, _, len) in Edges.Where(e => !Skipped(e, skip)))
+            foreach (var (a, b, _, len) in live)
             {
                 if (d[a] + len < d[b]) (d[b], ch) = (d[a] + len, true);
                 if (d[b] + len < d[a]) (d[a], ch) = (d[b] + len, true);
