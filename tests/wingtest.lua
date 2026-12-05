@@ -1,7 +1,7 @@
--- DcsAtcWing.lua (wingman commands) against the real DCS radio menus (F-16C, FA-18C, Su-25T = LockOnAirplane, TF-51D = FighterWWII).
--- luae.exe tests\wingtest.lua mod\Scripts\DcsAtc\DcsAtcWing.lua "C:\Program Files\Eagle Dynamics\DCS World"
+-- DcsTheatreControlWing.lua (wingman commands) against the real DCS radio menus (F-16C, FA-18C, Su-25T = LockOnAirplane, TF-51D = FighterWWII).
+-- luae.exe tests\wingtest.lua mod\Scripts\DcsTheatreControl\DcsTheatreControlWing.lua "C:\Program Files\Eagle Dynamics\DCS World"
 local hook, dcs = arg[1], arg[2]
-local tmp = os.getenv('TEMP') .. '\\DcsAtcHookTest'
+local tmp = os.getenv('TEMP') .. '\\DcsTheatreControlHookTest'
 os.execute('mkdir "' .. tmp .. '" 2>nul')
 local getenv, clock = os.getenv, 0
 os.getenv = function(k) if k == 'TMP' or k == 'TEMP' then return tmp end return getenv(k) end
@@ -13,8 +13,8 @@ lfs = { mkdir = function(d) os.execute('mkdir "' .. d .. '" 2>nul') end, attribu
 package.loaded.lfs = lfs
 net = { log = function() end }
 Message = setmetatable({}, { __index = function(t, k) return k:match('^wMsgLeader') and k or nil end })   -- ids = names; unknown names nil
-os.execute('mkdir "' .. tmp .. '\\Scripts\\DcsAtc" 2>nul')
-do local h = io.open(tmp .. '\\Scripts\\DcsAtc\\DcsAtcWing.lua', 'w') h:write('-- probe file for the io check (arm)') h:close() end   -- Issue #55: arm() probes io with this file
+os.execute('mkdir "' .. tmp .. '\\Scripts\\DcsTheatreControl" 2>nul')
+do local h = io.open(tmp .. '\\Scripts\\DcsTheatreControl\\DcsTheatreControlWing.lua', 'w') h:write('-- probe file for the io check (arm)') h:close() end   -- Issue #55: arm() probes io with this file
 local started
 afterStart = function() started = true end   -- autoexec.lua
 dofile(hook)
@@ -51,13 +51,13 @@ end
 
 local function wing(cmd)
   sent, tuned = {}, nil
-  local f = io.open(tmp .. '\\DcsAtc-Wing.txt', 'w') f:write(cmd) f:close()
+  local f = io.open(tmp .. '\\DcsTheatreControl-Wing.txt', 'w') f:write(cmd) f:close()
   tick()
   local res
-  local p = io.popen('dir /b "' .. tmp .. '\\DcsAtc-Menu\\*.evt" 2>nul')
+  local p = io.popen('dir /b "' .. tmp .. '\\DcsTheatreControl-Menu\\*.evt" 2>nul')
   for name in p:lines() do
-    local h = io.open(tmp .. '\\DcsAtc-Menu\\' .. name) res = h:read('*a') h:close()
-    os.remove(tmp .. '\\DcsAtc-Menu\\' .. name)
+    local h = io.open(tmp .. '\\DcsTheatreControl-Menu\\' .. name) res = h:read('*a') h:close()
+    os.remove(tmp .. '\\DcsTheatreControl-Menu\\' .. name)
   end
   p:close()
   return (res or 'nothing'):match('^WING;([^;]*)'), table.concat(sent, ' '), tuned
@@ -147,10 +147,10 @@ local function fakeLoad(open)
 end
 local calls, scheduled = fakeLoad(function() return nil end)
 check(calls <= 2 and scheduled == 0, 'gesperrtes io (MP-Client): hoechstens 2 io.open, keine Abfrage -> ' .. calls .. ' io.open, ' .. scheduled .. ' geplant')
-calls, scheduled = fakeLoad(function(p, m) if p:find('DcsAtcOff', 1, true) then return nil end return realopen(p, m) end)   -- io works, no Off file
-check(scheduled == 1, 'io frei, DCS-ATC an: Abfrage geplant -> ' .. scheduled)
-calls, scheduled = fakeLoad(function(p, m) if p:find('DcsAtcOff', 1, true) then return { close = function() end } end return realopen(p, m) end)
-check(scheduled == 0, 'DCS-ATC aus (DcsAtcOff.txt): keine Abfrage -> ' .. scheduled)
+calls, scheduled = fakeLoad(function(p, m) if p:find('DcsTheatreControlOff', 1, true) then return nil end return realopen(p, m) end)   -- io works, no Off file
+check(scheduled == 1, 'io frei, DCS Theatre Control an: Abfrage geplant -> ' .. scheduled)
+calls, scheduled = fakeLoad(function(p, m) if p:find('DcsTheatreControlOff', 1, true) then return { close = function() end } end return realopen(p, m) end)
+check(scheduled == 0, 'DCS Theatre Control aus (DcsTheatreControlOff.txt): keine Abfrage -> ' .. scheduled)
 
 os.execute('rmdir /s /q "' .. tmp .. '" 2>nul')
 if fails > 0 then print('FAIL ' .. fails .. ' Fehler') os.exit(1) end

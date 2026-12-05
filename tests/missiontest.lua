@@ -1,18 +1,18 @@
--- Offline test DcsAtcMission.lua with a rebuilt DCS API.
--- "C:\Program Files\Eagle Dynamics\DCS World\bin\luae.exe" tests\missiontest.lua mod\Scripts\DcsAtc\DcsAtcMission.lua
+-- Offline test DcsTheatreControlMission.lua with a rebuilt DCS API.
+-- "C:\Program Files\Eagle Dynamics\DCS World\bin\luae.exe" tests\missiontest.lua mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua
 local T, queue, handlers, groups, events, files = 0, {}, {}, {}, {}, {}
 local function vec(x, z) return { x = x, y = 0, z = z } end
-local tmp = os.getenv("TEMP") .. "\\dcsatc-missiontest"
-os.execute('mkdir "' .. tmp .. '\\DcsAtc-Menu" 2>nul')
-for _, id in ipairs({ "23", "26", "map" }) do os.remove(tmp .. "\\DcsAtc-Terrain-Caucasus-" .. id .. ".txt.tmp") end
+local tmp = os.getenv("TEMP") .. "\\dcstc-missiontest"
+os.execute('mkdir "' .. tmp .. '\\DcsTheatreControl-Menu" 2>nul')
+for _, id in ipairs({ "23", "26", "map" }) do os.remove(tmp .. "\\DcsTheatreControl-Terrain-Caucasus-" .. id .. ".txt.tmp") end
 local realGetenv = os.getenv
 os.getenv = function(k) if k == "TMP" then return tmp end return realGetenv(k) end
 lfs = { mkdir = function() end, attributes = function() return { modification = os.time() } end,
         dir = function() local l = {} for k in pairs(files) do l[#l + 1] = k end local i = 0 return function() i = i + 1 return l[i] end end }
--- Simulate the app's files: io.open on DcsAtc-Menu\*.cmd reads from files
+-- Simulate the app's files: io.open on DcsTheatreControl-Menu\*.cmd reads from files
 local realOpen = io.open
 io.open = function(path, mode)
-  local name = path:match("DcsAtc%-Menu\\(.+)$")
+  local name = path:match("DcsTheatreControl%-Menu\\(.+)$")
   if mode == "r" and name and files[name] then local s = files[name] return { read = function() return s end, close = function() end } end
   if mode == "w" and name then
     return { write = function(_, s) files["w:" .. name] = s end, close = function() end }
@@ -20,9 +20,9 @@ io.open = function(path, mode)
   return realOpen(path, mode)
 end
 local realRemove = os.remove
-os.remove = function(p) local name = p:match("DcsAtc%-Menu\\(.+)$") if name then files[name] = nil return true end return realRemove(p) end
+os.remove = function(p) local name = p:match("DcsTheatreControl%-Menu\\(.+)$") if name then files[name] = nil return true end return realRemove(p) end
 os.rename = function(a, b)
-  local an, bn = a:match("DcsAtc%-Menu\\(.+)$"), b:match("DcsAtc%-Menu\\(.+)$")
+  local an, bn = a:match("DcsTheatreControl%-Menu\\(.+)$"), b:match("DcsTheatreControl%-Menu\\(.+)$")
   if an and bn and bn:match("%.evt$") then events[#events + 1] = files["w:" .. an] end
   if an then files["w:" .. an] = nil end
   return true
@@ -187,9 +187,9 @@ static1 = unit("Depot1", 20000, 2000, nil, 1); function static1:getTypeName() re
 ship1 = unit("Boat1", 20000, -2000, nil, 1); function ship1:getTypeName() return "Speedboat" end
 REDSHIPS = { { getUnits = function() return { ship1 } end, getUnit = function() return ship1 end, getName = function() return "RedBoat" end,
   getController = function() return { getDetectedTargets = function() return {} end } end } }
-DCSATC_SPAWNTEST = true   -- since 0.9.4 the mod spawns nothing; the spawn code is still tested here
-DCSATC_OPTIONS = { arrivals = { Senaki = 2 }, crew = true }   -- Ground crew is off by default, test it here too   -- Arrivals at mission start
-DCSATC_CONFIG = { Frequencies = { AWACS = 252.5, Tanker = "bad", Range = 5 }, Notams = { Kutaisi = { "runway 07 closed" } }, Bogus = 1 }   -- B3: set by the mission before DCS-ATC starts
+DCSTC_SPAWNTEST = true   -- since 0.9.4 the mod spawns nothing; the spawn code is still tested here
+DCSTC_OPTIONS = { arrivals = { Senaki = 2 }, crew = true }   -- Ground crew is off by default, test it here too   -- Arrivals at mission start
+DCSTC_CONFIG = { Frequencies = { AWACS = 252.5, Tanker = "bad", Range = 5 }, Notams = { Kutaisi = { "runway 07 closed" } }, Bogus = 1 }   -- B3: set by the mission before DCS Theatre Control starts
 dofile(arg[1])
 -- R313: silent already on load (starting lineup) and immediately on birth, without a timer
 assert(gSilent["Hornet CV"] == true and gNoWp["Hornet CV"] == true, "R313: Startaufstellung nicht beim Laden stumm")
@@ -199,18 +199,18 @@ lg.getCategory = function() return Group.Category.AIRPLANE end
 late.getGroup = function() return lg end
 for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_BIRTH, initiator = late }) end
 assert(gSilent["Late 1"] == true and gNoWp["Late 1"] == true, "R313: später erzeugter KI-Flug nicht bei der Geburt stumm")
-assert(DCSATC, "DCSATC fehlt")
+assert(DCSTC, "DCSTC fehlt")
 
 -- Player stands on Kutaisi parking spot 1 (player slot, taboo for AI)
 local p1 = plane("P1", 0, 0, "Player1")
 plane("RwyStart", 1500, 0)   -- #26: stands on the runway spawn point, gets no ground crew (the count below stays 1)
-assert(cvSilent == nil); run(18); assert(cvSilent == true, "DCS-ATC des Trägers nicht stumm"); assert(#find("ATC GC") == 2 and has("C;P1;crew"), "Crew P1 fehlt: GC=" .. #find("ATC GC") .. " ev=" .. table.concat(events, ","))
--- B3: DCSATC_CONFIG set before DCS-ATC started -> exactly one CFG line (bad types and unknown key dropped), none again while unchanged
+assert(cvSilent == nil); run(18); assert(cvSilent == true, "DCS Theatre Control des Trägers nicht stumm"); assert(#find("ATC GC") == 2 and has("C;P1;crew"), "Crew P1 fehlt: GC=" .. #find("ATC GC") .. " ev=" .. table.concat(events, ","))
+-- B3: DCSTC_CONFIG set before DCS Theatre Control started -> exactly one CFG line (bad types and unknown key dropped), none again while unchanged
 do
   local function cfgs() local l = {} for _, x in ipairs(events) do if x:find("^CFG;") then l[#l + 1] = x end end return l end
   local l = cfgs()
   assert(#l == 1 and l[1] == 'CFG;{"Frequencies":{"AWACS":252.500},"Notams":{"Kutaisi":["runway 07 closed"]}}', "B3: CFG vor dem Start: " .. table.concat(l, " | "))
-  DCSATC_CONFIG = nil   -- mission drops it again: the next tick sends "{}" (clears the overlay), checked below
+  DCSTC_CONFIG = nil   -- mission drops it again: the next tick sends "{}" (clears the overlay), checked below
 end
 -- Forum (A-10C): each soldier is its own group; when the aircraft rolls (> 0.7 m/s) both walk sideways out of the wing span, never along the nose
 do
@@ -244,7 +244,7 @@ assert(hasTask("Texaco #") and hasTask(":ActivateBeacon"), "TACAN fehlt")
 -- V9: low flyer appears only when the AWACS detects it (D lines)
 Controller = { Detection = { RADAR = 1, DLINK = 32 } }
 Object = { Category = { UNIT = 1 } }
-local function stateFile() local f = realOpen(tmp .. "\\DcsAtc-State.txt.tmp", "r") local s = f:read("*a") f:close() return s end
+local function stateFile() local f = realOpen(tmp .. "\\DcsTheatreControl-State.txt.tmp", "r") local s = f:read("*a") f:close() return s end
 local low = unit("Bandit1", 50000, 0, nil, 1); low.air = true
 run(T + 3); assert(not stateFile():find("D;2;Bandit1", 1, true), "Tiefflieger ohne Erfassung gemeldet")
 RADAR[1] = { object = low }
@@ -301,7 +301,7 @@ do   -- Mission AI on its own route: dep-go at the start field, cleared beyond 5
   local mh = coalition.addGroup(2, Group.Category.HELICOPTER, { name = "Mission Huey", units = { { name = "MH1", x = 300, y = 0 } } })
   local mi = coalition.addGroup(2, Group.Category.HELICOPTER, { name = "Mission Hip", units = { { name = "MI1", x = 0, y = 100000 - 8 * 1852, alt = 300 } } })
   local u, v = mh:getUnit(), mi:getUnit()
-  local function fl(n) return tostring(DCSATC.ai[n]) end
+  local function fl(n) return tostring(DCSTC.ai[n]) end
   v.v = vec(0, -50)   -- flying away from Senaki
   run(T + 3); assert(fl("Mission Huey") == "dep-go:Kutaisi" and ("\n" .. stateFile()):find("\nT;MH1;Mission Huey;[^\n]*;dep%-go:Kutaisi;[^\n]*;m\n"), "Missions-KI Abflug: " .. fl("Mission Huey") .. " " .. stateFile())
   assert(fl("Mission Hip") == "nil", "Missions-KI fliegt weg und ist arr")
@@ -318,7 +318,7 @@ local ai = {}
 for n, g in pairs(groups) do if g.cat == 0 and (n:find("DEP") or n:find("ARR")) then ai[#ai + 1] = n end end
 assert(#ai >= 1, "kein KI-Verkehr")
 for _, n in ipairs(ai) do
-  local flag = DCSATC.ai[n]
+  local flag = DCSTC.ai[n]
   local st, fld = tostring(flag):match("^([%a-]+):(.+)$")
   assert(st == "dep" or st == "arr", "Flag " .. tostring(flag))
   local u = groups[n].d.units[1]
@@ -326,14 +326,14 @@ for _, n in ipairs(ai) do
     assert(u.parking ~= 1, "KI auf Spieler-Slot")
     files["9-1.cmd"] = "START;" .. n
     run(T + 1)
-    assert(DCSATC.ai[n] == "dep-go:" .. fld and hasTask(n .. ":Start"), "START wirkt nicht")
+    assert(DCSTC.ai[n] == "dep-go:" .. fld and hasTask(n .. ":Start"), "START wirkt nicht")
   else
     files["9-2.cmd"] = "WAIT;" .. n .. ";600;6000"
     run(T + 1)
-    assert(DCSATC.ai[n] == "arr-hold:" .. fld and hasTask(n .. ":push Orbit"), "WAIT wirkt nicht")
+    assert(DCSTC.ai[n] == "arr-hold:" .. fld and hasTask(n .. ":push Orbit"), "WAIT wirkt nicht")
     files["9-3.cmd"] = "RESUME;" .. n
     run(T + 1)
-    assert(DCSATC.ai[n] == "arr:" .. fld and hasTask(n .. ":pop"), "RESUME wirkt nicht")
+    assert(DCSTC.ai[n] == "arr:" .. fld and hasTask(n .. ":pop"), "RESUME wirkt nicht")
     -- LD1: AWACS assignment -> AttackGroup; second assignment replaces the first (pop, push); DISENGAGE takes it away; target gone -> no pop
     local other = ai[1] == n and ai[2] or ai[1]
     if other then
@@ -351,7 +351,7 @@ for _, n in ipairs(ai) do
     coalition.addGroup(2, 0, { name = "Ford " .. n, units = { { name = "Ford11", x = 0, y = 0, alt = 7000 } }, route = { points = {} } })
     files["9-5.cmd"] = "RTB;Ford " .. n .. ";" .. fld; run(T + 1)
     local rt = groups["Ford " .. n].task
-    assert(DCSATC.ai["Ford " .. n] == "arr:" .. fld and rt and rt.id == "Mission" and rt.params.route.points[1].type == "Land", "LD7 RTB -> Anflug")
+    assert(DCSTC.ai["Ford " .. n] == "arr:" .. fld and rt and rt.id == "Mission" and rt.params.route.points[1].type == "Land", "LD7 RTB -> Anflug")
     groups["Ford " .. n].task = nil; files["9-5.cmd"] = "RTB;Ford " .. n .. ";" .. fld; run(T + 1)
     assert(groups["Ford " .. n].task == nil, "LD7 RTB nur einmal")
     groups["Ford " .. n] = nil
@@ -364,7 +364,7 @@ for _, n in ipairs(ai) do
     files["9-2.cmd"] = "WAIT;" .. n .. ";600;6000"; run(T + 1)   -- N40: airfield captured -> DIVERT, flag "arr:<new airfield>" (anew in the sequence, also from the holding)
     files["9-3.cmd"] = "DIVERT;" .. n; run(T + 1)
     local dt = groups[n].task and groups[n].task.params.route.points
-    assert(tostring(DCSATC.ai[n]):match("^arr:%a") and dt and dt[2].type == "Land", "DIVERT setzt das Flag nicht: " .. tostring(DCSATC.ai[n]))
+    assert(tostring(DCSTC.ai[n]):match("^arr:%a") and dt and dt[2].type == "Land", "DIVERT setzt das Flag nicht: " .. tostring(DCSTC.ai[n]))
   end
 end
 
@@ -445,11 +445,11 @@ assert(("\n" .. stateFile()):find("\nY;73800;%-?%d+%.%d;%d+\n"), "Y-Zeile ohne S
 assert(("\n" .. stateFile()):find("\nS;%d+%.%d\n"), "S-Zeile (Missionslaufzeit, R120) fehlt: " .. stateFile())
 files["9-9.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
-assert(ev():find("M;P1;atc;0;DCS-ATC-Dialog offen", 1, true), "zweites Inbound trotz offenem DCS-Dialog: " .. ev())
+assert(ev():find("M;P1;atc;0;DCS-Theatre-Control-Dialog offen", 1, true), "zweites Inbound trotz offenem DCS-Dialog: " .. ev())
 p1.air = true; for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_ENGINE_SHUTDOWN, initiator = p1 }) end; p1.air = false   -- Engine off on approach
 files["9-9b.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
-assert(select(2, ev():gsub("M;P1;atc;0;DCS%-ATC%-Dialog offen", "")) == 2, "Triebwerk aus in der Luft schließt den DCS-Dialog: " .. ev())
+assert(select(2, ev():gsub("M;P1;atc;0;DCS%-Theatre%-Control%-Dialog offen", "")) == 2, "Triebwerk aus in der Luft schließt den DCS-Dialog: " .. ev())
 for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = p1 }) end
 timer.getAbsTime = function() return 12 * 3600 end
 abSilent.Kutaisi = true
@@ -463,10 +463,10 @@ for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_ENGINE_SHUT
 for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_BIRTH, initiator = hot, subPlace = 13 }) end
 files["9-11.cmd"] = "MENU;P1;dep;26;w"
 run(T + 1)
-assert(select(2, ev():gsub("M;P1;dep;0;DCS%-ATC%-Dialog offen", "")) == 1, "Heißstart: DCS-Dialog offen fehlt: " .. ev())
+assert(select(2, ev():gsub("M;P1;dep;0;DCS%-Theatre%-Control%-Dialog offen", "")) == 1, "Heißstart: DCS-Dialog offen fehlt: " .. ev())
 files["9-12.cmd"] = "MENU;P1;tanker;" .. find("ATC Texaco")[1]:getName()
 run(T + 1)
-assert(ev():find("M;P1;tanker;0;DCS-ATC-Dialog offen", 1, true) and select(2, ev():gsub("M;P1;tanker;1;1", "")) == 2, "Heißstart: Tanker trotz offenem DCS-Dialog: " .. ev())
+assert(ev():find("M;P1;tanker;0;DCS-Theatre-Control-Dialog offen", 1, true) and select(2, ev():gsub("M;P1;tanker;1;1", "")) == 2, "Heißstart: Tanker trotz offenem DCS-Dialog: " .. ev())
 menu("Bodenpersonal an/aus"); run(T + 310); assert(#find("ATC GC") == 0, "Bodenpersonal aus wirkt nicht")
 do local kinds = 0 for _, m in ipairs(MENU) do if type(m.arg) == "table" and m.arg.text and m.arg.text:find("^mayday mayday mayday, .+, request immediate landing$") then kinds = kinds + 1 end end
   assert(kinds > 0 and kinds % 5 == 0, "F10 MAYDAY mit Art (A30): " .. kinds) end
@@ -496,14 +496,14 @@ do   -- Easy Communication off in the mission's forced options -> 0, mission nam
   env.mission.forcedOptions, env.mission.sortie = { easyCommunication = false }, "Op Test"
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
   dofile(arg[1])
   run(T + 3)
   assert(has("SESSION;Caucasus;Op Test;0"), "SESSION-Ereignis ohne Easy Communication fehlt")
   env.mission.forcedOptions, env.mission.sortie = fo, so
 end
-do local fh = realOpen(tmp .. "\\DcsAtc-Terrain-Caucasus-map.txt.tmp", "r"); assert(fh and fh:read("*l"):find("^Map;"), "Kartenraster (V15) fehlt"); fh:close() end
-for _, id in ipairs({ "23", "26" }) do local fh = realOpen(tmp .. "\\DcsAtc-Terrain-Caucasus-" .. id .. ".txt.tmp", "r"); assert(fh, "Platzraster " .. id .. " fehlt"); local s = fh:read("*a") fh:close()
+do local fh = realOpen(tmp .. "\\DcsTheatreControl-Terrain-Caucasus-map.txt.tmp", "r"); assert(fh and fh:read("*l"):find("^Map;"), "Kartenraster (V15) fehlt"); fh:close() end
+for _, id in ipairs({ "23", "26" }) do local fh = realOpen(tmp .. "\\DcsTheatreControl-Terrain-Caucasus-" .. id .. ".txt.tmp", "r"); assert(fh, "Platzraster " .. id .. " fehlt"); local s = fh:read("*a") fh:close()
   assert(select(2, s:gsub("\n", "")) == 62 and select(2, s:match("\n([^\n]*)"):gsub(",", "")) == 60, "Platzraster " .. id .. " nicht 61x61") end   -- one after another (queue)
 -- AI radio: AI Viper (flight frequency 141) fires AIM-120 at Bandit1 -> X;shot, Pitbull under 10 NM, Trashed without a hit; kill, ejection
 local vip = plane("Viper", 60000, 0); vip.air = true; vip.group = "Viper"
@@ -593,11 +593,11 @@ assert(OUT[2][1] == 0 and OUT[2][2] == "Tower (265.0): alter Text" and OUT[2][3]
 assert(OUT[3][1] == 0 and OUT[3][2] == "ATC: 5|3 Flugzeuge" and OUT[3][3] == 9, ".out neu mit |: " .. tostring(OUT[3][2]))
 -- VR radio wheel: wheel text to the player's unit (clearView), closing clears immediately, unknown unit nothing
 OUT = {}
-files["9-33.cmd"] = "WHEEL;P1;DCS-ATC – Tower\n> 1 Ready for departure; 2 Initial\n   0 Vorschlag: Tower: ready"
+files["9-33.cmd"] = "WHEEL;P1;DCS Theatre Control – Tower\n> 1 Ready for departure; 2 Initial\n   0 Vorschlag: Tower: ready"
 files["9-34.cmd"] = "WHEEL;P1;"
 files["9-35.cmd"] = "WHEEL;P9;x"
 run(T + 1)
-assert(#OUT == 2 and OUT[1][1] == "u1" and OUT[1][2] == "DCS-ATC – Tower\n> 1 Ready for departure; 2 Initial\n   0 Vorschlag: Tower: ready" and OUT[1][3] >= 60 and OUT[1][4] == true,
+assert(#OUT == 2 and OUT[1][1] == "u1" and OUT[1][2] == "DCS Theatre Control – Tower\n> 1 Ready for departure; 2 Initial\n   0 Vorschlag: Tower: ready" and OUT[1][3] >= 60 and OUT[1][4] == true,
        "Radtext: " .. #OUT .. " " .. tostring(OUT[1] and OUT[1][2]))
 assert(OUT[2][1] == "u1" and OUT[2][2] == "" and OUT[2][3] == 1 and OUT[2][4] == true, "Rad zu leert nicht: " .. tostring(OUT[2][2]) .. " / " .. tostring(OUT[2][3]))
 function p1:getFuel() return 0.4 end   -- only here, the P line above expects the default value 1.00
@@ -651,7 +651,7 @@ fire({ id = world.event.S_EVENT_LANDING_QUALITY_MARK, initiator = vip, comment =
 fire({ id = world.event.S_EVENT_LANDING_QUALITY_MARK, initiator = p1, comment = "LSO: GRADE:B" })
 assert(has("W;P1;3;LSO: GRADE:OK  : WIRE# 3") and not ev():find("W;Viper", 1, true) and not ev():find("GRADE:B", 1, true), "W-Ereignis (R27): " .. ev())
 local writes, ro = 0, io.open
-io.open = function(path, mode) if mode == "w" and path:find("DcsAtc%-State%.txt%.tmp$") then writes = writes + 1 end return ro(path, mode) end
+io.open = function(path, mode) if mode == "w" and path:find("DcsTheatreControl%-State%.txt%.tmp$") then writes = writes + 1 end return ro(path, mode) end
 local function rate(x, z) p1.p = vec(x, z); run(T + 1); writes = 0; run(T + 2); return writes end
 p1.air = true
 local near, far = rate(1000, 3000), rate(1000, 2000 + 5 * 1852)
@@ -664,7 +664,7 @@ do   -- Strike / Red Crown: F10 group in Carrier; Red Crown entries only with a 
     blue.ship = sh
     for i = #queue, 1, -1 do queue[i] = nil end
     for i = #handlers, 1, -1 do handlers[i] = nil end
-    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
+    DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
     dofile(arg[1])
     run(T + 3)
     local n = {} for _, m in ipairs(MENU) do n[#n + 1] = type(m.arg) == "table" and m.arg.text or "" end
@@ -682,7 +682,7 @@ do   -- R390: trigger zone "Range…" in the mission -> F10 group Range (like th
   env.mission.triggers, blue.ship = nil, nil
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
   dofile(arg[1])
   run(T + 3)
   local g = {}
@@ -690,31 +690,31 @@ do   -- R390: trigger zone "Range…" in the mission -> F10 group Range (like th
   assert(g["Tower"] and not g["Range"] and not g["Carrier"], "F10 ohne Range-Zone und Träger (R390)")
   env.mission.triggers = zones
 end
--- Modules (installer/settings): DcsAtcModules.txt "atc" -> F10 without AWACS/Tanker entries and without the ground crew switch, crew off despite the option
+-- Modules (installer/settings): DcsTheatreControlModules.txt "atc" -> F10 without AWACS/Tanker entries and without the ground crew switch, crew off despite the option
 do
   local io0 = io.open
-  io.open = function(p, m) if p:find("DcsAtcModules%.txt$") then return { read = function() return "core,atc" end, close = function() end } end return io0(p, m) end
+  io.open = function(p, m) if p:find("DcsTheatreControlModules%.txt$") then return { read = function() return "core,atc" end, close = function() end } end return io0(p, m) end
   lfs.writedir = function() return tmp .. "\\" end
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true }, {}
   dofile(arg[1])
   run(T + 3)
   io.open, lfs.writedir = io0, nil
   local n = {} for _, m in ipairs(MENU) do n[#n + 1] = m.name end
   local s = "|" .. table.concat(n, "|") .. "|"
   assert(s:find("|Request taxi|", 1, true) and s:find("|Radio check|", 1, true) and s:find("|Spritmangel|", 1, true) and not s:find("AWACS", 1, true)
-         and not s:find("Tanker", 1, true) and not s:find("|Picture|", 1, true) and not s:find("|Visual|", 1, true) and not s:find("Bodenpersonal", 1, true) and DCSATC.opt.crew == false, "Module F10: " .. s)
+         and not s:find("Tanker", 1, true) and not s:find("|Picture|", 1, true) and not s:find("|Visual|", 1, true) and not s:find("Bodenpersonal", 1, true) and DCSTC.opt.crew == false, "Module F10: " .. s)
 end
 -- Center: F10 group "Center" (module center; not on Normandy / The Channel): there by default, gone without the module and on Normandy
 do
   local function menu(mods, theatre)
     local io0, th = io.open, env.mission.theatre
-    io.open = function(p, m) if p:find("DcsAtcModules%.txt$") then return mods and { read = function() return mods end, close = function() end } or nil end return io0(p, m) end
+    io.open = function(p, m) if p:find("DcsTheatreControlModules%.txt$") then return mods and { read = function() return mods end, close = function() end } or nil end return io0(p, m) end
     env.mission.theatre, lfs.writedir = theatre, function() return tmp .. "\\" end
     for i = #queue, 1, -1 do queue[i] = nil end
     for i = #handlers, 1, -1 do handlers[i] = nil end
-    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+    DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true }, {}
     dofile(arg[1])
     run(T + 3)
     io.open, lfs.writedir, env.mission.theatre = io0, nil, th
@@ -730,11 +730,11 @@ end
 do
   local function menu(mods)
     local io0 = io.open
-    io.open = function(p, m) if p:find("DcsAtcModules%.txt$") then return { read = function() return mods end, close = function() end } end return io0(p, m) end
+    io.open = function(p, m) if p:find("DcsTheatreControlModules%.txt$") then return { read = function() return mods end, close = function() end } end return io0(p, m) end
     lfs.writedir = function() return tmp .. "\\" end
     for i = #queue, 1, -1 do queue[i] = nil end
     for i = #handlers, 1, -1 do handlers[i] = nil end
-    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+    DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true }, {}
     dofile(arg[1])
     run(T + 3)
     io.open, lfs.writedir = io0, nil
@@ -754,7 +754,7 @@ do
     env.mission.theatre, lfs.writedir, WBTYPE = theatre, function() return tmp .. "\\" end, ty
     for i = #queue, 1, -1 do queue[i] = nil end
     for i = #handlers, 1, -1 do handlers[i] = nil end
-    DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true, warbirds = opt, warbirdCenter = wc }, {}
+    DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true, warbirds = opt, warbirdCenter = wc }, {}
     dofile(arg[1])
     run(T + 3)
     env.mission.theatre, lfs.writedir, WBTYPE = th, nil, nil
@@ -770,7 +770,7 @@ do
   end
   assert(has(menu("Caucasus", nil, "P-51D"), "Request Engine Start", "Inbound"), "F10 Warbird-Typ auf dem Kaukasus")
   assert(has(menu("Caucasus", "on", nil), "Request Engine Start") and has(menu("Normandy", "off", nil), "Request startup") and not has(menu("Normandy", "off", nil), "Inbound"), "F10 Option warbirds on/off")
-  -- Option warbirdCenter (DcsAtcOptions.lua, like config WarbirdCenter): the Center entries appear on Normandy in 1944 menu and for a warbird type, otherwise they stay away
+  -- Option warbirdCenter (DcsTheatreControlOptions.lua, like config WarbirdCenter): the Center entries appear on Normandy in 1944 menu and for a warbird type, otherwise they stay away
   assert(not has(wwii, "Leaving frequency") and has(menu("Normandy", nil, nil, true), "Request Engine Start", "Leaving frequency", "Request altitude"), "F10 Option warbirdCenter auf Normandy")
 end
 do   -- fog off in the ME (fog2.mode 1 / older missions without enable_fog): leftover fog values do not count; TP7: tanker radio as F line with "t"
@@ -778,7 +778,7 @@ do   -- fog off in the ME (fog2.mode 1 / older missions without enable_fog): lef
   pl[#pl + 1] = { name = "Aerial-1", frequency = 225, task = "Refueling", units = { {} } }
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true }, {}
   w.fog2, w.enable_fog, FOG[1], FOG[2] = { mode = 1 }, true, 300, 25
   dofile(arg[1])
   run(T + 12); assert(stateFile():find("G;%d+;%d+;80000;") and stateFile():find("\nF;Aerial%-1;225%.000;t\n"), "Nebel aus (fog2) / Tanker-F-Zeile: " .. stateFile())
@@ -803,7 +803,7 @@ do   -- player changes aircraft within a group with 2 player slots: the F10 subm
   planes[#planes + 1] = { g = sg, u = uA }
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU, GROUPS = nil, nil, { crew = true }, {}, {}
   dofile(arg[1])
   local function subs(n) local c, r = 0, 0 for _, x in ipairs(GROUPS) do if x.name == n then c = c + 1; if x.removed then r = r + 1 end end end return c, r end
   function uA:getPlayerName() return self.pn end
@@ -827,7 +827,7 @@ do   -- JTAC/FAC(A) born during the mission (forum Killg0re NL): "JTAC" in the n
   pl[#pl + 1] = { name = "FACA-UAV", units = { {} }, route = { points = { { type = "Turning Point", task = { id = "FAC", params = { frequency = 243000000, callname = 8 } } } } } }
   for i = #queue, 1, -1 do queue[i] = nil end
   for i = #handlers, 1, -1 do handlers[i] = nil end
-  DCSATC, DCSATC_SPAWNTEST, DCSATC_OPTIONS, MENU = nil, nil, { crew = true }, {}
+  DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, MENU = nil, nil, { crew = true }, {}
   dofile(arg[1])
   run(T + 3)
   local born = {}
@@ -879,38 +879,38 @@ do   -- JTAC/FAC(A) born during the mission (forum Killg0re NL): "JTAC" in the n
   for _, g in ipairs(born) do g:destroy() end
   pl[#pl], pl[#pl - 1] = nil, nil
 end
--- B1: DCSATC.say{} from a mission trigger: exactly one SAY line for good input (one line even with ";" / newline in the text), none for bad input
+-- B1: DCSTC.say{} from a mission trigger: exactly one SAY line for good input (one line even with ";" / newline in the text), none for bad input
 do
   groups["SayGrp"] = { getID = function() return 77 end }
   local n0 = #events
-  DCSATC.say{ text = "Batumi Coast Guard,\ntraffic in the bay; stay clear.", freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2, group = "SayGrp" }
+  DCSTC.say{ text = "Batumi Coast Guard,\ntraffic in the bay; stay clear.", freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2, group = "SayGrp" }
   assert(#events == n0 + 1 and events[#events] == "SAY;251.000;2;77;radio;bryce;Batumi Coast Guard;Batumi Coast Guard, traffic in the bay  stay clear.", "B1: SAY-Zeile: " .. tostring(events[#events]))
-  DCSATC.say{ text = "Ship to shore.", freq = 305.5, fx = "none" }
+  DCSTC.say{ text = "Ship to shore.", freq = 305.5, fx = "none" }
   assert(#events == n0 + 2 and events[#events] == "SAY;305.500;0;0;none;;Radio;Ship to shore.", "B1: Standardwerte: " .. tostring(events[#events]))
-  DCSATC.say{ text = "Inside.", freq = 124, group = 5, fx = "intercom" }
+  DCSTC.say{ text = "Inside.", freq = 124, group = 5, fx = "intercom" }
   assert(#events == n0 + 3 and events[#events] == "SAY;124.000;0;5;intercom;;Radio;Inside.", "B1: Gruppe als Zahl: " .. tostring(events[#events]))
   local bad = { "text", {}, { freq = 251 }, { text = "x" }, { text = "  ", freq = 251 }, { text = "x", freq = "251" }, { text = "x", freq = 10 }, { text = "x", freq = 1e6 }, { text = "x", freq = 0 / 0 },
     { text = string.rep("a", 501), freq = 251 }, { text = "x", freq = 251, fx = "bogus" }, { text = "x", freq = 251, side = 3 }, { text = "x", freq = 251, group = "NoSuch" },
     { text = "x", freq = 251, group = -1 }, { text = "x", freq = 251, voice = "a;b" }, { text = "x", freq = 251, voice = "bryce@9" }, { text = "x", freq = 251, from = string.rep("f", 41) }, { text = 5, freq = 251 } }
-  for i, b in ipairs(bad) do DCSATC.say(b) assert(#events == n0 + 3, "B1: schlechte Eingabe " .. i .. " ergibt eine Zeile: " .. tostring(events[#events])) end
+  for i, b in ipairs(bad) do DCSTC.say(b) assert(#events == n0 + 3, "B1: schlechte Eingabe " .. i .. " ergibt eine Zeile: " .. tostring(events[#events])) end
   groups["SayGrp"] = nil
 end
--- B3: DCSATC_CONFIG set while running: one CFG line per change, an equal table sends nothing, bad types / out of range / unknown keys dropped (never an error)
+-- B3: DCSTC_CONFIG set while running: one CFG line per change, an equal table sends nothing, bad types / out of range / unknown keys dropped (never an error)
 do
   local function cfgs() local l = {} for _, x in ipairs(events) do if x:find("^CFG;") then l[#l + 1] = x end end return l end
   assert(cfgs()[#cfgs()] == "CFG;{}", "B3: Entfernen vor dem Test sendet {}")
   local n0 = #cfgs()
-  DCSATC_CONFIG = { CenterSectors = { { Name = "Magic; \"Control\"", Freq = 262.5, Lat = 42.1, Lon = 41.9, RadiusNm = 200, Side = "blue", Gci = true }, { Name = "NoFreq" }, "x", { Name = "Far", Freq = 5 } },
+  DCSTC_CONFIG = { CenterSectors = { { Name = "Magic; \"Control\"", Freq = 262.5, Lat = 42.1, Lon = 41.9, RadiusNm = 200, Side = "blue", Gci = true }, { Name = "NoFreq" }, "x", { Name = "Far", Freq = 5 } },
     Frequencies = { Tanker = 256.0 }, Notams = { Senaki = { "ILS 09 unserviceable", 5, "" }, Batumi = "x" } }
   run(T + 6)
   local l = cfgs()
   assert(#l == n0 + 1 and l[#l] == 'CFG;{"Frequencies":{"Tanker":256.000},"CenterSectors":[{"Name":"Magic  \\"Control\\"","Freq":262.500,"Lat":42.100000,"Lon":41.900000,"RadiusNm":200,"Side":"blue","Gci":true}],"Notams":{"Senaki":["ILS 09 unserviceable"]}}', "B3: CFG zur Laufzeit: " .. tostring(l[#l]))
   run(T + 20); assert(#cfgs() == n0 + 1, "B3: gleiche Tabelle sendet nichts")
-  DCSATC_CONFIG.Frequencies.Tanker = 257.0; run(T + 6)
+  DCSTC_CONFIG.Frequencies.Tanker = 257.0; run(T + 6)
   assert(#cfgs() == n0 + 2 and cfgs()[n0 + 2]:find('"Tanker":257.000', 1, true), "B3: Aenderung sendet eine neue Zeile")
-  DCSATC_CONFIG = "kaputt"; run(T + 6)
+  DCSTC_CONFIG = "kaputt"; run(T + 6)
   assert(#cfgs() == n0 + 3 and cfgs()[n0 + 3] == "CFG;{}", "B3: Nicht-Tabelle wirkt wie nicht gesetzt")
-  DCSATC_CONFIG = nil; run(T + 6); assert(#cfgs() == n0 + 3, "B3: nichts mehr")
+  DCSTC_CONFIG = nil; run(T + 6); assert(#cfgs() == n0 + 3, "B3: nichts mehr")
 end
 -- A1/A2: ground radar stations (E lines): contact only after two sweeps, gone after two missed ones, floor above ground, 2D radar gives no height, own pilot seen
 do
@@ -1002,18 +1002,47 @@ do
   for i = #REDGROUND, #REDGROUND - 1, -1 do table.remove(REDGROUND, i) end
   run(T + 3); assert(not stateFile():find("M;1;", 1, true), "A5a: Stellung weg, keine M-Zeile")
 end
--- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsAtc-..., autostart/session/DCS folder never arrived)
+-- Rename compat: a mission with only the old names (DCSATC, DCSATC_OPTIONS, DCSATC_CONFIG) behaves like the new ones;
+-- a DCSATC that is not ours (old mission script loaded first) is warned about exactly once
+do
+  local info, realInfo = {}, env.info
+  env.info = function(s) info[#info + 1] = s end
+  local function reload()
+    for i = #queue, 1, -1 do queue[i] = nil end
+    for i = #handlers, 1, -1 do handlers[i] = nil end
+    DCSTC, DCSTC_SPAWNTEST, DCSTC_OPTIONS, DCSTC_CONFIG, MENU, GROUPS = nil, nil, nil, nil, {}, {}
+    dofile(arg[1]); run(T + 8)
+  end
+  local function stale(l) local c = 0 for _, x in ipairs(l) do if tostring(x):find("DcsAtcHook.lua", 1, true) then c = c + 1 end end return c end
+  local function cfgOut() local c for _, x in ipairs(events) do if x:find("^CFG;") then c = x end end return c end
+  DCSATC, DCSATC_OPTIONS, DCSATC_CONFIG = { old = true }, { warbirds = "off" }, { Frequencies = { AWACS = 255.5 } }
+  local nOut = #OUT
+  reload()
+  assert(DCSTC and rawequal(DCSATC, DCSTC), "Alias: DCSATC ist nicht DCSTC")
+  assert(DCSTC.opt.warbirds == "off", "Alias: DCSATC_OPTIONS wird nicht gelesen")
+  assert(cfgOut() == 'CFG;{"Frequencies":{"AWACS":255.500}}', "Alias: DCSATC_CONFIG wird nicht gelesen: " .. tostring(cfgOut()))
+  local n0 = #events
+  DCSATC.say{ text = "Old name.", freq = 305.5, fx = "none" }
+  assert(#events == n0 + 1 and events[#events] == "SAY;305.500;0;0;none;;Radio;Old name.", "Alias: DCSATC.say erreicht den Mod nicht: " .. tostring(events[#events]))
+  local shown = {} for i = nOut + 1, #OUT do shown[#shown + 1] = OUT[i][2] end
+  assert(stale(info) == 1 and stale(shown) == 1, "Altes Skript: Warnung genau einmal (Log " .. stale(info) .. ", Bildschirm " .. stale(shown) .. ")")
+  reload()   -- DCSATC is now our own alias: no second warning
+  assert(stale(info) == 1, "Eigener Alias warnt nicht")
+  DCSATC, DCSATC_OPTIONS, DCSATC_CONFIG, DCSTC_CONFIG = nil, nil, nil, nil
+  env.info = realInfo
+end
+-- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}
 io.open = function(p) opened[#opened + 1] = p end
 lfs.writedir, lfs.currentdir, package.loaded.lfs = function() return "W\\" end, function() return "C:\\DCS" end, lfs
 local hookCb
 DCS = { setUserCallbacks = function(c) hookCb = c end, isMultiplayer = function() return false end, isServer = function() return true end }
 net = { log = function() end, get_my_player_id = function() return 1 end, get_player_info = function() return "Me" end }
-dofile((arg[1]:gsub("DcsAtc[\\/]DcsAtcMission%.lua$", "Hooks\\DcsAtcHook.lua")))
+dofile((arg[1]:gsub("DcsTheatreControl[\\/]DcsTheatreControlMission%.lua$", "Hooks\\DcsTheatreControlHook.lua")))
 hookCb.onSimulationStart()
-assert(table.concat(opened, "|") == tmp .. "\\DcsAtc-DcsDir.txt|" .. tmp .. "\\DcsAtc-WriteDir.txt|W\\Scripts\\DcsAtc\\DcsAtcOff.txt|" .. tmp .. "\\DcsAtc-Session.txt|W\\Scripts\\DcsAtc\\DcsAtcPath.txt", "Hook-Pfade: " .. table.concat(opened, " "))
+assert(table.concat(opened, "|") == tmp .. "\\DcsTheatreControl-DcsDir.txt|" .. tmp .. "\\DcsTheatreControl-WriteDir.txt|W\\Scripts\\DcsTheatreControl\\DcsTheatreControlOff.txt|" .. tmp .. "\\DcsTheatreControl-Session.txt|W\\Scripts\\DcsTheatreControl\\DcsTheatreControlPath.txt", "Hook-Pfade: " .. table.concat(opened, " "))
 opened = {}
-io.open = function(p) opened[#opened + 1] = p if p:find("DcsAtcOff") then return { close = function() end } end end
+io.open = function(p) opened[#opened + 1] = p if p:find("DcsTheatreControlOff") then return { close = function() end } end end
 hookCb.onSimulationStart()
-assert(table.concat(opened, "|") == "W\\Scripts\\DcsAtc\\DcsAtcOff.txt", "Hook aus (DcsAtcOff.txt): " .. table.concat(opened, " "))
+assert(table.concat(opened, "|") == "W\\Scripts\\DcsTheatreControl\\DcsTheatreControlOff.txt", "Hook aus (DcsTheatreControlOff.txt): " .. table.concat(opened, " "))
 print("missiontest OK: " .. table.concat(events, " ") .. " | KI: " .. table.concat(ai, ", "))

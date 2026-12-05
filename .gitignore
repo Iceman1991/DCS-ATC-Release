@@ -1,6 +1,6 @@
 # Build / runtime
-src/DcsAtc/bin/
-src/DcsAtc/obj/
+src/DcsTheatreControl/bin/
+src/DcsTheatreControl/obj/
 app/
 dist/
 tmp/

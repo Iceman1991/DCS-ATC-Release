@@ -1,15 +1,15 @@
--- Create, pack and check DCS-ATC test missions (Caucasus).
+-- Create, pack and check DCS Theatre Control test missions (Caucasus).
 -- "C:\Program Files\Eagle Dynamics\DCS World\bin\luae.exe" mission\build-testmissions.lua [template.miz] [target folder]
 -- Template (read only): Saved Games\DCS\Missions\Training.miz (mission, options, warehouses, theatre, mapResource).
--- Target: Saved Games\DCS\Missions\DCS-ATC-Tests\ (only the four own files are overwritten).
+-- Target: Saved Games\DCS\Missions\DCS-Theatre-Control-Tests\ (only the four own files are overwritten).
 -- Pack/unpack with Windows tar (bsdtar, --format zip), then unpack each .miz again and check:
--- Lua syntax, groups/units, types, start spots, carrier linkage, frequencies and what DCS-ATC
--- (mod\Scripts\DcsAtc\DcsAtcMission.lua) reads from it (K/F lines, carrier, AI with carrier landing).
+-- Lua syntax, groups/units, types, start spots, carrier linkage, frequencies and what DCS Theatre Control
+-- (mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua) reads from it (K/F lines, carrier, AI with carrier landing).
 
 local SG = os.getenv("USERPROFILE") .. "\\Saved Games\\DCS\\Missions"
 local TEMPLATE = arg[1] or (SG .. "\\Training.miz")
-local OUTDIR = arg[2] or (SG .. "\\DCS-ATC-Tests")
-local TMP = os.getenv("TEMP") .. "\\dcsatc-testmis"
+local OUTDIR = arg[2] or (SG .. "\\DCS-Theatre-Control-Tests")
+local TMP = os.getenv("TEMP") .. "\\dcstc-testmis"
 local TAR = os.getenv("SystemRoot") .. "\\System32\\tar.exe"   -- bsdtar: can zip (Git tar cannot)
 
 local NM, FT, KT = 1852, 0.3048, 0.514444
@@ -17,7 +17,7 @@ local NM, FT, KT = 1852, 0.3048, 0.514444
 local function readFile(p) local f = assert(io.open(p, "rb")) local s = f:read("*a") f:close() return s end
 local function writeFile(p, s) local f = assert(io.open(p, "wb")) f:write(s) f:close() end
 local function sh(cmd)   -- via a .cmd file: os.execute of luae fails on long command lines (> ~255 characters, returns nil)
-  local bat = os.getenv("TEMP") .. "\\dcsatc-testmis.cmd"
+  local bat = os.getenv("TEMP") .. "\\dcstc-testmis.cmd"
   writeFile(bat, "@" .. cmd .. "\r\n@exit /b %errorlevel%\r\n")
   local ok = os.execute('"' .. bat .. '"')
   assert(ok == 0 or ok == true, "Befehl fehlgeschlagen (" .. tostring(ok) .. "): " .. cmd)
@@ -326,7 +326,7 @@ local function weather(o)
   w.clouds = o.clouds
   w.visibility = { distance = o.vis or 80000 }
   w.enable_fog, w.fog = false, { visibility = 0, thickness = 0 }
-  w.name = o.wxName or "DCS-ATC Test"
+  w.name = o.wxName or "DCS Theatre Control Test"
   return w
 end
 function Mission:build()
@@ -354,7 +354,7 @@ end
 local KNOWN = { ["FA-18C_hornet"] = 1, ["F-16C_50"] = 1, ["F-15C"] = 1, ["E-2C"] = 1, ["E-3A"] = 1, ["KC-135"] = 1, ["KC135MPRS"] = 1, ["S-3B Tanker"] = 1,
                 ["MiG-29S"] = 1, ["Su-27"] = 1, ["Su-25"] = 1, ["MiG-31"] = 1, Stennis = 1, TICONDEROG = 1, PERRY = 1, ["M-113"] = 1, Hummer = 1,
                 ["T-72B"] = 1, ["BTR-80"] = 1, ["ZSU-23-4 Shilka"] = 1, ["MQ-9 Reaper"] = 1, ["F-14BU"] = 1 }
-local FIELD = {}   -- DCS airfield frequencies Caucasus (whole MHz UHF 250-270, VHF 121-141) and DCS-ATC controllers
+local FIELD = {}   -- DCS airfield frequencies Caucasus (whole MHz UHF 250-270, VHF 121-141) and DCS Theatre Control controllers
 for f = 250, 270 do FIELD[f * 10] = true end
 for f = 121, 141 do FIELD[f * 10] = true end
 for _, f in ipairs({ 263.5, 264.5, 265.0, 266.5, 267.5 }) do FIELD[math.floor(f * 10 + 0.5)] = true end
@@ -417,7 +417,7 @@ local function check(ms, dict, file)
               if p.type == "Land" and not p.linkUnit and not p.airdromeId then err(g.name .. ": Landung ohne Ziel") end
               if findTask(p.task or {}, "Orbit") and findTask(p.task, "Orbit").pattern == "Race-Track" and not pts[i + 1] then err(g.name .. ": Rennbahn ohne zweiten Punkt") end
             end
-            -- DCS-ATC (DcsAtcMission.lua): K line per ActivateBeacon, F line per AWACS with frequency
+            -- DCS Theatre Control (DcsTheatreControlMission.lua): K line per ActivateBeacon, F line per AWACS with frequency
             local b = findTask(g.route, "ActivateBeacon")
             if b and b.channel then beacons[#beacons + 1] = string.format("K;%s;%d%s", g.name, b.channel, b.modeChannel or "X") end
             if g.task == "AWACS" then
@@ -453,7 +453,7 @@ local function check(ms, dict, file)
   local cover = (cl.preset and 1) or (((cl.density or 0) > 0) and 1 or 0)
   local ceil = cover == 1 and cl.base / FT or 99999
   local h = ms.start_time / 3600
-  local night = h < 6.5 or h > 18.5   -- DCS-ATC without sun elevation (Carrier.CaseNow); in game the sun counts (< -6°)
+  local night = h < 6.5 or h > 18.5   -- DCS Theatre Control without sun elevation (Carrier.CaseNow); in game the sun counts (< -6°)
   local case = (night or ceil < 1000 or (wx.visibility.distance / NM) < 5) and 3 or ceil < 3000 and 2 or 1
   add(string.format("Wetter: G;%d;%.0f;%.0f -> Träger-Case %d (Uhrzeit %02d:%02d, Wind aus %03d° %.0f kt)", cover, cl.base or 0, wx.visibility.distance, case,
     math.floor(h), math.floor(ms.start_time % 3600 / 60), (wx.wind.atGround.dir + 180) % 360, wx.wind.atGround.speed / KT))
@@ -483,15 +483,15 @@ end
 
 local missions = {}
 
-missions[#missions + 1] = { file = "DCS-ATC Test - Carrier Case I.miz", build = function()
-  local m = newMission({ title = "DCS-ATC Test - Carrier Case I", start = 10 * 3600, center = CV.p, wind = CASE_WIND,
+missions[#missions + 1] = { file = "DCS Theatre Control Test - Carrier Case I.miz", build = function()
+  local m = newMission({ title = "DCS Theatre Control Test - Carrier Case I", start = 10 * 3600, center = CV.p, wind = CASE_WIND,
     clouds = { thickness = 200, density = 0, base = 3000, iprecptns = 0 }, wxName = "Clear, wind 261/11",
     brief = [[
-DCS-ATC TEST – CARRIER CASE I
+DCS Theatre Control TEST – CARRIER CASE I
 
 EN
-Purpose: DCS-ATC carrier stations in Case I (Marshal, Tower/Air Boss, Paddles, Case I departure), recovery tanker and E-2C AWACS. Start SRS and DCS-ATC before taking a slot.
-Conditions: 15 June, 10:00 local, clear sky, visibility 80 km, wind 11 kt from 261° (down the angled deck). DCS-ATC must pick CASE I.
+Purpose: DCS Theatre Control carrier stations in Case I (Marshal, Tower/Air Boss, Paddles, Case I departure), recovery tanker and E-2C AWACS. Start SRS and DCS Theatre Control before taking a slot.
+Conditions: 15 June, 10:00 local, clear sky, visibility 80 km, wind 11 kt from 261° (down the angled deck). DCS Theatre Control must pick CASE I.
 Ship: CVN-74 Stennis (free model, no Supercarrier needed), BRC 270, 16 kt, escorts CG-60 Normandy (Ticonderoga) and FFG-58 Samuel B. Roberts (Perry). About 50 NM west of Kobuleti.
 
 Frequencies / NAVAIDs (Hornet COMM1/COMM2 presets):
@@ -515,11 +515,11 @@ Flow:
 4. Groove: "Uzi 1-1, Hornet ball, 6.1." -> "Roger ball", LSO calls, grade as text after the trap.
 5. Anytime: "Marshal, say position" / "pigeons" / "TACAN".
 6. Deck slots: no calls on deck; Case I departure is text only (parallel to BRC, 500 ft until 7 NM). Then "Magic, Enfield 1-1, checking in", "picture"; tanker: "Arco, Enfield 1-1, request rejoin" -> "visual" -> "pre-contact" -> "disconnect" -> "complete".
-Check: Case I announced, AI Hornets land, DCS-ATC turns the ship into the wind while someone recovers or launches, Dodge 1-1 launches over the catapult.
+Check: Case I announced, AI Hornets land, DCS Theatre Control turns the ship into the wind while someone recovers or launches, Dodge 1-1 launches over the catapult.
 
 DE
-Zweck: DCS-ATC-Trägerstationen im Case I (Marshal, Tower/Air Boss, Paddles, Case-I-Abflug), Recovery-Tanker und E-2C-AWACS. SRS und DCS-ATC vor der Slotwahl starten.
-Lage: 15. Juni, 10:00 Ortszeit, wolkenlos, Sicht 80 km, Wind 11 kt aus 261° (längs des Winkeldecks). DCS-ATC muss CASE I wählen.
+Zweck: DCS-Theatre-Control-Trägerstationen im Case I (Marshal, Tower/Air Boss, Paddles, Case-I-Abflug), Recovery-Tanker und E-2C-AWACS. SRS und DCS Theatre Control vor der Slotwahl starten.
+Lage: 15. Juni, 10:00 Ortszeit, wolkenlos, Sicht 80 km, Wind 11 kt aus 261° (längs des Winkeldecks). DCS Theatre Control muss CASE I wählen.
 Schiff: CVN-74 Stennis (freies Modell, kein Supercarrier nötig), BRC 270, 16 kt, Geleit CG-60 Normandy (Ticonderoga) und FFG-58 Samuel B. Roberts (Perry), etwa 50 NM westlich Kobuleti.
 
 Frequenzen / Navigation (Hornet COMM1/COMM2 voreingestellt):
@@ -543,7 +543,7 @@ Ablauf:
 4. Groove: "Uzi 1-1, Hornet ball, 6.1." -> "Roger ball", LSO-Rufe, Bewertung als Text nach dem Trap.
 5. Jederzeit: "Marshal, say position" / "pigeons" / "TACAN".
 6. Deck-Slots: auf dem Deck kein Funk; Case-I-Abflug nur als Text (parallel zum BRC, 500 ft bis 7 NM). Danach "Magic, Enfield 1-1, checking in", "picture"; Tanker: "Arco, Enfield 1-1, request rejoin" -> "visual" -> "pre-contact" -> "disconnect" -> "complete".
-Prüfen: Case I angesagt, KI-Hornets landen, DCS-ATC dreht das Schiff während Recovery/Start in den Wind, Dodge 1-1 startet vom Katapult.]],
+Prüfen: Case I angesagt, KI-Hornets landen, DCS Theatre Control dreht das Schiff während Recovery/Start in den Wind, Dodge 1-1 startet vom Katapult.]],
     blueTask = "Slots: Enfield 1-1 (deck cold / Deck kalt), Springfield 1-1 (deck hot / Deck heiß), Colt 1-1 (25 NM), Uzi 1-1 (50 NM, Marshal). Carrier/Träger 127.5, TACAN 74X, ICLS 11." })
   local cvg = carrier(m, CV)
   local cvp = carrierCommon(m, cvg)
@@ -561,15 +561,15 @@ Prüfen: Case I angesagt, KI-Hornets landen, DCS-ATC dreht das Schiff während R
   return m
 end }
 
-missions[#missions + 1] = { file = "DCS-ATC Test - Carrier Case III.miz", build = function()
-  local m = newMission({ title = "DCS-ATC Test - Carrier Case III", start = 22 * 3600 + 1800, center = CV.p, wind = { 81, 12 * KT, 9, 13 },
+missions[#missions + 1] = { file = "DCS Theatre Control Test - Carrier Case III.miz", build = function()
+  local m = newMission({ title = "DCS Theatre Control Test - Carrier Case III", start = 22 * 3600 + 1800, center = CV.p, wind = { 81, 12 * KT, 9, 13 },
     clouds = { preset = "Preset19", thickness = 200, density = 0, base = 280, iprecptns = 0 }, wxName = "Night, OVC 900 ft",
     brief = [[
-DCS-ATC TEST – CARRIER CASE III
+DCS Theatre Control TEST – CARRIER CASE III
 
 EN
-Purpose: DCS-ATC Case III (Marshal stack with radial/DME/angels/EAT, CV-1 approach with needles, Paddles, Case III departure), recovery tanker, AI traffic in the marshal stack.
-Conditions: 15 June, 22:30 local (night, sun far below -6°), overcast at about 900 ft (preset 19, base 280 m), wind 12 kt from 261°. Both night and ceiling below 1000 ft make DCS-ATC pick CASE III.
+Purpose: DCS Theatre Control Case III (Marshal stack with radial/DME/angels/EAT, CV-1 approach with needles, Paddles, Case III departure), recovery tanker, AI traffic in the marshal stack.
+Conditions: 15 June, 22:30 local (night, sun far below -6°), overcast at about 900 ft (preset 19, base 280 m), wind 12 kt from 261°. Both night and ceiling below 1000 ft make DCS Theatre Control pick CASE III.
 Ship: CVN-74 Stennis, BRC 270, 16 kt, escorts Ticonderoga and Perry, about 50 NM west of Kobuleti. Final bearing about 261, marshal radial about 081.
 
 Frequencies / NAVAIDs (Hornet COMM1/COMM2 presets):
@@ -595,7 +595,7 @@ Flow:
 Check: Case III announced, stack assignments differ per aircraft, AI traffic keeps its slots, bolter/waveoff -> radar vectors and new approach.
 
 DE
-Zweck: DCS-ATC Case III (Marshal-Stack mit Radial/DME/Angels/EAT, CV-1-Anflug mit Nadeln, Paddles, Case-III-Abflug), Recovery-Tanker, KI-Verkehr im Marshal-Stack.
+Zweck: DCS Theatre Control Case III (Marshal-Stack mit Radial/DME/Angels/EAT, CV-1-Anflug mit Nadeln, Paddles, Case-III-Abflug), Recovery-Tanker, KI-Verkehr im Marshal-Stack.
 Lage: 15. Juni, 22:30 Ortszeit (Nacht, Sonne weit unter -6°), bedeckt in etwa 900 ft (Preset 19, Basis 280 m), Wind 12 kt aus 261°. Nacht und Wolkenuntergrenze unter 1000 ft ergeben jeweils CASE III.
 Schiff: CVN-74 Stennis, BRC 270, 16 kt, Geleit Ticonderoga und Perry, etwa 50 NM westlich Kobuleti. Final Bearing etwa 261, Marshal-Radial etwa 081.
 
@@ -632,22 +632,22 @@ Prüfen: Case III angesagt, verschiedene Stack-Plätze je Flugzeug, KI hält ihr
   return m
 end }
 
-missions[#missions + 1] = { file = "DCS-ATC Test - AWACS and air combat.miz", build = function()
+missions[#missions + 1] = { file = "DCS Theatre Control Test - AWACS and air combat.miz", build = function()
   local K = KUTAISI
-  local m = newMission({ title = "DCS-ATC Test - AWACS and air combat", start = 9 * 3600, center = { x = -260000, y = 650000 }, wind = { 70, 4, 7, 11 },
+  local m = newMission({ title = "DCS Theatre Control Test - AWACS and air combat", start = 9 * 3600, center = { x = -260000, y = 650000 }, wind = { 70, 4, 7, 11 },
     clouds = { preset = "Preset2", thickness = 200, density = 0, base = 2500, iprecptns = 0 }, wxName = "Few clouds",
     brief = [[
-DCS-ATC TEST – AWACS AND AIR COMBAT
+DCS Theatre Control TEST – AWACS AND AIR COMBAT
 
 EN
-Purpose: DCS-ATC AWACS (check-in, picture, bogey dope, declare, spike, sort, threat calls), AI flight chatter in real air combat, tanker for the F-16, airfield ground/tower at Kutaisi with handoff to the AWACS.
+Purpose: DCS Theatre Control AWACS (check-in, picture, bogey dope, declare, spike, sort, threat calls), AI flight chatter in real air combat, tanker for the F-16, airfield ground/tower at Kutaisi with handoff to the AWACS.
 Conditions: 15 June, 09:00 local, few clouds, wind 4 m/s from 250°.
 
 Frequencies / NAVAIDs (UHF presets; F-16 VHF: 1 127.5, 2 134.0 Kutaisi, 3 132.0 Senaki):
 - ch 1  251.5  Overlord 1-1, E-3A AWACS (orbit 25 NM south of Kutaisi, FL300, immortal/invisible)
 - ch 2  255.5  Shell 1-1, KC-135 boom tanker (F-16 only), FL240, TACAN 52X SHL, south-east hinterland
-- ch 3  263.0  Kutaisi (DCS-ATC Ground/Tower/Approach on the field frequency)   ch 4 261.0 Senaki
-- ch 5  263.5 ATIS, ch 6 264.5 Ground, ch 7 265.0 Tower, ch 8 266.5 Approach (DCS-ATC defaults)
+- ch 3  263.0  Kutaisi (DCS Theatre Control Ground/Tower/Approach on the field frequency)   ch 4 261.0 Senaki
+- ch 5  263.5 ATIS, ch 6 264.5 Ground, ch 7 265.0 Tower, ch 8 266.5 Approach (DCS Theatre Control defaults)
 
 Slots:
 - Enfield 1-1      Hornet airborne 15 NM north-west of Kutaisi, 18000 ft
@@ -670,14 +670,14 @@ Flow:
 Check: only contacts the blue sensors have detected are called, new groups are reported on their own, fuel/bingo of AI flights.
 
 DE
-Zweck: DCS-ATC-AWACS (Check-in, Picture, Bogey Dope, Declare, Spike, Sort, Bedrohungsrufe), KI-Funk im echten Luftkampf, Tanker für die F-16, Platz Kutaisi (Ground/Tower) mit Übergabe ans AWACS.
+Zweck: DCS-Theatre-Control-AWACS (Check-in, Picture, Bogey Dope, Declare, Spike, Sort, Bedrohungsrufe), KI-Funk im echten Luftkampf, Tanker für die F-16, Platz Kutaisi (Ground/Tower) mit Übergabe ans AWACS.
 Lage: 15. Juni, 09:00 Ortszeit, wenige Wolken, Wind 4 m/s aus 250°.
 
 Frequenzen / Navigation (UHF voreingestellt; F-16 VHF: 1 127.5, 2 134.0 Kutaisi, 3 132.0 Senaki):
 - Kanal 1  251.5  Overlord 1-1, E-3A-AWACS (Rennbahn 25 NM südlich Kutaisi, FL300, unverwundbar/unsichtbar)
 - Kanal 2  255.5  Shell 1-1, KC-135 mit Boom (nur F-16), FL240, TACAN 52X SHL, Hinterland Südost
-- Kanal 3  263.0  Kutaisi (DCS-ATC Ground/Tower/Approach auf der Platzfrequenz)   Kanal 4 261.0 Senaki
-- Kanal 5  263.5 ATIS, 6 264.5 Ground, 7 265.0 Tower, 8 266.5 Approach (DCS-ATC-Standard)
+- Kanal 3  263.0  Kutaisi (DCS Theatre Control Ground/Tower/Approach auf der Platzfrequenz)   Kanal 4 261.0 Senaki
+- Kanal 5  263.5 ATIS, 6 264.5 Ground, 7 265.0 Tower, 8 266.5 Approach (DCS-Theatre-Control-Standard)
 
 Slots:
 - Enfield 1-1      Hornet in der Luft, 15 NM nordwestlich Kutaisi, 18000 ft
@@ -727,19 +727,19 @@ Prüfen: nur von blauen Sensoren erfasste Kontakte werden genannt, neue Gruppen 
   return m
 end }
 
-missions[#missions + 1] = { file = "DCS-ATC Test - Tanker.miz", build = function()
+missions[#missions + 1] = { file = "DCS Theatre Control Test - Tanker.miz", build = function()
   local K = KUTAISI
   local tex1, tex2, shell, arco = { x = -330000, y = 670000 }, { x = -355000, y = 680000 }, { x = -310000, y = 760000 }, { x = -300000, y = 615000 }
-  local m = newMission({ title = "DCS-ATC Test - Tanker", start = 11 * 3600, center = { x = -320000, y = 680000 }, wind = { 70, 4, 7, 11 },
+  local m = newMission({ title = "DCS Theatre Control Test - Tanker", start = 11 * 3600, center = { x = -320000, y = 680000 }, wind = { 70, 4, 7, 11 },
     clouds = { preset = "Preset2", thickness = 200, density = 0, base = 2500, iprecptns = 0 }, wxName = "Few clouds",
     brief = [[
-DCS-ATC TEST – TANKER
+DCS Theatre Control TEST – TANKER
 
 EN
-Purpose: DCS-ATC tanker (rejoin with vectors, visual, observation, pre-contact, contact/disconnect from the real DCS refuelling events, queue, breakaway, offload, handoff to the AWACS), choosing between two tankers with the same name (Texaco 1-1 / Texaco 2-1), boom vs. basket, S-3B.
-Conditions: 15 June, 11:00 local, few clouds, wind 4 m/s from 250°. All tankers have unlimited fuel. DCS-ATC presses the DCS F-menu (Intent to refuel / Ready pre-contact) in the background for the PC player.
+Purpose: DCS Theatre Control tanker (rejoin with vectors, visual, observation, pre-contact, contact/disconnect from the real DCS refuelling events, queue, breakaway, offload, handoff to the AWACS), choosing between two tankers with the same name (Texaco 1-1 / Texaco 2-1), boom vs. basket, S-3B.
+Conditions: 15 June, 11:00 local, few clouds, wind 4 m/s from 250°. All tankers have unlimited fuel. DCS Theatre Control presses the DCS F-menu (Intent to refuel / Ready pre-contact) in the background for the PC player.
 
-Tankers (all on 255.5 = DCS-ATC tanker frequency, so Easy Communication keeps you on one frequency):
+Tankers (all on 255.5 = DCS Theatre Control tanker frequency, so Easy Communication keeps you on one frequency):
 - Texaco 1-1  KC-135MPRS (basket)  FL220, 270 KIAS, TACAN 51X TEX, track east-west 25 NM south-west of Kutaisi
 - Texaco 2-1  KC-135MPRS (basket)  FL200, 250 KIAS, TACAN 53X TXB, track 15 NM further south
 - Shell 1-1   KC-135 (boom, F-16)  FL240, 280 KIAS, TACAN 52X SHL, track south-east of Kutaisi
@@ -756,17 +756,17 @@ Slots:
 
 Flow:
 1. "Texaco 1-1, Enfield 1-1, request rejoin" -> bearing/range/angels/track/TACAN, vectors at 20/10/5 NM.
-2. "Texaco, Enfield 1-1, request rejoin" (no number) -> DCS-ATC must say which Texaco (two in the air: "Texaco one one" / "Texaco two one"). Then "Texaco 2-1, ..." to switch.
+2. "Texaco, Enfield 1-1, request rejoin" (no number) -> DCS Theatre Control must say which Texaco (two in the air: "Texaco one one" / "Texaco two one"). Then "Texaco 2-1, ..." to switch.
 3. "visual" -> "cleared to join, observation left wing"; "pre-contact" -> "cleared contact, basket/boom ready"; plug -> "contact"; full -> "disconnect, you received ... pounds".
 4. "disconnect" -> "move to the right wing"; "complete" -> "total offload ..., cleared to depart, contact Overlord 251.5".
 5. Hornet on Shell (boom) -> "negative, no compatible tanker" or redirect; F-16 on Texaco (basket) likewise.
 6. Two players at one tanker: queue "number 2", "cleared pre-contact" for the next one.
 
 DE
-Zweck: DCS-ATC-Tanker (Rejoin mit Vektoren, Visual, Beobachtung, Pre-Contact, Kontakt/Trennung über die echten DCS-Betankungsereignisse, Warteschlange, Breakaway, Abgabemenge, Übergabe ans AWACS), Unterscheidung zweier gleichnamiger Tanker (Texaco 1-1 / Texaco 2-1), Boom und Korb, S-3B.
-Lage: 15. Juni, 11:00 Ortszeit, wenige Wolken, Wind 4 m/s aus 250°. Alle Tanker mit unbegrenztem Sprit. DCS-ATC drückt für den Spieler am PC im Hintergrund das DCS-F-Menü (Intent to refuel / Ready pre-contact).
+Zweck: DCS-Theatre-Control-Tanker (Rejoin mit Vektoren, Visual, Beobachtung, Pre-Contact, Kontakt/Trennung über die echten DCS-Betankungsereignisse, Warteschlange, Breakaway, Abgabemenge, Übergabe ans AWACS), Unterscheidung zweier gleichnamiger Tanker (Texaco 1-1 / Texaco 2-1), Boom und Korb, S-3B.
+Lage: 15. Juni, 11:00 Ortszeit, wenige Wolken, Wind 4 m/s aus 250°. Alle Tanker mit unbegrenztem Sprit. DCS Theatre Control drückt für den Spieler am PC im Hintergrund das DCS-F-Menü (Intent to refuel / Ready pre-contact).
 
-Tanker (alle auf 255.5 = DCS-ATC-Tankerfrequenz, mit Easy Communication bleibt man auf einer Frequenz):
+Tanker (alle auf 255.5 = DCS-Theatre-Control-Tankerfrequenz, mit Easy Communication bleibt man auf einer Frequenz):
 - Texaco 1-1  KC-135MPRS (Korb)    FL220, 270 KIAS, TACAN 51X TEX, Rennbahn Ost-West 25 NM südwestlich Kutaisi
 - Texaco 2-1  KC-135MPRS (Korb)    FL200, 250 KIAS, TACAN 53X TXB, Rennbahn 15 NM weiter südlich
 - Shell 1-1   KC-135 (Boom, F-16)  FL240, 280 KIAS, TACAN 52X SHL, Rennbahn südöstlich Kutaisi
@@ -783,7 +783,7 @@ Slots:
 
 Ablauf:
 1. "Texaco 1-1, Enfield 1-1, request rejoin" -> Peilung/Entfernung/Angels/Track/TACAN, Vektoren bei 20/10/5 NM.
-2. "Texaco, Enfield 1-1, request rejoin" (ohne Nummer) -> DCS-ATC muss den Texaco mit Nummer nennen ("Texaco one one" / "Texaco two one"). Mit "Texaco 2-1, ..." wechseln.
+2. "Texaco, Enfield 1-1, request rejoin" (ohne Nummer) -> DCS Theatre Control muss den Texaco mit Nummer nennen ("Texaco one one" / "Texaco two one"). Mit "Texaco 2-1, ..." wechseln.
 3. "visual" -> "cleared to join, observation left wing"; "pre-contact" -> "cleared contact, basket/boom ready"; Kontakt -> "contact"; voll -> "disconnect, you received ... pounds".
 4. "disconnect" -> "move to the right wing"; "complete" -> "total offload ..., cleared to depart, contact Overlord 251.5".
 5. Hornet an Shell (Boom) -> "negative, no compatible tanker" bzw. Hinweis; F-16 an Texaco (Korb) ebenso.
@@ -811,17 +811,17 @@ Ablauf:
   return m
 end }
 
-missions[#missions + 1] = { file = "DCS-ATC Test - JTAC.miz", build = function()
+missions[#missions + 1] = { file = "DCS Theatre Control Test - JTAC.miz", build = function()
   local A = { x = SENAKI.x + 9000, y = SENAKI.y + 1500 }   -- JTAC Axeman; flat Colchis lowland, line of sight to the armor
   local tgt = { x = A.x + 3000, y = A.y }
-  local m = newMission({ title = "DCS-ATC Test - JTAC", start = 10 * 3600, center = A, wind = { 70, 4, 7, 11 },
+  local m = newMission({ title = "DCS Theatre Control Test - JTAC", start = 10 * 3600, center = A, wind = { 70, 4, 7, 11 },
     clouds = { preset = "Preset2", thickness = 200, density = 0, base = 2500, iprecptns = 0 }, wxName = "Few clouds",
     brief = [[
-DCS-ATC TEST – JTAC
+DCS Theatre Control TEST – JTAC
 
 EN
-Purpose: DCS-ATC JTAC and FAC(A): check-in, situation, 9-line, readback, marks (smoke, laser 1688), IN / cleared hot, BDA, check-out; FAC(A) and handover.
-Conditions: 15 June, 10:00 local, few clouds. JTAC frequency 133.5 AM (DCS-ATC default), laser code 1688.
+Purpose: DCS Theatre Control JTAC and FAC(A): check-in, situation, 9-line, readback, marks (smoke, laser 1688), IN / cleared hot, BDA, check-out; FAC(A) and handover.
+Conditions: 15 June, 10:00 local, few clouds. JTAC frequency 133.5 AM (DCS Theatre Control default), laser code 1688.
 
 Ground (9 km north of Senaki):
 - Axeman  JTAC (Hummer), friendly platoon (2x M-113) 600 m west of him
@@ -843,8 +843,8 @@ Flow:
 6. After 2 min: Pontiac 1-1 (FAC(A), MQ-9) on station on 135.5 (own frequency).
 
 DE
-Zweck: DCS-ATC-JTAC und FAC(A): Check-in, Lage, 9-Liner, Readback, Markierung (Rauch, Laser 1688), IN / cleared hot, BDA, Check-out; FAC(A) und Übergabe.
-Lage: 15. Juni, 10:00 Ortszeit, wenige Wolken. JTAC-Frequenz 133.5 AM (DCS-ATC-Standard), Laser-Code 1688.
+Zweck: DCS-Theatre-Control-JTAC und FAC(A): Check-in, Lage, 9-Liner, Readback, Markierung (Rauch, Laser 1688), IN / cleared hot, BDA, Check-out; FAC(A) und Übergabe.
+Lage: 15. Juni, 10:00 Ortszeit, wenige Wolken. JTAC-Frequenz 133.5 AM (DCS-Theatre-Control-Standard), Laser-Code 1688.
 
 Boden (9 km nördlich Senaki):
 - Axeman  JTAC (Hummer), eigener Zug (2x M-113) 600 m westlich von ihm
@@ -880,15 +880,15 @@ Ablauf:
 end }
 
 ---------------------------------------------------------------------------------------------------
-missions[#missions + 1] = { file = "DCS-ATC Test - PAR.miz", build = function()
+missions[#missions + 1] = { file = "DCS Theatre Control Test - PAR.miz", build = function()
   local K = KUTAISI
-  local m = newMission({ title = "DCS-ATC Test - PAR", start = 10 * 3600, center = { x = -284860, y = 700000 }, wind = { 40, 5, 8, 12 },
+  local m = newMission({ title = "DCS Theatre Control Test - PAR", start = 10 * 3600, center = { x = -284860, y = 700000 }, wind = { 40, 5, 8, 12 },
     clouds = { preset = "Preset19", thickness = 200, density = 0, base = 250, iprecptns = 0 }, vis = 8000, wxName = "OVC 650 ft, wind 220/10",
     brief = [[
-DCS-ATC TEST – PAR APPROACH
+DCS Theatre Control TEST – PAR APPROACH
 
 EN
-Purpose: PAR talk-down at Kutaisi runway 25. The Hornet has no ILS receiver, so DCS-ATC gives it a PAR approach even though Kutaisi has an ILS.
+Purpose: PAR talk-down at Kutaisi runway 25. The Hornet has no ILS receiver, so DCS Theatre Control gives it a PAR approach even though Kutaisi has an ILS.
 Conditions: 15 June, 10:00 local, overcast about 650 ft above the field (instrument conditions), visibility 8 km below the clouds, wind 10 kt from 220° (crosswind from the left on runway 25).
 
 Frequencies: Kutaisi Ground, Tower and Approach are all on the field frequency 263.0 (UHF preset ch 3, radio already set), ATIS 263.5 (ch 5). Approach still says "contact Kutaisi Tower": stay on 263.0 and call Tower once.
@@ -907,7 +907,7 @@ Flow:
 Do not request a low approach: practice approaches still get the old calls.
 
 DE
-Zweck: PAR-Talk-down in Kutaisi, Piste 25. Die Hornet hat keinen ILS-Empfänger, deshalb gibt DCS-ATC ihr einen PAR-Anflug, obwohl Kutaisi ein ILS hat.
+Zweck: PAR-Talk-down in Kutaisi, Piste 25. Die Hornet hat keinen ILS-Empfänger, deshalb gibt DCS Theatre Control ihr einen PAR-Anflug, obwohl Kutaisi ein ILS hat.
 Lage: 15. Juni, 10:00 Ortszeit, geschlossene Wolkendecke etwa 650 ft über dem Platz (Instrumentenbedingungen), Sicht 8 km unter den Wolken, Wind 10 kt aus 220° (Seitenwind von links auf Piste 25).
 
 Frequenzen: Kutaisi Ground, Tower und Approach sind alle auf der Platzfrequenz 263.0 (UHF Kanal 3, Funk schon eingestellt), ATIS 263.5 (Kanal 5). Approach sagt trotzdem "contact Kutaisi Tower": auf 263.0 bleiben und einmal Tower rufen.
@@ -958,6 +958,6 @@ for i, def in ipairs(missions) do
   allOk = allOk and ok
   cases[def.file] = case
 end
-assert(cases["DCS-ATC Test - Carrier Case I.miz"] == 1 and cases["DCS-ATC Test - Carrier Case III.miz"] == 3, "Case-Wahl stimmt nicht")
+assert(cases["DCS Theatre Control Test - Carrier Case I.miz"] == 1 and cases["DCS Theatre Control Test - Carrier Case III.miz"] == 3, "Case-Wahl stimmt nicht")
 print(allOk and "Alle Missionen OK -> " .. OUTDIR or "FEHLER")
 os.exit(allOk and 0 or 1)

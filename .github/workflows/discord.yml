@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   bridge:
-    if: github.repository == 'Iceman1991/DCS-ATC-Release'
+    if: github.repository == 'Iceman1991/DCS-ATC-Release' || github.repository == 'Iceman1991/DCS-Theatre-Control-Release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

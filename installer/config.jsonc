@@ -3,7 +3,7 @@
   // 112-123 = F1-F12. Tipp: dieselbe Taste wie die SRS-PTT nehmen.
   "PttKey": 163,
 
-  // Push-to-Talk am Joystick/HOTAS: "DcsAtc.exe --buttons" starten, Knopf drücken, Werte hier eintragen.
+  // Push-to-Talk am Joystick/HOTAS: "DcsTheatreControl.exe --buttons" starten, Knopf drücken, Werte hier eintragen.
   // -1 = aus
   "PttJoystick": -1,
   "PttButton": 1,
@@ -20,7 +20,7 @@
   // Funkrad zusätzlich als Text im Spiel (VR-Headset zeigt das Desktop-Rad nicht): "auto" = wenn DCS im VR-Modus (Option VR oder Startparameter --force_enable_VR), "on", "off"
   "WheelInGame": "auto",
 
-  // DCS-Funkmenü-Taste als Scancode: 43 = # (deutsch) bzw. \ (US), 0 = aus. DCS-ATC drückt damit das DCS-Tankermenü (Korb/Boom) und die Bahnbefeuerung
+  // DCS-Funkmenü-Taste als Scancode: 43 = # (deutsch) bzw. \ (US), 0 = aus. DCS Theatre Control drückt damit das DCS-Tankermenü (Korb/Boom) und die Bahnbefeuerung
   "CommsKey": 43,
 
   // Teil des Mikrofon-Namens (z. B. "FDUCE"), leer = Windows-Standardmikrofon
@@ -41,7 +41,7 @@
   "AwacsBullseye": true,     // AWACS-Picture und Lage-Updates an alle als Bullseye (Mission mit Bullseye); false = alles BRAA vom Spieler
   "AwacsBraaTypes": [],      // Flugzeugtypen (Anfang des DCS-Typnamens, z. B. ["F-4E", "F-5E"]), deren Pilot Picture und Antworten vom AWACS in BRAA statt Bullseye bekommt (z. B. Flugzeuge ohne Bullseye-Anzeige); Lage-Updates an alle bleiben Bullseye
   "AwacsNewGroupNm": 200,   // AWACS meldet neue Gruppen von selbst bis zu dieser Entfernung (40-200 NM), auch Umkreis für "picture clean"
-  "AwacsMissionFreq": true,  // false = DCS-ATC-AWACS bleibt auf "AWACS" unter Frequencies, egal welche Frequenz die AWACS-Gruppe in der Mission hat (DCS-eigene AWACS-Rufe bleiben auf der Missionsfrequenz)
+  "AwacsMissionFreq": true,  // false = DCS-Theatre-Control-AWACS bleibt auf "AWACS" unter Frequencies, egal welche Frequenz die AWACS-Gruppe in der Mission hat (DCS-eigene AWACS-Rufe bleiben auf der Missionsfrequenz)
   "Pronunciation": {},    // Aussprache einzelner Wörter nur für die Stimme, z. B. { "Ramstein": "Rahm-shtine", "Büchel": "Bue-shel" }; der Funktext bleibt wie geschrieben
   "CenterNames": {},      // Center-Name je Karte, z. B. { "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }; leer = eingebaute Namen (Caucasus: Tbilisi Control)
   "Qra": [],               // Alarmplätze, z. B. [{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]: Spieler dieser Seite am Platz bekommen einen Alarmstart (scramble), wenn ein Feind in RangeNm (optional, Standard 80) kommt; Modul GCI / Bodenradar. Ohne Eintrag: "alert five" per Funk. / EN: alert airfields for scrambles
@@ -67,14 +67,14 @@
   "PilotVoice": "en_US-joe-medium",   // spricht deine Menü-/Rad-Anfragen vor der Antwort, "" = aus
   "ElevenLabsKey": "",   // optional: eigener ElevenLabs-API-Schlüssel (Rechte Text to Speech, Voices lesen, User lesen), "" = nur Piper; ElevenLabs rechnet nach Zeichen ab
   "ElevenVoices": {},    // Rolle -> ElevenLabs voice_id, z. B. {"Tower": "id1|id2"} (mit | je Station fest eine), "id@1.3" = eigenes Tempo; fehlt die Rolle: Piper-Stimme von oben. Ohne Netz/Kontingent spricht Piper
-  "ElevenLabsSpeed": 1.1,   // Standard-Tempo der ElevenLabs-Stimmen ohne eigenes @Tempo, unabhängig von SpeechRate: 1 = normal, größer = schneller (über 1,2 hilft DCS-ATC per ffmpeg nach)
+  "ElevenLabsSpeed": 1.1,   // Standard-Tempo der ElevenLabs-Stimmen ohne eigenes @Tempo, unabhängig von SpeechRate: 1 = normal, größer = schneller (über 1,2 hilft DCS Theatre Control per ffmpeg nach)
 
   "RadioFx": true,   // Funkklang an/aus
   "RadioFxStyle": "realistic",   // Funkklang: "classic" (klar, leises Rauschen), "realistic" (leicht verzerrte Stimme, Rauschen im Band, Squelch am Anfang und Ende), "strong" (hart begrenzt, nasal, Rauschen weicht der Stimme), "extreme" (dazu Körnung, Knacken, Fading); strong/extreme haben ein festes Band
   "RadioFxBand": [300, 2700],   // Funkklang-Band in Hz [untere, obere Grenze], je zweistufig (24 dB/Oktave); untere 100-1000, obere 1500-5000, sonst Standard. Breiter = klarer, schmaler = mehr Funkgerät
   "RadioFxRatio": 6,   // Funkklang: Kompressor-Verhältnis (1 = aus, höher = härter, 1:6 ist Standard); im Gefecht fest 1:3
   "RadioText": true,   // Funksprüche auch als Text im Spiel; false = nur Stimme (Hinweise bleiben Text)
-  "HintText": true,   // Hinweise von DCS-ATC als Text im Spiel (Fehler, Landebewertung, Verstöße, "ATC: jetzt ..."); false = nur in atc-log.txt und im Debriefing (VR ohne Texte im Bild)
+  "HintText": true,   // Hinweise von DCS Theatre Control als Text im Spiel (Fehler, Landebewertung, Verstöße, "ATC: jetzt ..."); false = nur in atc-log.txt und im Debriefing (VR ohne Texte im Bild)
   "Volume": 0.6,     // Lautstärke der Lotsen in SRS (0–1), zu laut/schmerzhaft -> kleiner
   "AiFlightComms": "voll",   // KI-Flights im Funk (Fox, Splash, Defending, Bingo …): voll / taktisch / aus
   "AiFollowAwacs": true,   // KI-Jäger fliegen die Gruppe an, die ihnen das AWACS zuweist, das AWACS weicht Bedrohungen aus; false: KI fliegt die Mission, der Funk folgt ihr
@@ -88,10 +88,10 @@
   "ReplyPause": 1.5,   // Sekunden Pause zwischen zwei Funksprüchen auf einer Frequenz (Pilot -> Lotse -> Rücklesen)
   "AiChatter": true,   // KI-Flüge funken hörbar mit (Anfrage, Antwort, Rücklesen)
   "SrsListen": true,   // alle Spieler sprechen direkt über SRS auf der Lotsen-Frequenz (PTT-Taste oben nur ohne SRS)
-  "SrsStart": true,   // SRS-Server und -Client starten, wenn sie nicht laufen; false = DCS-ATC startet keinen (z. B. Server mit eigener SRS-Instanz)
+  "SrsStart": true,   // SRS-Server und -Client starten, wenn sie nicht laufen; false = DCS Theatre Control startet keinen (z. B. Server mit eigener SRS-Instanz)
   "SrsAutoConnect": true,   // SRS-Client nach dem Start automatisch mit dem lokalen SRS-Server verbinden (127.0.0.1, Port aus der server.cfg), nur wenn er noch nicht verbunden ist; false = selbst verbinden
   "Atis": true,      // ATIS-Dauersendung für Plätze mit Spielern im Umkreis von 40 NM
-  "RunwayLights": "silent",   // Bahnbefeuerung nachts über das DCS-ATC-Menü: "silent" (Platz bleibt stumm), "dcs" (DCS-Lotse antwortet 15 s hörbar), "off"
+  "RunwayLights": "silent",   // Bahnbefeuerung nachts über das DCS-Theatre-Control-Menü: "silent" (Platz bleibt stumm), "dcs" (DCS-Lotse antwortet 15 s hörbar), "off"
   "MapPort": 18600,   // Lagebild im Browser (Plätze, Verkehr, Lotse, letzte Funksprüche): http://localhost:18600/, 0 = aus; erst nach Neustart
   "MapLan": false,   // true = Lagebild auch von anderen Geräten im Netz (Tablet): http://<PC-Name>:18600/, Windows fragt einmal nach der Firewall
   "StationPositions": true,   // Lotsen senden mit Standort (Platz, AWACS, Tanker, JTAC): hat der SRS-Server Sichtlinie/Reichweite an, hört man sie hinter Bergen oder zu weit weg nicht
@@ -108,12 +108,12 @@
   "AsrApiUrl": "",   // Spracherkennung über einen OpenAI-kompatiblen Dienst statt lokal (Server ohne Grafikkarte), z. B. "https://api.openai.com/v1/audio/transcriptions" oder ein Whisper-Server im Netz; "" = lokal. Alles Gesprochene auf den abgehörten Frequenzen geht an diesen Dienst; bei Fehlern lokal
   "AsrApiKey": "",   // Schlüssel für AsrApiUrl, leer = ohne
   "AsrApiModel": "whisper-1",   // Modell bei AsrApiUrl, z. B. "whisper-1" oder "gpt-4o-mini-transcribe"
-  "WarbirdCenter": false,   // WWII-Karten (Normandy, The Channel, Marianas WWII): false = nur Fighter Control; true = zusätzlich ein Streckenlotse "<Sektor> Control" (Neptune/Channel/Forager Control, oder dein CenterSectors-Eintrag ohne "Gci") für Flight Following und die Übergabe an den Tower, im 1944-Funk. F10-Menü: warbirdCenter = true in DcsAtcOptions.lua
+  "WarbirdCenter": false,   // WWII-Karten (Normandy, The Channel, Marianas WWII): false = nur Fighter Control; true = zusätzlich ein Streckenlotse "<Sektor> Control" (Neptune/Channel/Forager Control, oder dein CenterSectors-Eintrag ohne "Gci") für Flight Following und die Übergabe an den Tower, im 1944-Funk. F10-Menü: warbirdCenter = true in DcsTheatreControlOptions.lua
   "DebugLog": true,   // ausführliches Protokoll atc-debug.txt für Fehlerberichte (Spracherkennung, Platzwahl, Phasen, Telemetrie alle 10 s), höchstens 2 × 20 MB; false = aus
   "UpdateCheck": true,   // beim Start einmal bei GitHub nach einer neueren Version fragen (nur Hinweis im Log und im Einstellungsfenster, geladen wird erst auf Knopfdruck); false = keine Anfrage (Dedicated Server, PC ohne Internet)
   "KneeboardPages": true,   // Kneeboard-Seiten (Funk, Plätze, Platzrunden, Routen, Navigation, AWACS) bei Missionsstart nach Saved Games\DCS\Kneeboard, in jedem Flugzeug sichtbar (jede Karte, Sprache der Oberfläche); false = keine
   "F10Drawings": true,   // Kontrollzonen, Meldepunkte (CRPs) und benannte Routen (charts.jsonc) bei Missionsstart auf die F10-Karte zeichnen, für alle Spieler sichtbar; false = keine
   "Dedicated": false,   // Dedicated Server ohne Spieler am PC: kein Funkrad, keine Tasten, kein Mikrofon, nur SRS + Missionsdaten; läuft DCS_server.exe ohne DCS.exe, gilt das automatisch
 
-  "SrsPath": "C:\\Program Files\\DCS-SimpleRadio-Standalone"   // SRS-Ordner (mit ExternalAudio); stimmt er nicht, nimmt DCS-ATC die SRS-Installation aus der Registry bzw. das laufende SRS. Auch im Einstellungsfenster wählbar
+  "SrsPath": "C:\\Program Files\\DCS-SimpleRadio-Standalone"   // SRS-Ordner (mit ExternalAudio); stimmt er nicht, nimmt DCS Theatre Control die SRS-Installation aus der Registry bzw. das laufende SRS. Auch im Einstellungsfenster wählbar
 }

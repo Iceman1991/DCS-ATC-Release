@@ -22,7 +22,7 @@ Tanker Shell (Boom, KC-135): 260.0 AM, TACAN 51X, FL200\
 Tanker Texaco (Korb, KC-135MPRS): 261.0 AM, TACAN 52X, FL180\
 \
 Kutaisi: unbegrenzte Munition & Treibstoff. Bewaffnung über die Bodencrew (Kaltstart).\
-ATC MIT SRS: Kutaisi Tower 265.000 AM (eigene DCS-ATC-App, per Sprache anfunken), ATIS 131.500 AM.\
+ATC MIT SRS: Kutaisi Tower 265.000 AM (eigene DCS-Theatre-Control-App, per Sprache anfunken), ATIS 131.500 AM.\
 Ohne SRS/Freischaltung: automatisch Text-Tower (F10 -> Kutaisi Tower).\
 KI-VERKEHR: Jets und Transporter starten und landen in Kutaisi (F10 -> KI-Verkehr Kutaisi).\
 Splash Damage 3.4.7 ist aktiv (realistischere Explosionen, Cook-offs). Einstellungen: F10 -> Splash Damage Settings.\

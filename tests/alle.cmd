@@ -4,10 +4,10 @@ rem Every fixed bug gets a check in one of these suites; installer\build.cmd run
 setlocal
 cd /d "%~dp0.."
 if not exist tmp mkdir tmp
-set EXE=src\DcsAtc\bin\Release\net8.0-windows\DcsAtc.exe
+set EXE=src\DcsTheatreControl\bin\Release\net8.0-windows\DcsTheatreControl.exe
 if not defined DCS_ROOT set "DCS_ROOT=%ProgramFiles%\Eagle Dynamics\DCS World"
 set "LUAE=%DCS_ROOT%\bin\luae.exe"
-dotnet build src\DcsAtc -c Release -v q -nologo > tmp\tests.log || (echo Build fehlgeschlagen & type tmp\tests.log & exit /b 1)
+dotnet build src\DcsTheatreControl -c Release -v q -nologo > tmp\tests.log || (echo Build fehlgeschlagen & type tmp\tests.log & exit /b 1)
 call :run selftest %EXE% --selftest || exit /b 1
 call :run anflugtest %EXE% --anflugtest || exit /b 1
 call :run mptest %EXE% --mptest * * || exit /b 1
@@ -18,10 +18,10 @@ if not exist "%LUAE%" (
   if /i "%~1"=="--require-lua" exit /b 1
   exit /b 0
 )
-call :run missiontest "%LUAE%" tests\missiontest.lua mod\Scripts\DcsAtc\DcsAtcMission.lua || exit /b 1
+call :run missiontest "%LUAE%" tests\missiontest.lua mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua || exit /b 1
 call :run crewtest "%LUAE%" tests\crewtest.lua mission\KutaisiTraffic.lua || exit /b 1
-call :run wingtest "%LUAE%" tests\wingtest.lua mod\Scripts\DcsAtc\DcsAtcWing.lua "%DCS_ROOT%" || exit /b 1
-call :run hooktest "%LUAE%" tests\hooktest.lua mod\Scripts\Hooks\DcsAtcHook.lua || exit /b 1
+call :run wingtest "%LUAE%" tests\wingtest.lua mod\Scripts\DcsTheatreControl\DcsTheatreControlWing.lua "%DCS_ROOT%" || exit /b 1
+call :run hooktest "%LUAE%" tests\hooktest.lua mod\Scripts\Hooks\DcsTheatreControlHook.lua || exit /b 1
 echo Alle Testsuiten OK
 exit /b 0
 

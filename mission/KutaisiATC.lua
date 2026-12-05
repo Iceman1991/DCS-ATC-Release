@@ -18,11 +18,11 @@ local SRS_PATH  = nil      -- nil = default path or Moose_MSRS.lua
 local SRS_PORT  = nil      -- nil = 5002 or Moose_MSRS.lua
 local TWR_FREQ  = 265.0    -- MHz AM (deliberately not 263.0, so the DCS default ATC does not cut in)
 
--- Own voice ATC (DCS-ATC app) instead of MOOSE FLIGHTCONTROL.
+-- Own voice ATC (DCS Theatre Control app) instead of MOOSE FLIGHTCONTROL.
 -- false = MOOSE tower again.
 local EXTERNAL_ATC = true
 
--- runway data into dcs.log (comparison with the DCS-ATC app)
+-- runway data into dcs.log (comparison with the DCS Theatre Control app)
 pcall(function()
   for _, r in ipairs(Airbase.getByName("Kutaisi"):getRunways() or {}) do
     env.info(string.format("KutaisiATC: Runway %s course %.4f x=%.0f z=%.0f length %.0f",
@@ -33,21 +33,21 @@ end)
 if EXTERNAL_ATC then
   if not (io and os and lfs) then
     -- MissionScripting.lua blocks os/io/lfs (DCS update) -> text tower as a replacement
-    env.info("KutaisiATC: os/io/lfs gesperrt -> Text-Tower. DCS ATC starten (passt MissionScripting.lua an), Mission neu laden.")
+    env.info("KutaisiATC: os/io/lfs gesperrt -> Text-Tower. DCS Theatre Control starten (passt MissionScripting.lua an), Mission neu laden.")
     return
   end
   ATC_USE_SRS = true   -- prevents the text tower (KutaisiTower.lua)
-  env.info("KutaisiATC: externes ATC (DCS-ATC-App) aktiv, FLIGHTCONTROL nicht gestartet.")
+  env.info("KutaisiATC: externes ATC (DCS-Theatre-Control-App) aktiv, FLIGHTCONTROL nicht gestartet.")
 
-  -- Data exchange with the DCS-ATC app via %TMP%:
-  --   DcsAtc-Airfields.txt   all airfields with runways (once)
-  --   DcsAtc-State.txt       players (P), AI (T), weather per airfield (W), clouds/visibility (G) – every 0.5 s
-  --   DcsAtc-Menu\*.txt      F10 requests "unit|text"          -> App
-  --   DcsAtc-Menu\*.out      Tower texts "gid|sec|text" (0 = all)  <- App (old: "gid|text")
-  --   DcsAtc-Menu\*.cmd      AI commands START/WAIT/RESUME       <- App
-  DCSATC = { ai = {} }   -- ai[groupName] = "dep" (waits for clearance) | "dep-go" | "arr" | "arr-hold" (KutaisiTraffic.lua)
+  -- Data exchange with the DCS Theatre Control app via %TMP%:
+  --   DcsTheatreControl-Airfields.txt   all airfields with runways (once)
+  --   DcsTheatreControl-State.txt       players (P), AI (T), weather per airfield (W), clouds/visibility (G) – every 0.5 s
+  --   DcsTheatreControl-Menu\*.txt      F10 requests "unit|text"          -> App
+  --   DcsTheatreControl-Menu\*.out      Tower texts "gid|sec|text" (0 = all)  <- App (old: "gid|text")
+  --   DcsTheatreControl-Menu\*.cmd      AI commands START/WAIT/RESUME       <- App
+  DCSTC = { ai = {} }   -- ai[groupName] = "dep" (waits for clearance) | "dep-go" | "arr" | "arr-hold" (KutaisiTraffic.lua)
   local TMP = os.getenv("TMP")
-  local dir = TMP .. "\\DcsAtc-Menu"
+  local dir = TMP .. "\\DcsTheatreControl-Menu"
   lfs.mkdir(dir)
 
   local function writeFile(file, text)
@@ -85,7 +85,7 @@ if EXTERNAL_ATC then
         l[#l + 1] = string.format("R;%s;%.5f;%.1f;%.1f;%.0f", tostring(r.Name), r.course, r.position.x, r.position.z, r.length)
       end
     end
-    writeFile(TMP .. "\\DcsAtc-Airfields.txt", table.concat(l, "\n") .. "\n")
+    writeFile(TMP .. "\\DcsTheatreControl-Airfields.txt", table.concat(l, "\n") .. "\n")
   end)
 
   -- F10 menu per player group (also multiplayer/hot spawn): controllers as in BMS, same entries as the app's selection wheel
@@ -114,7 +114,7 @@ if EXTERNAL_ATC then
   local function send(arg)
     local a = lfs.attributes(dir .. "\\alive")
     if not a or os.time() - a.modification > 5 then
-      trigger.action.outTextForGroup(arg.gid, "DCS-ATC-App läuft nicht -> Desktop-Verknüpfung 'DCS ATC' starten, dann erneut senden.", 10)
+      trigger.action.outTextForGroup(arg.gid, "DCS-Theatre-Control-App läuft nicht -> Desktop-Verknüpfung 'DCS Theatre Control' starten, dann erneut senden.", 10)
       return
     end
     local unit = arg.unit
@@ -217,7 +217,7 @@ if EXTERNAL_ATC then
   end
 
   -- Range Alpha: measure impacts of players' bombs/missiles (distance + clock position to the nearest target, 12 = approach direction),
-  -- report gun hits and kills -> DcsAtc-Menu\*.evt
+  -- report gun hits and kills -> DcsTheatreControl-Menu\*.evt
   local function evt(line)
     n = n + 1
     local f = string.format("%s\\%010d-e%04d", dir, os.time(), n)
@@ -227,7 +227,7 @@ if EXTERNAL_ATC then
     h:close()
     os.rename(f .. ".tmp", f .. ".evt")
   end
-  DCSATC.evt = evt   -- also for KutaisiTraffic.lua (ground crew)
+  DCSTC.evt = evt   -- also for KutaisiTraffic.lua (ground crew)
   local function inRange(p)
     local z = TR and TR.zones and TR.zones.range
     return z and (p.x - z.x) ^ 2 + (p.z - z.z) ^ 2 < (z.r + 1500) ^ 2
@@ -305,14 +305,14 @@ if EXTERNAL_ATC then
               else
                 l[#l + 1] = string.format("T;%s;%s;%s;%.1f;%.1f;%.1f;%.4f;%.1f;%d;%s;%d;%s",
                   clean(u:getName()), clean(g:getName()), clean(u:getTypeName()), p.x, p.z, p.y, hdg, spd, air,
-                  DCSATC.ai[g:getName()] or "", u:getCoalition(), clean(u:getCallsign()))
+                  DCSTC.ai[g:getName()] or "", u:getCoalition(), clean(u:getCallsign()))
               end
             end
           end
         end
       end
     end
-    writeFile(TMP .. "\\DcsAtc-State.txt", table.concat(l, "\n") .. "\n")
+    writeFile(TMP .. "\\DcsTheatreControl-State.txt", table.concat(l, "\n") .. "\n")
   end
 
   -- AI commands of the app (KutaisiTraffic.lua: TRF.flights[groupName] = FLIGHTGROUP)
@@ -320,15 +320,15 @@ if EXTERNAL_ATC then
     local c, name, a, b = line:match("^(%u+);([^;]+);?([^;]*);?([^;]*)")
     local fg = TRF and TRF.flights and TRF.flights[name]
     if not fg or not fg:IsAlive() then return end
-    if c == "START" and DCSATC.ai[name] == "dep" then
+    if c == "START" and DCSTC.ai[name] == "dep" then
       fg:StartUncontrolled()
-      DCSATC.ai[name] = "dep-go"
-    elseif c == "WAIT" and DCSATC.ai[name] == "arr" then
+      DCSTC.ai[name] = "dep-go"
+    elseif c == "WAIT" and DCSTC.ai[name] == "arr" then
       fg:Wait(tonumber(a) or 300, tonumber(b) or 6000, 250)
-      DCSATC.ai[name] = "arr-hold"
-    elseif c == "RESUME" and DCSATC.ai[name] == "arr-hold" then
+      DCSTC.ai[name] = "arr-hold"
+    elseif c == "RESUME" and DCSTC.ai[name] == "arr-hold" then
       fg.flaghold:Set(1)
-      DCSATC.ai[name] = "arr"
+      DCSTC.ai[name] = "arr"
     end
     env.info("KutaisiATC: KI " .. line)
   end

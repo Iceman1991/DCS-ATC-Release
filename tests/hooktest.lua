@@ -1,8 +1,8 @@
--- DcsAtcHook.lua, radio wheel window (#30): show.txt -> window created once, picture and size set, hidden when show.txt is gone; a GUI error switches it off.
--- luae.exe tests\hooktest.lua mod\Scripts\Hooks\DcsAtcHook.lua
+-- DcsTheatreControlHook.lua, radio wheel window (#30): show.txt -> window created once, picture and size set, hidden when show.txt is gone; a GUI error switches it off.
+-- luae.exe tests\hooktest.lua mod\Scripts\Hooks\DcsTheatreControlHook.lua
 local hook = arg[1]
-local tmp = os.getenv('TEMP') .. '\\DcsAtcHookTest2'
-local dir = tmp .. '\\DcsAtc-Wheel'
+local tmp = os.getenv('TEMP') .. '\\DcsTheatreControlHookTest2'
+local dir = tmp .. '\\DcsTheatreControl-Wheel'
 os.execute('mkdir "' .. dir .. '" 2>nul')
 local getenv, clock = os.getenv, 0
 os.getenv = function(k) if k == 'TMP' or k == 'TEMP' then return tmp end return getenv(k) end
@@ -60,8 +60,8 @@ for i = n + 1, #logs do if logs[i]:find('abgeschaltet') then off = off + 1 end e
 check(off == 1, 'GUI-Fehler schaltet das Rad-Fenster einmal ab (' .. off .. ')')
 print('OK   #30 Hook Rad-Fenster: anlegen, Bild/Groesse, wechseln, verstecken, fremder Pfad, GUI-Fehler')
 
--- Native tanker message: DcsAtc-Menu\*.nat -> net.dostring_in("server", code), file removed, bad lines ignored, errors logged
-local mdir = tmp .. '\\DcsAtc-Menu'
+-- Native tanker message: DcsTheatreControl-Menu\*.nat -> net.dostring_in("server", code), file removed, bad lines ignored, errors logged
+local mdir = tmp .. '\\DcsTheatreControl-Menu'
 os.execute('mkdir "' .. mdir .. '" 2>nul')
 local files, codes = { 'a.nat', 'b.nat', 'c.nat' }, {}
 lfs.attributes = function() return {} end
@@ -96,7 +96,7 @@ print('OK   Hook Wingman-Befehle: .nat -> Server-Umgebung mit Empfaengern aus de
 print('OK   Hook Tankerbefehl: .nat -> net.dostring_in("server") mit sendMessage/tonumber/Event/Namen, Datei weg, Fehler im Log')
 
 -- Version check in multiplayer: server names its version once per player and mission; client compares, hints, reports "ATC>~version"
-local sdir = tmp .. '\\Scripts\\DcsAtc'
+local sdir = tmp .. '\\Scripts\\DcsTheatreControl'
 os.execute('mkdir "' .. sdir .. '" 2>nul')
 local function put(name, text) local f = assert(io.open(sdir .. '\\' .. name, 'w')) if text then f:write(text) end f:close() if not text then os.remove(sdir .. '\\' .. name) end end
 local isServer, sent, chatTo, shown, showFail, serverId = true, {}, {}, {}, false, 1
@@ -107,37 +107,41 @@ net.get_server_id = function() return serverId end
 net.send_chat_to = function(t, id) chatTo[#chatTo + 1] = { t, id } end
 net.send_chat = function(t, all) sent[#sent + 1] = t end
 net.recv_chat = function(t) if showFail then error('no chat') end shown[#shown + 1] = t end
-local LINE = 'This server runs DCS-ATC 0.23.20-alpha. Talk to its controllers over SRS. If you have DCS-ATC installed, use the same version.'
+local LINE = 'This server runs DCS Theatre Control 0.23.20-alpha. Talk to its controllers over SRS. If you have DCS Theatre Control installed, use the same version.'
 local function reset() chatTo, sent, shown = {}, {}, {} end
 
 dofile(hook)
-put('DcsAtcVersion.txt', '0.23.20-alpha')
+put('DcsTheatreControlVersion.txt', '0.23.20-alpha')
 cb.onPlayerChangeSlot(2) cb.onPlayerChangeSlot(2) cb.onPlayerChangeSlot(3) cb.onPlayerChangeSlot(1)
 check(#chatTo == 2 and chatTo[1][1] == LINE and chatTo[1][2] == 2 and chatTo[2][2] == 3, 'Server nennt Version je Spieler einmal, nicht sich selbst (' .. #chatTo .. ')')
 cb.onSimulationStop() cb.onPlayerChangeSlot(2)
 check(#chatTo == 3, 'neue Mission, neuer Hinweis')
-reset() put('DcsAtcVersion.txt', nil) cb.onSimulationStop() cb.onPlayerChangeSlot(5)
+reset() put('DcsTheatreControlVersion.txt', nil) cb.onSimulationStop() cb.onPlayerChangeSlot(5)
 check(#chatTo == 0, 'ohne Versionsdatei nichts gesendet')
 
 isServer = false
-put('DcsAtcVersion.txt', '0.23.18-alpha') put('DcsAtcLang.txt', 'en')
+put('DcsTheatreControlVersion.txt', '0.23.18-alpha') put('DcsTheatreControlLang.txt', 'en')
 cb.onChatMessage(LINE, 4) cb.onChatMessage('hello', 1)
 check(#sent == 0 and #shown == 0, 'fremde Absender/anderer Text ignoriert')
 cb.onChatMessage(LINE, 1)
 check(sent[1] == 'ATC>~version 0.23.18-alpha' and #shown == 1 and shown[1]:find('Please update') and shown[1]:find('0.23.18%-alpha') and shown[1]:find('0.23.20%-alpha'), 'aelter: Hinweis und Meldung')
 cb.onChatMessage(LINE, 1)
 check(#sent == 1 and #shown == 1, 'nur einmal pro Mission')
-reset() cb.onSimulationStop() put('DcsAtcVersion.txt', '0.23.20-alpha') cb.onChatMessage(LINE, 1)
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.23.20-alpha') cb.onChatMessage(LINE, 1)
 check(#sent == 1 and #shown == 0, 'gleiche Version: Meldung, kein Hinweis')
-reset() cb.onSimulationStop() put('DcsAtcVersion.txt', '0.24.0-alpha') put('DcsAtcLang.txt', 'de') cb.onChatMessage(LINE, 1)
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.24.0-alpha') put('DcsTheatreControlLang.txt', 'de') cb.onChatMessage(LINE, 1)
 check(#shown == 1 and shown[1]:find('Funkrad') and shown[1]:find('Du hast 0.24.0'), 'neuer: deutscher Hinweis')
-reset() cb.onSimulationStop() put('DcsAtcVersion.txt', '0.23.18-alpha') showFail = true
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.23.18-alpha') showFail = true
 cb.onChatMessage(LINE, 1)
 check(#sent == 1, 'recv_chat-Fehler: Meldung trotzdem')
 showFail = false reset() cb.onSimulationStop() serverId = 9 cb.onChatMessage(LINE, 1)
 check(#sent == 0, 'Server-ID aus net.get_server_id')
 cb.onChatMessage(LINE, 9)
 check(#sent == 1, 'Server-ID 9 akzeptiert')
-reset() cb.onSimulationStop() put('DcsAtcVersion.txt', nil) cb.onChatMessage(LINE, 9)
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', nil) cb.onChatMessage(LINE, 9)
 check(#sent == 0 and #shown == 0, 'ohne Versionsdatei nichts')
+-- Server still on DCS-ATC sends the old sentence: understood the same way
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.23.18-alpha') put('DcsTheatreControlLang.txt', 'en') serverId = 1
+cb.onChatMessage('This server runs DCS-ATC 0.23.10-alpha. Talk to its controllers over SRS. If you have DCS-ATC installed, use the same version.', 1)
+check(sent[1] == 'ATC>~version 0.23.18-alpha' and #shown == 1 and shown[1]:find('0.23.10%-alpha'), 'alter Servertext (DCS-ATC): Meldung, gleicher Abgleich (' .. #sent .. ' gesendet)')
 print('OK   Mehrspieler-Versionsabgleich: Server nennt Version, Client Hinweis aelter/neuer + Meldung')

@@ -1,8 +1,10 @@
-# DCS-ATC Handbuch
+# DCS Theatre Control Handbuch
 
-DCS-ATC ist eine Sprach-Flugsicherung für DCS World. Über SRS übernimmt es Ground, Tower, Approach/Departure, ATIS, AWACS, Tanker, Range, Träger und Crew Chief an jedem Flugplatz der Karte. Du sprichst auf Englisch über SRS, nutzt das Funkrad, das F10-Menü oder den Multiplayer-Chat, und DCS-ATC antwortet mit Stimmen über SRS und mit Text im Spiel. Spracherkennung und Stimmen laufen offline auf deinem PC.
+*Früher DCS-ATC.*
 
-DCS-ATC spawnt keine Flugzeuge. Es übernimmt nur den Funk für Einheiten, die schon in deiner Mission sind, auch für solche, die die Mission später spawnt.
+DCS Theatre Control ist ein Sprachfunk-Dienst für DCS World. Über SRS übernimmt es Ground, Tower, Approach/Departure, ATIS, AWACS, Tanker, Range, Träger und Crew Chief an jedem Flugplatz der Karte. Du sprichst auf Englisch über SRS, nutzt das Funkrad, das F10-Menü oder den Multiplayer-Chat, und DCS Theatre Control antwortet mit Stimmen über SRS und mit Text im Spiel. Spracherkennung und Stimmen laufen offline auf deinem PC.
+
+DCS Theatre Control spawnt keine Flugzeuge. Es übernimmt nur den Funk für Einheiten, die schon in deiner Mission sind, auch für solche, die die Mission später spawnt.
 
 Funk ist Englisch: Alle Funksprüche, die du sagst oder hörst, stehen in diesem Handbuch auf Englisch. Die Erklärungen sind deutsch, Funkrad- und Menüeinträge stehen so da, wie sie in der deutschen Oberfläche heißen.
 
@@ -38,35 +40,35 @@ Die Beispiele verwenden das Rufzeichen Enfield 1-1 und schreiben viele Zahlen al
 
 ### Installation
 
-1. **DCS schließen** und `DCS-ATC-Setup.exe` starten.
+1. **DCS schließen** und `DCS-Theatre-Control-Setup.exe` starten.
    - **Windows SmartScreen** meldet eventuell „Der Computer wurde durch Windows geschützt“, weil das Setup neu und nicht signiert ist. Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
 2. **Sprache wählen** (Deutsch oder Englisch). Sie gilt für das Programmfenster, das Einstellungsfenster und das F10-Menü im Spiel. Der Funk ist immer Englisch. Später ändern: Setup erneut ausführen und die andere Sprache wählen, oder im Einstellungsfenster.
-3. **Admin-Abfrage für `MissionScripting.lua`.** Setup braucht Adminrechte nur für diese eine Windows-Abfrage (UAC). Damit fügt es eine Zeile in `<DCS-Ordner>\Scripts\MissionScripting.lua` ein. Diese Zeile lädt nur das DCS-ATC-Missionsskript. Missionen selbst bleiben gesperrt und haben weiter keinen Dateizugriff. Eine Sicherung liegt daneben als `MissionScripting.lua.vor-dcsatc`. Lehnst du ab, bekommt DCS-ATC keine Missionsdaten: kein F10-Menü, kein Rufzeichen aus dem Slot, kein KI-Verkehr. Nachholen mit **Startmenü → DCS-ATC → Nach DCS-Update reparieren**.
+3. **Admin-Abfrage für `MissionScripting.lua`.** Setup braucht Adminrechte nur für diese eine Windows-Abfrage (UAC). Damit fügt es eine Zeile in `<DCS-Ordner>\Scripts\MissionScripting.lua` ein. Diese Zeile lädt nur das DCS-Theatre-Control-Missionsskript. Missionen selbst bleiben gesperrt und haben weiter keinen Dateizugriff. Eine Sicherung liegt daneben als `MissionScripting.lua.vor-dcsatc`. Lehnst du ab, bekommt DCS Theatre Control keine Missionsdaten: kein F10-Menü, kein Rufzeichen aus dem Slot, kein KI-Verkehr. Nachholen mit **Startmenü → DCS Theatre Control → Nach DCS-Update reparieren**.
 4. **Tasten festlegen.** Auf der letzten Setup-Seite ist das Kästchen „Tasten festlegen (Funkrad, Push-to-Talk – Tastatur oder HOTAS)“ angehakt. Ein kleines Fenster fragt dann nacheinander zwei Tasten ab:
    - **Funkrad öffnen/schließen.** Taste oder HOTAS-Knopf drücken.
    - **Push-to-Talk.** Nur nötig, wenn du nicht über SRS sprichst. Taste oder HOTAS-Knopf drücken.
 
-   **Esc** behält jeweils den bisherigen Wert. Die neuen Tasten gelten ab dem nächsten Start von DCS-ATC. Jederzeit wiederholbar über **Startmenü → DCS-ATC → Tasten festlegen** oder das Einstellungsfenster.
+   **Esc** behält jeweils den bisherigen Wert. Die neuen Tasten gelten ab dem nächsten Start von DCS Theatre Control. Jederzeit wiederholbar über **Startmenü → DCS Theatre Control → Tasten festlegen** oder das Einstellungsfenster.
 5. **Einstellungen.** Ein zweites Häkchen, „Einstellungen öffnen (neue Optionen ansehen)“, öffnet am Ende das Einstellungsfenster, damit du nach einem Update neue Optionen siehst. Brauchst du es nicht, nimm das Häkchen weg.
-6. **Fertig.** Ab jetzt startet DCS-ATC mit jeder Mission von selbst und erscheint als kleines Konsolenfenster in der Taskleiste. Es schließt sich, wenn du die Mission verlässt oder DCS beendest. Lass das Fenster beim Fliegen offen.
+6. **Fertig.** Ab jetzt startet DCS Theatre Control mit jeder Mission von selbst und erscheint als kleines Konsolenfenster in der Taskleiste. Es schließt sich, wenn du die Mission verlässt oder DCS beendest. Lass das Fenster beim Fliegen offen.
 
-Setup installiert nach `%LOCALAPPDATA%\Programs\DCS-ATC` und legt diese Startmenü-Einträge an:
+Setup installiert nach `%LOCALAPPDATA%\Programs\DCS Theatre Control` (eine von DCS-ATC aktualisierte Installation bleibt in `%LOCALAPPDATA%\Programs\DCS-ATC`) und legt diese Startmenü-Einträge an:
 
 | Startmenü-Eintrag | Funktion |
 |---|---|
-| DCS-ATC starten | Startet die App von Hand. Normalerweise nicht nötig. |
+| DCS Theatre Control starten | Startet die App von Hand. Normalerweise nicht nötig. |
 | Tasten festlegen (Funkrad, Push-to-Talk) | Öffnet die Tastenabfrage aus Schritt 4. |
 | Einstellungen (Rufzeichen, Lautstärke, Funk) | Öffnet das Einstellungsfenster. |
-| Bodenpersonal (Standard) | Öffnet `DcsAtcOptions.lua` im Editor. |
+| Bodenpersonal (Standard) | Öffnet `DcsTheatreControlOptions.lua` im Editor. |
 | Nach DCS-Update reparieren | Passt `MissionScripting.lua` und `autoexec.lua` erneut an (Admin-Abfrage). |
 | Liesmich | Öffnet die kurze Liesmich-Datei. |
-| DCS-ATC deinstallieren | Entfernt DCS-ATC, auch die Zeilen, die es in `MissionScripting.lua`, `autoexec.lua` und `Export.lua` eingefügt hat. |
+| DCS Theatre Control deinstallieren | Entfernt DCS Theatre Control, auch die Zeilen, die es in `MissionScripting.lua`, `autoexec.lua` und `Export.lua` eingefügt hat. |
 
 Optional: Auf der Seite mit den Zusatzaufgaben legt das Kästchen „Desktop-Symbol für die Einstellungen“ eine Verknüpfung zum Einstellungsfenster auf den Desktop (standardmäßig nicht angehakt).
 
 #### Module wählen
 
-Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an, **Nur Flugsicherung** lässt Ground, Tower, Approach, ATIS und Center übrig, bei **Benutzerdefiniert** nimmst du raus, was du nicht brauchst:
+Setup fragt, welche Teile von DCS Theatre Control du willst. **Vollständig** hakt alles an, **Nur Flugsicherung** lässt Ground, Tower, Approach, ATIS und Center übrig, bei **Benutzerdefiniert** nimmst du raus, was du nicht brauchst:
 
 | Modul | Umfang |
 |---|---|
@@ -83,44 +85,44 @@ Setup fragt, welche Teile von DCS-ATC du willst. **Vollständig** hakt alles an,
 | CSAR | Abgeschossene Piloten, „will pick up“, Rauch und Leuchtkugel |
 | Prüfflug / Fluglehrer | Der Prüfflug mit dem Fluglehrer im Bordfunk |
 | Wingman-Sprachbefehle | „Two, go trail“, „Flight, engage“ und die Funkrad-Seite Flight / Wingman |
-| Missionsskripte | `DCSATC.say` und `DCSATC_CONFIG` einer Mission; abgewählt ignoriert die App sie und schreibt je Mal eine Logzeile |
+| Missionsskripte | `DCSTC.say` und `DCSTC_CONFIG` einer Mission; abgewählt ignoriert die App sie und schreibt je Mal eine Logzeile |
 
-Ein abgewähltes Modul schweigt, DCS-ATC hört seine Frequenz nicht ab, und es fehlt im Funkrad und im F10-Menü. Das passt, wenn im Mehrspieler ein echter Spieler AWACS oder Tower macht, oder wenn du nur Tanker und AWACS willst. Installiert werden immer alle Dateien. Radio Check, Say again und das Debriefing bleiben immer da.
+Ein abgewähltes Modul schweigt, DCS Theatre Control hört seine Frequenz nicht ab, und es fehlt im Funkrad und im F10-Menü. Das passt, wenn im Mehrspieler ein echter Spieler AWACS oder Tower macht, oder wenn du nur Tanker und AWACS willst. Installiert werden immer alle Dateien. Radio Check, Say again und das Debriefing bleiben immer da.
 
-Ändern kannst du die Module später im [Einstellungsfenster](#das-einstellungsfenster). Die App übernimmt das sofort, das F10-Menü ab der nächsten Mission. Ein Update behält deine Auswahl. Für eine stille Installation z. B. `DCS-ATC-Setup.exe /SILENT /COMPONENTS="atc,awacs"`. Ganz ausschalten ohne Deinstallieren: Haken **DCS-ATC aktiv** im Einstellungsfenster entfernen.
+Ändern kannst du die Module später im [Einstellungsfenster](#das-einstellungsfenster). Die App übernimmt das sofort, das F10-Menü ab der nächsten Mission. Ein Update behält deine Auswahl. Für eine stille Installation z. B. `DCS-Theatre-Control-Setup.exe /SILENT /COMPONENTS="atc,awacs"`. Ganz ausschalten ohne Deinstallieren: Haken **DCS Theatre Control aktiv** im Einstellungsfenster entfernen.
 
 #### Was Setup an DCS ändert
 
-- `Saved Games\DCS\Scripts\Hooks\DcsAtcHook.lua` startet DCS-ATC mit jeder Mission und reicht Funkrad-Anfragen anderer Spieler an den Host weiter.
-- `Saved Games\DCS\Scripts\DcsAtc\` enthält das Missionsskript, die Standardoptionen (`DcsAtcOptions.lua`), die Sprachdatei und die Modulliste (`DcsAtcModules.txt`).
-- `Saved Games\DCS\Scripts\DcsAtcExport.lua` plus eine Zeile am Ende von `Export.lua` schickt die Daten deines eigenen Flugzeugs an DCS-ATC. Andere Export-Skripte wie SRS oder Tacview bleiben unberührt.
+- `Saved Games\DCS\Scripts\Hooks\DcsTheatreControlHook.lua` startet DCS Theatre Control mit jeder Mission und reicht Funkrad-Anfragen anderer Spieler an den Host weiter.
+- `Saved Games\DCS\Scripts\DcsTheatreControl\` enthält das Missionsskript, die Standardoptionen (`DcsTheatreControlOptions.lua`), die Sprachdatei und die Modulliste (`DcsTheatreControlModules.txt`).
+- `Saved Games\DCS\Scripts\DcsTheatreControlExport.lua` plus eine Zeile am Ende von `Export.lua` schickt die Daten deines eigenen Flugzeugs an DCS Theatre Control. Andere Export-Skripte wie SRS oder Tacview bleiben unberührt.
 - Eine Zeile in `<DCS-Ordner>\Scripts\MissionScripting.lua` (siehe Schritt 3) und eine am Ende von `<DCS-Ordner>\Scripts\autoexec.lua` (Rottenflieger-Befehle per Sprache).
 
-Ist dein Saved-Games-Ordner verschoben, etwa auf ein anderes Laufwerk, findet Setup ihn trotzdem. Findet Setup `Saved Games\DCS` gar nicht, fragt es nach deinem DCS-Ordner in Saved Games, also dem Ordner mit `Config` und `Scripts`. Gibt es nur `Saved Games\DCS.openbeta`, nimmt Setup diesen. Gibt es beide, nehmen Setup und DCS-ATC den, in den DCS zuletzt sein Log geschrieben hat (`Logs\dcs.log`).
+Ist dein Saved-Games-Ordner verschoben, etwa auf ein anderes Laufwerk, findet Setup ihn trotzdem. Findet Setup `Saved Games\DCS` gar nicht, fragt es nach deinem DCS-Ordner in Saved Games, also dem Ordner mit `Config` und `Scripts`. Gibt es nur `Saved Games\DCS.openbeta`, nimmt Setup diesen. Gibt es beide, nehmen Setup und DCS Theatre Control den, in den DCS zuletzt sein Log geschrieben hat (`Logs\dcs.log`).
 
 #### Installation auf einem Dedicated Server
 
-DCS-ATC läuft auch auf einem PC mit DCS Dedicated Server (`DCS_server.exe`), an dem niemand sitzt. Im Setup die Aufgabe **„Dedicated Server“** ankreuzen. Auf einem PC nur mit Dedicated Server wählt Setup sie selbst. Alle Schritte stehen unter [Dedicated Server einrichten](#dedicated-server-einrichten).
+DCS Theatre Control läuft auch auf einem PC mit DCS Dedicated Server (`DCS_server.exe`), an dem niemand sitzt. Im Setup die Aufgabe **„Dedicated Server“** ankreuzen. Auf einem PC nur mit Dedicated Server wählt Setup sie selbst. Alle Schritte stehen unter [Dedicated Server einrichten](#dedicated-server-einrichten).
 
 ### SRS einrichten
 
-**SRS muss auf dem PC installiert sein, auf dem DCS-ATC läuft, und dessen SRS-Server muss auf diesem PC laufen.** DCS-ATC hört alle Spieler über diesen lokalen SRS-Server und sendet seine Lotsen darüber.
+**SRS muss auf dem PC installiert sein, auf dem DCS Theatre Control läuft, und dessen SRS-Server muss auf diesem PC laufen.** DCS Theatre Control hört alle Spieler über diesen lokalen SRS-Server und sendet seine Lotsen darüber.
 
-- **SRS-Ordner finden.** DCS-ATC nimmt `SrsPath` aus `config.jsonc`, Standard `C:\Program Files\DCS-SimpleRadio-Standalone`. Ist das kein gültiger SRS-Ordner, versucht DCS-ATC der Reihe nach:
+- **SRS-Ordner finden.** DCS Theatre Control nimmt `SrsPath` aus `config.jsonc`, Standard `C:\Program Files\DCS-SimpleRadio-Standalone`. Ist das kein gültiger SRS-Ordner, versucht DCS Theatre Control der Reihe nach:
   1. die SRS-Installation aus der Registry,
   2. den Ordner eines laufenden SRS-Clients oder -Servers.
 
-  Selbst wählen: **Einstellungen → SRS-Ordner → „…“**. Ein gültiger SRS-Ordner enthält `ExternalAudio\DCS-SR-ExternalAudio.exe`. Du kannst auch den Unterordner `Client` oder `Server` oder eine der SRS-`.exe` angeben und den Pfad mit Anführungszeichen einfügen. DCS-ATC erkennt den Aufbau ab SRS 2.2 (Unterordner `Client\`, `Server\`, `ExternalAudio\`) und den älteren mit allem in einem Ordner.
-- **Server und Client starten.** Startet DCS-ATC als Host, startet es den SRS-Server und dann den SRS-Client, sofern sie nicht schon laufen. Fehlt einer davon im SRS-Ordner, meldet die Konsole: `SRS-Server nicht gefunden in "…" – SrsPath in config.jsonc bzw. Einstellungen prüfen.`
-- **Automatisch verbinden.** Ist der SRS-Client noch nicht verbunden, lässt DCS-ATC ihn mit dem lokalen Server verbinden (`127.0.0.1`, Port aus der `server.cfg` des Servers, normalerweise 5002). Dazu nutzt es denselben Auto-Connect-Weg wie der SRS-DCS-Hook, bis zu drei Versuche. Einen schon verbundenen Client fasst es nie an, auch wenn er mit einem anderen Server verbunden ist.
+  Selbst wählen: **Einstellungen → SRS-Ordner → „…“**. Ein gültiger SRS-Ordner enthält `ExternalAudio\DCS-SR-ExternalAudio.exe`. Du kannst auch den Unterordner `Client` oder `Server` oder eine der SRS-`.exe` angeben und den Pfad mit Anführungszeichen einfügen. DCS Theatre Control erkennt den Aufbau ab SRS 2.2 (Unterordner `Client\`, `Server\`, `ExternalAudio\`) und den älteren mit allem in einem Ordner.
+- **Server und Client starten.** Startet DCS Theatre Control als Host, startet es den SRS-Server und dann den SRS-Client, sofern sie nicht schon laufen. Fehlt einer davon im SRS-Ordner, meldet die Konsole: `SRS-Server nicht gefunden in "…" – SrsPath in config.jsonc bzw. Einstellungen prüfen.`
+- **Automatisch verbinden.** Ist der SRS-Client noch nicht verbunden, lässt DCS Theatre Control ihn mit dem lokalen Server verbinden (`127.0.0.1`, Port aus der `server.cfg` des Servers, normalerweise 5002). Dazu nutzt es denselben Auto-Connect-Weg wie der SRS-DCS-Hook, bis zu drei Versuche. Einen schon verbundenen Client fasst es nie an, auch wenn er mit einem anderen Server verbunden ist.
   - Erfolg: `SRS-Client mit 127.0.0.1:5002 verbunden.`
   - Fehlschlag: `SRS-Client hat sich nicht verbunden – im Client 127.0.0.1:5002 eintragen und Connect drücken.`
   - Abschalten mit `"SrsAutoConnect": false`.
-- **Eigener SRS-Server.** Startest du den SRS-Server selbst (Dedicated Server mit eigenem SRS), setze `"SrsStart": false` in `config.jsonc`. DCS-ATC startet dann weder SRS-Server noch SRS-Client und nutzt den laufenden Server. Dieselbe Option gibt es auch als Haken auf der Seite SRS der Einstellungen.
-- **Multiplayer.** Alle verbinden ihren SRS-Client mit dem SRS-Server auf dem PC des Hosts, also dem PC mit DCS-ATC.
+- **Eigener SRS-Server.** Startest du den SRS-Server selbst (Dedicated Server mit eigenem SRS), setze `"SrsStart": false` in `config.jsonc`. DCS Theatre Control startet dann weder SRS-Server noch SRS-Client und nutzt den laufenden Server. Dieselbe Option gibt es auch als Haken auf der Seite SRS der Einstellungen.
+- **Multiplayer.** Alle verbinden ihren SRS-Client mit dem SRS-Server auf dem PC des Hosts, also dem PC mit DCS Theatre Control.
 - **Frequenzen rasten.** Alle Frequenzen sind AM.
   - **Flugplätze** nutzen ihre eigene DCS-Frequenz, die auf der F10-Karte. Ground, Tower und Approach teilen sie sich, UHF oder VHF geht beides. Beispiele Kaukasus: Kutaisi 263.0 / 134.0, Senaki 261.0 / 132.0, Batumi 260.0 / 131.0.
-  - **Andere Stationen** haben Standardwerte: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5. Hat ein AWACS, Tanker, Träger, JTAC oder FAC(A) in der Mission eine eigene Frequenz, gilt diese. Mit `"AwacsMissionFreq": false` in der config.jsonc bleibt das AWACS von DCS-ATC auf seiner `"AWACS"`-Frequenz, egal was die Mission sagt. Das DCS-eigene AWACS behält die Missionsfrequenz, seine eingebauten Rufe mischen sich dann nicht mit DCS-ATC, und die AWACS-Wegpunktaktion (Datenlink) kann in der Mission bleiben.
+  - **Andere Stationen** haben Standardwerte: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5. Hat ein AWACS, Tanker, Träger, JTAC oder FAC(A) in der Mission eine eigene Frequenz, gilt diese. Mit `"AwacsMissionFreq": false` in der config.jsonc bleibt das AWACS von DCS Theatre Control auf seiner `"AWACS"`-Frequenz, egal was die Mission sagt. Das DCS-eigene AWACS behält die Missionsfrequenz, seine eingebauten Rufe mischen sich dann nicht mit DCS Theatre Control, und die AWACS-Wegpunktaktion (Datenlink) kann in der Mission bleiben.
   - **Das Funkrad** zeigt in der obersten Ebene die Frequenz jeder Station. Rot mit ✗ heißt: keines deiner SRS-Funkgeräte ist darauf gerastet.
 - **Du hörst nur, worauf du gerastet bist.** Lotsen senden auf ihrer Frequenz. Ein Lotsenspruch erscheint zusätzlich als Text für deine Gruppe, aber nur, wenn eines deiner Funkgeräte auf dieser Frequenz steht. Kennt SRS deine Funkgeräte nicht, siehst du allen Text.
 - **Reichweite und Sichtlinie.** Lotsen senden mit ihrem Standort: der Platz (Antenne 30 m darüber), die Einheit von AWACS, Tanker oder JTAC, KI-Flüge aus ihrem Flugzeug. Hat der SRS-Server *Sichtlinie* (line of sight) oder *Reichweite* (distance limit) an, hörst du einen Tower hinter dem Berg oder eine zu weit entfernte Station nicht. Sind beide aus, ändert sich nichts. Das Center hat keinen Standort (es steht für ein Netz aus Antennen), die Trägerstationen auch nicht. SRS prüft die Sichtlinie etwa zweimal pro Sekunde, der erste Moment eines Spruchs kann also noch durchkommen. Abschalten: **Einstellungen → Lotsen senden mit Standort** (`"StationPositions": false`).
@@ -135,11 +137,11 @@ DCS-ATC läuft auch auf einem PC mit DCS Dedicated Server (`DCS_server.exe`), an
 | `Rücktaste` | Eine Ebene zurück. |
 | `Esc` | Rad schließen. |
 | `+` / `-` | Rad größer oder kleiner (wird gespeichert). |
-| `Druck` (Rad offen) | Screenshot mit Rad, gespeichert in `Bilder\DCS-ATC`. |
+| `Druck` (Rad offen) | Screenshot mit Rad, gespeichert in `Bilder\DCS Theatre Control`. |
 | HOTAS (falls belegt) | Rad-Knopf öffnet und schließt das Rad. Hat hoch/runter bewegt die Markierung, rechts wählt, links geht zurück. |
 | Push-to-Talk, Standard rechte `Strg` | Nur, wenn SRS nicht verbunden ist. Mit SRS sprichst du mit deiner normalen SRS-Sprechtaste. |
 
-Alle Funkrad-Einträge stehen unter [Funkrad](#funkrad). Das F10-Funkmenü **DCS-ATC** bietet dieselben Einträge im Spiel. In VR siehst du das Desktop-Rad nicht, deshalb erscheint es zusätzlich als Text im Spiel (siehe [Funkrad als Text im Spiel](#funkrad-als-text-im-spiel-vr)).
+Alle Funkrad-Einträge stehen unter [Funkrad](#funkrad). Das F10-Funkmenü **DCS Theatre Control** bietet dieselben Einträge im Spiel. In VR siehst du das Desktop-Rad nicht, deshalb erscheint es zusätzlich als Text im Spiel (siehe [Funkrad als Text im Spiel](#funkrad-als-text-im-spiel-vr)).
 
 ### Dein erster Flug: Kaltstart in Kutaisi
 
@@ -267,13 +269,13 @@ Rollst du ohne Rollfreigabe weiter (schneller als 5 kt und mehr als 150 m von de
 
 ## Wege zu funken
 
-Du kannst DCS-ATC auf vier Wegen ansprechen und sie im Flug beliebig mischen:
+Du kannst DCS Theatre Control auf vier Wegen ansprechen und sie im Flug beliebig mischen:
 
 | Weg | Was du tust | Für wen |
 |---|---|---|
 | **Sprechen über SRS** | SRS-Sprechtaste auf der Lotsenfrequenz drücken und Englisch sprechen | Alle in der Mission, auch Multiplayer-Mitspieler |
 | **Funkrad** | Rad-Taste drücken und einen Spruch mit Zifferntasten oder HOTAS wählen | Missions-Host und Einzelspieler (Mitspieler bekommen ein eingeschränktes Rad, siehe unten) |
-| **F10-Menü** | DCS-Funkmenü → **F10 Andere → DCS-ATC** | Jeder Spieler-Slot der Mission |
+| **F10-Menü** | DCS-Funkmenü → **F10 Andere → DCS Theatre Control** | Jeder Spieler-Slot der Mission |
 | **Chat-Text** | Im Multiplayer-Chat `ATC>` und dann den Spruch tippen | Nur Multiplayer |
 
 Egal welcher Weg: Die Lotsen antworten gleich, per Stimme über SRS auf ihrer Frequenz und als Text im Spiel.
@@ -282,11 +284,11 @@ Egal welcher Weg: Die Lotsen antworten gleich, per Stimme über SRS auf ihrer Fr
 
 #### So funktioniert es
 
-DCS-ATC hört über SRS mit. Funkgerät auf eine Lotsenfrequenz rasten, die normale **SRS-Sprechtaste** halten und sprechen. Eine eigene Taste brauchst du nicht. Die Spracherkennung läuft offline auf deiner CPU und braucht ein paar Sekunden pro Spruch.
+DCS Theatre Control hört über SRS mit. Funkgerät auf eine Lotsenfrequenz rasten, die normale **SRS-Sprechtaste** halten und sprechen. Eine eigene Taste brauchst du nicht. Die Spracherkennung läuft offline auf deiner CPU und braucht ein paar Sekunden pro Spruch.
 
 - **Sprache:** nur Englisch.
 - **Modulation:** AM (`"Modulation": "AM"`). Frequenzen von 30 bis 88 MHz und von 156 bis 174 MHz sind immer FM, wie an den echten Funkgeräten (ARC-182, ARC-210), zum Beispiel eine Range auf 173.3.
-- **SRS wird für dich gestartet.** DCS-ATC startet SRS-Server und -Client, falls sie nicht laufen, und verbindet einen noch nicht verbundenen Client (siehe [SRS einrichten](#srs-einrichten)).
+- **SRS wird für dich gestartet.** DCS Theatre Control startet SRS-Server und -Client, falls sie nicht laufen, und verbindet einen noch nicht verbundenen Client (siehe [SRS einrichten](#srs-einrichten)).
 - `"SrsListen": true` schaltet das Mithören ein. Mit `false` geht nur die Sprechtaste unten.
 
 #### Die Frequenz wählt den Lotsen
@@ -319,7 +321,7 @@ Du hörst (und siehst) nur, worauf du gerastet bist. Lotsensprüche erscheinen a
 
 #### Dein Rufzeichen
 
-- **Herkunft:** DCS-ATC nimmt dein Rufzeichen aus deinem **DCS-Slot**, aus „Enfield11“ wird **Enfield 1-1**. Lotsen sprechen es „Enfield one one“, in einer Rotte „Enfield one one flight“.
+- **Herkunft:** DCS Theatre Control nimmt dein Rufzeichen aus deinem **DCS-Slot**, aus „Enfield11“ wird **Enfield 1-1**. Lotsen sprechen es „Enfield one one“, in einer Rotte „Enfield one one flight“.
 - **Slots ohne westliches Rufzeichen:** der erste solche Spieler bekommt `"Callsign"` aus config.jsonc (Standard `"Enfield 1-1"`). Weitere werden mit ihrem Spielernamen angesprochen.
 - **Eigenes Rufzeichen:** `"MyCallsign"` setzen (Standard `""` = aus DCS) oder Einstellungsfenster → *Eigenes Rufzeichen*. Format: Name und zwei Ziffern, etwa `Viper 1-1`. Es ersetzt das Slot-Rufzeichen des Spielers an diesem PC (Host); andere Spieler behalten ihres.
 - **Rufzeichen aus dem Unitnamen:** `"CallsignFromUnit": true` oder Einstellungsfenster → *Rufzeichen aus dem Unitnamen der Mission*. Heißt die Unit in der Mission wie ein Rufzeichen (`VICTORY 9-1`, `WOLF-2-1`), wirst du so gerufen („Victory 9-1“) statt mit dem DCS-Rufzeichen (etwa Pontiac). Andere Unitnamen (`Aerial-1-1`, `F-4E ADVERSARIES NELLIS 1-1`) behalten das DCS-Rufzeichen. Gilt für alle Spieler, „MyCallsign“ geht für den Host vor. Gilt auch für KI-Flugzeuge: Ein KI-Flug, AWACS oder Tanker, dessen Unit `SENTRY 1-1` heißt, wird Sentry gerufen, und du kannst ihn so anrufen („Sentry, Enfield 1-1, picture“).
@@ -376,21 +378,21 @@ Wenn der Lotse dich nicht versteht:
 - Mit dem Stationsnamen beginnen, dann das Rufzeichen. Die Erkennung kennt dein Rufzeichen, die Stationsnamen des aktuellen und der anderen Plätze der Karte. Nimm den Stationsnamen wie in DCS („Kutaisi Tower“, „Minvody Approach“).
 - ICAO-Zahlen werden verstanden: „niner“, „tree“, „fower“, „fife“, „decimal“. Ziffernweise („two five“) und ganze Zahlen („25“) gehen beide, ebenso „6,000“, „flight level one five zero“, „angels 15“ und „cherubs 5“.
 - Eine Nachricht pro Spruch. Kurz und Standard schlägt lang und kreativ.
-- Klappt ein Spruch immer wieder nicht, nimm Funkrad oder F10-Menü. Sie senden genau den Text, den DCS-ATC erwartet.
+- Klappt ein Spruch immer wieder nicht, nimm Funkrad oder F10-Menü. Sie senden genau den Text, den DCS Theatre Control erwartet.
 
 #### Push-to-Talk ohne SRS
 
-Ist SRS nicht verbunden, nimmt DCS-ATC mit eigener Taste vom Mikrofon auf:
+Ist SRS nicht verbunden, nimmt DCS Theatre Control mit eigener Taste vom Mikrofon auf:
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | `"PttKey"` | `163` | Virtual-Key-Code. 163 = rechte Strg, 165 = rechte Alt, 161 = rechte Umschalt, 112–123 = F1–F12. Tipp: dieselbe Taste wie deine SRS-Sprechtaste. |
-| `"PttJoystick"` / `"PttButton"` | `-1` / `1` | HOTAS-Knopf. -1 = aus. Nummern herausfinden: `DcsAtc.exe --buttons` starten und den Knopf drücken. |
+| `"PttJoystick"` / `"PttButton"` | `-1` / `1` | HOTAS-Knopf. -1 = aus. Nummern herausfinden: `DcsTheatreControl.exe --buttons` starten und den Knopf drücken. |
 | `"MicName"` | `""` | Teil des Mikrofonnamens (etwa `"FDUCE"`). Leer = Windows-Standard. Auch im Einstellungsfenster → *Mikrofon (nur ohne SRS)*. |
 
 Aufnahmen unter einer halben Sekunde werden ignoriert. Ist SRS verbunden, wird diese Taste ignoriert, damit dein Spruch nicht doppelt verarbeitet wird.
 
-Rad-Taste und Sprechtaste legst du per Tastendruck fest: Startmenü → **DCS-ATC → Tasten festlegen (Funkrad, Push-to-Talk)** oder Einstellungsfenster → *Tasten festlegen …*. Esc behält die bisherige Taste. Neue Tasten gelten ab dem nächsten Start von DCS-ATC.
+Rad-Taste und Sprechtaste legst du per Tastendruck fest: Startmenü → **DCS Theatre Control → Tasten festlegen (Funkrad, Push-to-Talk)** oder Einstellungsfenster → *Tasten festlegen …*. Esc behält die bisherige Taste. Neue Tasten gelten ab dem nächsten Start von DCS Theatre Control.
 
 ### Funkrad
 
@@ -411,7 +413,7 @@ Das Rad ist ein eigenes Fenster, das immer im Vordergrund über dem DCS-Fenster 
 | `Rücktaste` | Eine Ebene zurück. In der obersten Ebene schließt sie das Rad. |
 | `Esc` | Schließen |
 | `+` / `-` (Haupttasten oder Ziffernblock) | Radgröße in Schritten von 0,05 zwischen 0,25 und 0,95 der DCS-Fensterhöhe. Die neue Größe wird als `"WheelSize"` gespeichert (Standard `0.45`). |
-| `Druck` | Screenshot mit Rad, gespeichert als `Bilder\DCS-ATC\DCS-ATC-<Datum>-<Uhrzeit>.png`. Das Rad bleibt offen. |
+| `Druck` | Screenshot mit Rad, gespeichert als `Bilder\DCS Theatre Control\DCS-Theatre-Control-<Datum>-<Uhrzeit>.png`. Das Rad bleibt offen. |
 
 Solange das Rad offen ist, gehen diese Tasten nur ans Rad, nicht an DCS. Wechselst du weg von DCS (Alt+Tab), schließt sich das Rad.
 
@@ -554,11 +556,11 @@ Die IFR-Liste zeigt nahe Plätze; Träger und dein aktueller Platz stehen nicht 
 | Vektor nächster Platz | `vector to nearest airfield` | In der Luft |
 | Check out | `checking out` | Eingecheckt |
 
-**JTAC:** Check in, Ready to copy, Readback (DCS-ATC ergänzt die Zeilen 4 und 6 und die Einschränkungen), Say again 9-line, Mark / laser (request mark, roter, grüner, weißer, oranger oder blauer Rauch, Illumination, Sparkle, Laser on; Farben und Illumination nur vom Boden-JTAC), Tally, In und Off (DCS-ATC ergänzt die Richtung), Check out. Für die Markierungsart muss nichts in die Mission. Details unter [JTAC und FAC(A)](#jtac-und-faca).
+**JTAC:** Check in, Ready to copy, Readback (DCS Theatre Control ergänzt die Zeilen 4 und 6 und die Einschränkungen), Say again 9-line, Mark / laser (request mark, roter, grüner, weißer, oranger oder blauer Rauch, Illumination, Sparkle, Laser on; Farben und Illumination nur vom Boden-JTAC), Tally, In und Off (DCS Theatre Control ergänzt die Richtung), Check out. Für die Markierungsart muss nichts in die Mission. Details unter [JTAC und FAC(A)](#jtac-und-faca).
 
 **Tanker:** Request rejoin (in der Luft, vor dem Rejoin), Visual (im Rejoin), Observation (im Rejoin und in der Beobachtung), Pre-contact (`pre contact`), Refuel complete (nach „cleared to join“), Abort (ab dem Rejoin, beendet das Betanken wie Refuel complete) und Say position (in der Luft).
 
-**Carrier:** Marshal check in (in der Luft, DCS-ATC setzt deinen vollständigen Check-in ein) und Pigeons (in der Luft); nach dem Marshal-Check-in: See you at (`see you at angels`), Initial, Commencing, Platform, Ball, Clara. Einzelheiten unter [Carrier-Betrieb](#carrier-betrieb).
+**Carrier:** Marshal check in (in der Luft, DCS Theatre Control setzt deinen vollständigen Check-in ein) und Pigeons (in der Luft); nach dem Marshal-Check-in: See you at (`see you at angels`), Initial, Commencing, Platform, Ball, Clara. Einzelheiten unter [Carrier-Betrieb](#carrier-betrieb).
 
 **Notfall**
 
@@ -571,7 +573,7 @@ Die IFR-Liste zeigt nahe Plätze; Träger und dein aktueller Platz stehen nicht 
 | Flameout, high key | `flameout, high key` (an Tower; echter Flameout, gilt als Notfall; danach Enter: `low key, gear down`) |
 | Notfall beenden | `cancel emergency` |
 
-Die Pilotenstimme ergänzt Position, Höhe und Kurs, und DCS-ATC wählt den nächsten geeigneten eigenen Platz (möglichst mit mindestens 1800 m Bahn):
+Die Pilotenstimme ergänzt Position, Höhe und Kurs, und DCS Theatre Control wählt den nächsten geeigneten eigenen Platz (möglichst mit mindestens 1800 m Bahn):
 
 > *MAYDAY MAYDAY MAYDAY, Kutaisi Approach, Enfield 1 1, engine failure, 20 miles west of Kutaisi, 6000 feet, heading 090, request immediate landing.*
 
@@ -591,15 +593,15 @@ Die Pilotenstimme ergänzt Position, Höhe und Kurs, und DCS-ATC wählt den näc
 
 #### Funkrad im Multiplayer (Mitspieler)
 
-Mitspieler mit installiertem DCS-ATC bekommen das Rad auch (gleiche Taste). Ihre Anfragen gehen über den DCS-Chat an den Host, niemand sieht diese Chatzeilen. Das geht auch auf einem Dedicated Server. Das Mitspieler-Rad hat keinen ENTER-Vorschlag, zeigt keine Frequenzen (nur der Host kennt die Platz- und `frequencies.jsonc`-Frequenzen), hat keine Range- und Carrier-Einträge und keinen VR-Text im Spiel. Es kennt auch deinen Flugzustand nicht und zeigt deshalb alle Einträge wie bisher (Approach ohne Say again und Request higher, höchstens 9). Siehe [Client-Modus](#client-modus-mitspieler-mit-eigenem-dcs-atc).
+Mitspieler mit installiertem DCS Theatre Control bekommen das Rad auch (gleiche Taste). Ihre Anfragen gehen über den DCS-Chat an den Host, niemand sieht diese Chatzeilen. Das geht auch auf einem Dedicated Server. Das Mitspieler-Rad hat keinen ENTER-Vorschlag, zeigt keine Frequenzen (nur der Host kennt die Platz- und `frequencies.jsonc`-Frequenzen), hat keine Range- und Carrier-Einträge und keinen VR-Text im Spiel. Es kennt auch deinen Flugzustand nicht und zeigt deshalb alle Einträge wie bisher (Approach ohne Say again und Request higher, höchstens 9). Siehe [Client-Modus](#client-modus-mitspieler-mit-eigenem-dcs-theatre-control).
 
 ### Funkrad als Text im Spiel (VR)
 
-Eine VR-Brille zeigt nur DCS, das Overlay siehst du dort nicht. DCS-ATC kann das Rad als Text oben im Spielbild spiegeln, nur für dein Flugzeug sichtbar:
+Eine VR-Brille zeigt nur DCS, das Overlay siehst du dort nicht. DCS Theatre Control kann das Rad als Text oben im Spielbild spiegeln, nur für dein Flugzeug sichtbar:
 
 ```
 ENTER ▸ Tower: ready for departure
-DCS-ATC – Tower
+DCS Theatre Control – Tower
    1 Ready for departure
 > 2 Ready, closed pattern
    3 Initial
@@ -617,13 +619,13 @@ DCS-ATC – Tower
 
 Dieselbe Wahl im Einstellungsfenster → *Funkrad im Spiel (VR)*: Text automatisch / Text immer / aus / Rad als Bild (Test).
 
-**Das grafische Rad im Spiel (Test).** Mit `"WheelInGame": "window"` zeigt DCS selbst das Rad als Bild in der Bildschirmmitte, dasselbe Rad wie das Desktop-Overlay, anstelle des Texts. Es ist ein Fenster der DCS-Oberfläche, sollte also auch im Headset erscheinen, ohne ein weiteres Programm. Es zeigt das Rad nur an; bedient wird es mit denselben Tasten bzw. HOTAS wie bisher. DCS muss nach der Installation dieser Version gestartet worden sein. Das ist eine erste Fassung, in DCS und in VR noch nicht getestet: Erscheint nichts, steht in `dcs.log` eine Zeile, die mit `DcsAtcHook: Rad-Fenster` beginnt.
+**Das grafische Rad im Spiel (Test).** Mit `"WheelInGame": "window"` zeigt DCS selbst das Rad als Bild in der Bildschirmmitte, dasselbe Rad wie das Desktop-Overlay, anstelle des Texts. Es ist ein Fenster der DCS-Oberfläche, sollte also auch im Headset erscheinen, ohne ein weiteres Programm. Es zeigt das Rad nur an; bedient wird es mit denselben Tasten bzw. HOTAS wie bisher. DCS muss nach der Installation dieser Version gestartet worden sein. Das ist eine erste Fassung, in DCS und in VR noch nicht getestet: Erscheint nichts, steht in `dcs.log` eine Zeile, die mit `DcsTheatreControlHook: Rad-Fenster` beginnt.
 
 **Das grafische Rad in VR (OpenKneeboard).** Die Seite `http://localhost:18600/wheel` zeigt dasselbe Rad wie das Desktop-Overlay, solange es offen ist, auf durchsichtigem Hintergrund, und nichts, solange es zu ist. In OpenKneeboard einen Tab vom Typ „Web Dashboard“ mit dieser Adresse anlegen. Bedient wird das Rad mit denselben Tasten bzw. HOTAS wie bisher. Wer es nutzt, kann *Funkrad im Spiel (VR)* auf aus stellen. Die Seite kommt vom Server des [Lagebilds](#lagebild-im-browser), `MapPort` darf also nicht 0 sein. Mit OpenKneeboard noch nicht getestet, Rückmeldungen sind willkommen.
 
 ### F10-Menü
 
-In jeder Mission mit DCS-ATC bekommt jede Spielergruppe **F10 Andere → DCS-ATC**. Teilen sich mehrere Spieler eine Gruppe, bekommt jeder ein eigenes Untermenü mit seinem Rufzeichen. Die Menüsprache folgt deiner Wahl im Setup (Deutsch oder Englisch).
+In jeder Mission mit DCS Theatre Control bekommt jede Spielergruppe **F10 Andere → DCS Theatre Control**. Teilen sich mehrere Spieler eine Gruppe, bekommt jeder ein eigenes Untermenü mit seinem Rufzeichen. Die Menüsprache folgt deiner Wahl im Setup (Deutsch oder Englisch).
 
 | Untermenü | Einträge |
 |---|---|
@@ -639,11 +641,11 @@ In jeder Mission mit DCS-ATC bekommt jede Spielergruppe **F10 Andere → DCS-ATC
 
 F10-Sprüche werden wie Rad-Sprüche behandelt, mit Pilotenstimme und Platzwahl. Das F10-Menü hat dieselben Gruppen, Namen und Texte wie das Rad, höchstens 9 Einträge je Ebene; *Allgemein → Platz wählen* listet die 8 nächsten eigenen oder neutralen Plätze, wie sie beim Aufbau deines Menüs lagen (Träger: das Rad nehmen oder den Namen sagen). Das Rad blendet Einträge aus, die zu deinem Flugzustand nicht passen, F10 zeigt immer alle; ein unpassender Ruf wird wie gewohnt beantwortet (z. B. *unable*).
 
-Läuft DCS-ATC nicht, kommt *„DCS-ATC läuft nicht – Startmenü -> DCS-ATC starten, dann erneut senden.“*
+Läuft DCS Theatre Control nicht, kommt *„DCS Theatre Control läuft nicht – Startmenü -> DCS Theatre Control starten, dann erneut senden.“*
 
 ### Tippen im Chat (Multiplayer)
 
-In einer Multiplayer-Mission geht eine Chatnachricht, die mit `ATC>` beginnt, an DCS-ATC beim Host statt in den Chat. Es gehen dieselben Texte wie im Rad:
+In einer Multiplayer-Mission geht eine Chatnachricht, die mit `ATC>` beginnt, an DCS Theatre Control beim Host statt in den Chat. Es gehen dieselben Texte wie im Rad:
 
 ```
 ATC>Ground: request taxi
@@ -672,7 +674,7 @@ Enfield 1-1: Kutaisi Tower, Enfield 1 1, ready for departure.
 
 ### Stimmen, Funkklang und Sprechtempo
 
-Die Stimmen sind Piper-Modelle im Ordner `models` der Installation (`%LOCALAPPDATA%\Programs\DCS-ATC\models`). Ändern in config.jsonc:
+Die Stimmen sind Piper-Modelle im Ordner `models` der Installation (`%LOCALAPPDATA%\Programs\DCS Theatre Control\models`). Ändern in config.jsonc:
 
 ```jsonc
 "Voices": {
@@ -694,7 +696,7 @@ So funktionieren die Werte:
 
 - **`@` setzt die Tonhöhe:** `@0.88` = tiefer, `@1.05` = höher.
 - **`|` nennt mehrere Stimmen:** jede Station (etwa „Kolkhi Tower“) behält eine davon, benachbarte Plätze klingen verschieden.
-- **`"random"` nimmt eine zufällige Stimme:** jede Station bekommt bei jedem Start eine der installierten Stimmen (ohne die Pilotenstimme) und behält sie, solange DCS-ATC läuft. Im Einstellungsfenster: *Zufällig*.
+- **`"random"` nimmt eine zufällige Stimme:** jede Station bekommt bei jedem Start eine der installierten Stimmen (ohne die Pilotenstimme) und behält sie, solange DCS Theatre Control läuft. Im Einstellungsfenster: *Zufällig*.
 - **Fehlende Stimmen:** fehlt eine Stimmdatei, wird eine vorhandene genommen (sonst `en_US-ryan-medium`). Mehr Stimmen: huggingface.co/rhasspy/piper-voices.
 - **Crew:** der Crew Chief am Parkplatz, der über deine Bordsprechanlage spricht.
 - **Carrier:** nicht in der Vorlage; der Standard `"en_US-ryan-medium@0.97|en_GB-alan-medium@1.02"` wird automatisch ergänzt.
@@ -704,25 +706,25 @@ So funktionieren die Werte:
 |---|---|---|
 | `"RadioFx"` | `true` | Funkklang an/aus. Im Gefecht kommen Sprüche schneller und klingen wie ein übersteuertes Maskenmikrofon. |
 | `"RadioFxStyle"` | `"realistic"` | `"realistic"`: Kompressor und leicht übersteuerte Stimme wie der Sprachbegrenzer im Funkgerät, danach schmaler Bandpass (300–2700 Hz, je zwei Filterstufen) mit nasaler Anhebung bei 1,3 kHz, Rauschen im Band, kurzes Squelch-Rauschen am Anfang und Ende. `"classic"`: der klare Klang bis 0.23.29 (Bandpass, leises Rauschen, Squelch-Ende). `"strong"`: hart begrenzt, nasaler, schmaleres Band, das Rauschen wird leiser, während der Lotse spricht. `"extreme"`: wie strong, dazu Körnung, Knacken und leichtes Fading. Strong und extreme haben ein eigenes Band. |
-| `"RadioText"` | `true` | Funksprüche auch als DCS-Text im Bild. Zahlen stehen dort als Ziffern (heading 045, 251.5, Enfield 1-1), die Stimme spricht sie weiter Ziffer für Ziffer. `false` = nur Stimme; Hinweise von DCS-ATC kommen weiter als Text. |
+| `"RadioText"` | `true` | Funksprüche auch als DCS-Text im Bild. Zahlen stehen dort als Ziffern (heading 045, 251.5, Enfield 1-1), die Stimme spricht sie weiter Ziffer für Ziffer. `false` = nur Stimme; Hinweise von DCS Theatre Control kommen weiter als Text. |
 | `"Volume"` | `0.6` | Lautstärke der Lotsen in SRS (0–1). Senken, wenn die Stimmen zu laut sind. |
 | `"ElevenLabsSpeed"` | `1.1` | Standard-Tempo der ElevenLabs-Stimmen ohne eigenes Tempo, unabhängig von `SpeechRate`: 1 = ElevenLabs-Normal, größer = schneller. Nur in der Config; das Tempo je Rolle steht in der Stimmentabelle (0,80 bis 1,50) und wird als `"id@1.3"` in `ElevenVoices` gespeichert. |
 | `"SpeechRate"` | `0.85` | Sprechtempo: 1 = Piper-Standard, kleiner = schneller, größer = langsamer. Der Regler im Einstellungsfenster geht von 0,70 bis 1,50. Alle Stimmen sind auf dasselbe Tempo abgeglichen. |
 | `"ReplyPause"` | `1.5` | Sekunden Pause zwischen zwei Sprüchen auf einer Frequenz (Pilot → Lotse → Readback). Regler im Einstellungsfenster: 0–5 s. |
 
-Lautstärke, Tempo, Pause, Funkklang und Pilotenstimme gelten sofort nach dem Speichern im Einstellungsfenster (Startmenü → **DCS-ATC → Einstellungen**).
+Lautstärke, Tempo, Pause, Funkklang und Pilotenstimme gelten sofort nach dem Speichern im Einstellungsfenster (Startmenü → **DCS Theatre Control → Einstellungen**).
 
 ### ElevenLabs-Stimmen (optional)
 
 Statt Piper kann eine Lotsenrolle mit einer Stimme aus deinem eigenen ElevenLabs-Konto sprechen. Standardmäßig ist das aus; ohne Schlüssel ändert sich nichts.
 
-- **Eigenes Konto und Schlüssel:** Einen API-Schlüssel auf elevenlabs.io erstellen und im Einstellungsfenster eintragen (Seite Stimmen, Gruppe *ElevenLabs*) oder als `ElevenLabsKey` in der `config.jsonc`. Den ganzen Schlüssel (beginnt mit sk_) gleich kopieren, ElevenLabs zeigt ihn nur einmal. DCS-ATC nutzt den Schlüssel des PCs, auf dem es läuft, also des Mission-Hosts. Jede Installation hat ihren eigenen. Der Schlüssel braucht die Rechte *Text to Speech*, *Voices* (lesen) und *User* (lesen).
+- **Eigenes Konto und Schlüssel:** Einen API-Schlüssel auf elevenlabs.io erstellen und im Einstellungsfenster eintragen (Seite Stimmen, Gruppe *ElevenLabs*) oder als `ElevenLabsKey` in der `config.jsonc`. Den ganzen Schlüssel (beginnt mit sk_) gleich kopieren, ElevenLabs zeigt ihn nur einmal. DCS Theatre Control nutzt den Schlüssel des PCs, auf dem es läuft, also des Mission-Hosts. Jede Installation hat ihren eigenen. Der Schlüssel braucht die Rechte *Text to Speech*, *Voices* (lesen) und *User* (lesen).
 - **Stimmen wählen:** **Verbinden** lädt die Stimmen deines Kontos (auch Bibliotheksstimmen, die du hinzugefügt hast) und das Restkontingent. Je Rolle (Tower, Ground, Approach, …) eine Stimme oder *Piper (wie oben)* wählen. ▶ spricht eine Probe. In der `config.jsonc` stehen die Stimmen-IDs in `ElevenVoices`, etwa `"Tower": "idA|idB"`; mit `|` behält jede Station eine davon, wie bei `Voices`. Pilotenstimmen bleiben immer Piper.
-- **Modell:** das Flash-Modell `eleven_flash_v2_5` (das schnellste ElevenLabs-Modell, in vielen Tarifen pro Zeichen günstiger als die anderen). Das Sprechtempo stellst du je Rolle in der Stimmentabelle ein (Spalte neben der Stimme, gespeichert als `"id@1.3"` in `ElevenVoices`; ohne eigenes Tempo gilt `ElevenLabsSpeed`; 1 = normal, größer = schneller; über den 1,2, die die API erlaubt, hilft DCS-ATC per ffmpeg nach), unabhängig von `SpeechRate`; Gefechts- und AWACS-Sprüche kommen schneller.
+- **Modell:** das Flash-Modell `eleven_flash_v2_5` (das schnellste ElevenLabs-Modell, in vielen Tarifen pro Zeichen günstiger als die anderen). Das Sprechtempo stellst du je Rolle in der Stimmentabelle ein (Spalte neben der Stimme, gespeichert als `"id@1.3"` in `ElevenVoices`; ohne eigenes Tempo gilt `ElevenLabsSpeed`; 1 = normal, größer = schneller; über den 1,2, die die API erlaubt, hilft DCS Theatre Control per ffmpeg nach), unabhängig von `SpeechRate`; Gefechts- und AWACS-Sprüche kommen schneller.
 - **Kontingent:** Das Einstellungsfenster zeigt die verbleibenden Zeichen und das Rücksetzdatum. Bei jedem Start mit Schlüssel steht dasselbe als eine Zeile im Log.
 - **Kosten:** ElevenLabs rechnet nach Zeichen ab. Der kostenlose Tarif mit 10.000 Zeichen im Monat reicht für etwa ein bis zwei Stunden Funk. Kurze feste Sätze werden während einer Sitzung zwischengespeichert.
-- **Keine Mehrkosten:** DCS-ATC hört bei den im Tarif enthaltenen Zeichen auf und nutzt nie kostenpflichtige Zusatzzeichen. ElevenLabs wird nur genutzt, solange das Restkontingent bekannt ist (beim Start und alle 5 Minuten gelesen, mit jedem gesprochenen Text verringert). Ist das Kontingent nicht lesbar, etwa weil dem Key die Berechtigung *User (read)* fehlt, spricht Piper. Ein Text, der länger ist als der Rest, wird von Piper gesprochen; bleibt weniger als 1 % des Tarifs (mindestens 500 Zeichen), zeigt DCS-ATC einen Hinweis im Spiel und nutzt für den Rest der Sitzung Piper. Zusätzlich bei ElevenLabs ein Kreditlimit am API-Key setzen und die nutzungsbasierte Abrechnung im Konto aus lassen.
-- **Ausweichen:** Ohne Internet spricht bei einem fehlgeschlagenen Aufruf die Piper-Stimme der Rolle. Wird der Schlüssel abgelehnt oder ist das Kontingent aufgebraucht, zeigt DCS-ATC einen Hinweis im Spiel und nutzt für den Rest der Sitzung Piper. Speichern im Einstellungsfenster versucht es erneut.
+- **Keine Mehrkosten:** DCS Theatre Control hört bei den im Tarif enthaltenen Zeichen auf und nutzt nie kostenpflichtige Zusatzzeichen. ElevenLabs wird nur genutzt, solange das Restkontingent bekannt ist (beim Start und alle 5 Minuten gelesen, mit jedem gesprochenen Text verringert). Ist das Kontingent nicht lesbar, etwa weil dem Key die Berechtigung *User (read)* fehlt, spricht Piper. Ein Text, der länger ist als der Rest, wird von Piper gesprochen; bleibt weniger als 1 % des Tarifs (mindestens 500 Zeichen), zeigt DCS Theatre Control einen Hinweis im Spiel und nutzt für den Rest der Sitzung Piper. Zusätzlich bei ElevenLabs ein Kreditlimit am API-Key setzen und die nutzungsbasierte Abrechnung im Konto aus lassen.
+- **Ausweichen:** Ohne Internet spricht bei einem fehlgeschlagenen Aufruf die Piper-Stimme der Rolle. Wird der Schlüssel abgelehnt oder ist das Kontingent aufgebraucht, zeigt DCS Theatre Control einen Hinweis im Spiel und nutzt für den Rest der Sitzung Piper. Speichern im Einstellungsfenster versucht es erneut.
 - **Datenschutz:** Der Text des Funkspruchs geht an ElevenLabs. Der Schlüssel wird aus dem Diagnose-Zip und aus den Logs entfernt.
 
 ### Höhenmesser-Einstellung: hPa oder inHg
@@ -741,11 +743,11 @@ Dieselbe Wahl im Einstellungsfenster → *Höhenmesser-Einstellung*: automatisch
 
 ### Bahnbefeuerung
 
-DCS schaltet die Befeuerung eines Platzes erst ein, wenn jemand dessen eingebauten DCS-Lotsen anfunkt. Das erledigt DCS-ATC im Hintergrund, indem es kurz das DCS-Funkmenü bedient. Du musst den DCS-Lotsen nicht selbst rufen.
+DCS schaltet die Befeuerung eines Platzes erst ein, wenn jemand dessen eingebauten DCS-Lotsen anfunkt. Das erledigt DCS Theatre Control im Hintergrund, indem es kurz das DCS-Funkmenü bedient. Du musst den DCS-Lotsen nicht selbst rufen.
 
 **Wann es passiert:**
 
-- Du bist Missions-Host (oder fliegst allein) und arbeitest in DCS-ATC mit einem Platz.
+- Du bist Missions-Host (oder fliegst allein) und arbeitest in DCS Theatre Control mit einem Platz.
 - Du bist innerhalb von 20 NM um diesen Platz und im Anflug (Approach, Initial, Platzrunde, Landefreigabe) oder am Boden beim Rollen zum Start oder am Rollhalt.
 - Es ist Dämmerung oder Nacht (Sonne tiefer als 6° über dem Horizont) oder IFR-Wetter.
 - Höchstens einmal alle 15 Minuten je Platz und Lage.
@@ -761,11 +763,11 @@ DCS schaltet die Befeuerung eines Platzes erst ein, wenn jemand dessen eingebaut
 | `"RunwayLights"` | `"silent"` | `"silent"` = Licht an, der DCS-Lotse bleibt stumm. `"dcs"` = die Antwort des DCS-Lotsen ist 15 Sekunden hörbar. `"off"` = nie. |
 | `"CommsKey"` | `43` | DCS-Funkmenü-Taste als Scancode (43 = `\` auf US-Tastaturen, `#` auf deutschen). `0` = aus. Diese Taste bedient auch das DCS-Tankermenü. |
 
-Die Befeuerung gibt es auch im Einstellungsfenster → *Bahnbefeuerung (nachts)*: stumm / mit DCS-Lotse (hörbar) / aus. Sie gilt ab dem nächsten Start von DCS-ATC.
+Die Befeuerung gibt es auch im Einstellungsfenster → *Bahnbefeuerung (nachts)*: stumm / mit DCS-Lotse (hörbar) / aus. Sie gilt ab dem nächsten Start von DCS Theatre Control.
 
 ## Flugplatz-ATC
 
-DCS-ATC stellt an jedem Platz der Karte ATIS, Ground, Tower, Approach und Departure. Es nutzt nur Einheiten, die schon in der Mission sind, und spawnt nie Flugzeuge. Dieses Kapitel deckt den Platzbetrieb vom Anlassen bis zum Parken ab.
+DCS Theatre Control stellt an jedem Platz der Karte ATIS, Ground, Tower, Approach und Departure. Es nutzt nur Einheiten, die schon in der Mission sind, und spawnt nie Flugzeuge. Dieses Kapitel deckt den Platzbetrieb vom Anlassen bis zum Parken ab.
 
 ### Plätze, Rufnamen und Frequenzen
 
@@ -777,7 +779,7 @@ DCS-ATC stellt an jedem Platz der Karte ATIS, Ground, Tower, Approach und Depart
 
 **Frequenzen**
 
-- **Jeder Platz hat seine eigene Frequenz.** DCS-ATC liest UHF und VHF jedes Platzes von der DCS-Karte. Ground, Tower und Approach teilen sich diese Frequenzen, wie in DCS. Plätze, die in DCS nur eine VHF-Frequenz haben (fast die ganze Karte Persischer Golf, etwa Abu Dhabi Intl 119.2), nutzen diese. Plätze ganz ohne DCS-Frequenz nutzen die Lotsenfrequenzen aus `config.jsonc` (siehe unten).
+- **Jeder Platz hat seine eigene Frequenz.** DCS Theatre Control liest UHF und VHF jedes Platzes von der DCS-Karte. Ground, Tower und Approach teilen sich diese Frequenzen, wie in DCS. Plätze, die in DCS nur eine VHF-Frequenz haben (fast die ganze Karte Persischer Golf, etwa Abu Dhabi Intl 119.2), nutzen diese. Plätze ganz ohne DCS-Frequenz nutzen die Lotsenfrequenzen aus `config.jsonc` (siehe unten).
   - Weil sie sich die Frequenz teilen, nennt eine Übergabe keine neue Frequenz: „contact Kutaisi Tower“.
   - Rufst du den falschen Lotsen, antwortet der richtige auf derselben Frequenz.
 - **ATIS** sendet auf eigener Frequenz, Standard 263.5 (siehe [ATIS](#atis)).
@@ -792,7 +794,7 @@ DCS-ATC stellt an jedem Platz der Karte ATIS, Ground, Tower, Approach und Depart
 
 **Wenn die Karte keine Frequenzdaten hat**
 
-Findet DCS-ATC deine DCS-Installation oder die Funkdaten der Karte nicht, nimmt es die Lotsenfrequenzen aus `config.jsonc`:
+Findet DCS Theatre Control deine DCS-Installation oder die Funkdaten der Karte nicht, nimmt es die Lotsenfrequenzen aus `config.jsonc`:
 
 ```jsonc
 "Frequencies": { "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, ... }
@@ -806,7 +808,7 @@ In `frequencies.jsonc` kannst du einem Platz für jeden Lotsen (ATIS, Ground, To
 
 **Mit welchem Platz du sprichst**
 
-DCS-ATC wählt den Platz in dieser Reihenfolge:
+DCS Theatre Control wählt den Platz in dieser Reihenfolge:
 
 1. Der Platz, den du nennst: „Batumi Tower, Enfield 1-1, …“. Ein Name nach „contact …“ zählt nicht.
 2. Der Platz, den du im Funkrad unter **Allgemein → Platz wählen** gewählt hast. Die Wahl gilt bis zur Landung.
@@ -814,7 +816,7 @@ DCS-ATC wählt den Platz in dieser Reihenfolge:
 4. Der Platz, mit dem du schon arbeitest. Nach dem Abflug bis zur Abmeldung, höchstens 25 NM.
 5. Der nächste eigene oder neutrale Platz.
 
-Über SRS hört DCS-ATC auf den Frequenzen deines aktuellen Platzes und der zwei nächsten mit.
+Über SRS hört DCS Theatre Control auf den Frequenzen deines aktuellen Platzes und der zwei nächsten mit.
 
 **Falsche Station gerufen**
 
@@ -826,7 +828,7 @@ DCS-ATC wählt den Platz in dieser Reihenfolge:
 - **Format:** Station, dein Rufzeichen, Nachricht. „Kutaisi Ground, Enfield 1-1, request startup.“
 - **Dein Rufzeichen** kommt aus deinem DCS-Slot oder aus `MyCallsign` in den Einstellungen.
 - **Rotten:** Spieler derselben Gruppe im Verband werden als Rotte angesprochen („Enfield one one flight“). Freigaben gelten für die ganze Rotte.
-- **KI-Verkehr am Platz:** KI-Flugzeuge und -Hubschrauber deiner Seite, deren Missionsroute an einem Platz beginnt oder mit einer Landung dort endet, funken mit Ground, Tower und Approach auf der Frequenz dieses Platzes: Rollanfrage, sobald sie losrollen, Startfreigabe, „inbound for landing“, Landefreigabe, Rollen zum Abstellplatz. Hubschrauber bekommen „air taxi“ und „cleared for takeoff from present position“ und landen ohne Bahn. DCS-ATC spricht nur für sie. Sie fliegen ihre Route aus dem Missionseditor und werden weder gestartet noch in die Warteschleife geschickt. Du hörst sie, wenn sie nah bei dir oder in der Landefolge direkt vor oder hinter dir sind, oder wenn du die Platzfrequenz in SRS eingestellt hast und höchstens 50 NM entfernt bist. Bei einem MAYDAY am Platz schweigen sie. Die Pilotenseite dieser Rufe folgt `"AiChatter"` (Standard `true`).
+- **KI-Verkehr am Platz:** KI-Flugzeuge und -Hubschrauber deiner Seite, deren Missionsroute an einem Platz beginnt oder mit einer Landung dort endet, funken mit Ground, Tower und Approach auf der Frequenz dieses Platzes: Rollanfrage, sobald sie losrollen, Startfreigabe, „inbound for landing“, Landefreigabe, Rollen zum Abstellplatz. Hubschrauber bekommen „air taxi“ und „cleared for takeoff from present position“ und landen ohne Bahn. DCS Theatre Control spricht nur für sie. Sie fliegen ihre Route aus dem Missionseditor und werden weder gestartet noch in die Warteschleife geschickt. Du hörst sie, wenn sie nah bei dir oder in der Landefolge direkt vor oder hinter dir sind, oder wenn du die Platzfrequenz in SRS eingestellt hast und höchstens 50 NM entfernt bist. Bei einem MAYDAY am Platz schweigen sie. Die Pilotenseite dieser Rufe folgt `"AiChatter"` (Standard `true`).
 - **Readbacks, „say again“, „confirm“, Radio Check und „unable“** gehen bei jedem Lotsen gleich: siehe [Grundlegende Phrasen](#grundlegende-phrasen).
 - **Wie du sendest** (SRS, Sprechtaste, Funkrad, F10, Chat): siehe [Wege zu funken](#wege-zu-funken).
 
@@ -848,7 +850,7 @@ Die ATIS sendet dauerhaft für jeden Platz mit einem Spieler im Umkreis von 40 N
 
 ### Bahnwahl
 
-- **Wind bis 3,5 m/s (etwa 7 kt):** die DCS-Hauptbahn ist aktiv. Nutzen KI-Flugzeuge bei schwachem Wind die Gegenrichtung, folgt DCS-ATC ihnen. Lande- und Startrichtung lernt DCS-ATC getrennt: landet die KI an einem Ende der Bahn und startet am anderen (Nellis: Landung 21, Start 03), macht DCS-ATC es genauso, und das ATIS nennt beide.
+- **Wind bis 3,5 m/s (etwa 7 kt):** die DCS-Hauptbahn ist aktiv. Nutzen KI-Flugzeuge bei schwachem Wind die Gegenrichtung, folgt DCS Theatre Control ihnen. Lande- und Startrichtung lernt DCS Theatre Control getrennt: landet die KI an einem Ende der Bahn und startet am anderen (Nellis: Landung 21, Start 03), macht DCS Theatre Control es genauso, und das ATIS nennt beide.
 - **Stärkerer Wind:** die Bahn mit dem meisten Gegenwind. So landet auch die DCS-KI.
 - **Parallelbahnen** heißen nach Lage L/R/C, etwa 30L/30R. Landungen gehen auf die Seite der Hauptbahn.
 - **Wann die Bahn wechselt:** nur, solange du parkst oder nicht mit dem Platz arbeitest. Ein laufendes Verfahren behält seine Bahn.
@@ -1249,7 +1251,7 @@ Approach und Departure halten dich von anderem Verkehr fern, Spieler wie KI. Die
 - **Endanflug:** 3 NM hinter dem Vordermann, 5 NM hinter einem Heavy. Kommst du zu nah: „reduce speed to 170 knots for spacing.“ In der Platzrunde: „extend downwind, number two“, und „go around“, wenn die Bahn nicht rechtzeitig frei ist.
 - **Reihenfolge:** Ab zwei Flugzeugen in der Platzrunde warten Anflüge in der Warteschleife mit erwarteter Anflugzeit.
 - **Letztes Mittel:** die Verkehrswarnung mit Ausweichkurs und Ausweichhöhe, siehe unten.
-- KI-Flugzeuge fliegen, wie DCS sie fliegt; DCS-ATC steuert sie im Flug nicht. Du wirst um sie herum gestaffelt.
+- KI-Flugzeuge fliegen, wie DCS sie fliegt; DCS Theatre Control steuert sie im Flug nicht. Du wirst um sie herum gestaffelt.
 
 #### Verkehrsinformationen und Verkehrswarnungen
 
@@ -1332,7 +1334,7 @@ Auf Normandie, Ärmelkanal und den Weltkrieg-II-Karten gibt es kein Center, auf 
 - **Sektorwechsel:** Gibt es mehrere Sektoren, kommt „contact Nellis Control two seven zero decimal zero“, sobald du in einen anderen fliegst.
 - **Eigener AWACS in Reichweite:** siehe oben.
 
-**Mehrere Sektoren** (`CenterSectors`): Jeder Eintrag hat Name, Frequenz, Mittelpunkt (`Lat`/`Lon` auf jeder Karte, oder `X`/`Z` in Metern), `RadiusNm` und wahlweise `Side` („blue“ oder „red“). Es gilt der nächste Mittelpunkt, in dessen Radius du bist. Ohne passenden Sektor gilt das Center der Karte. `Lat`/`Lon` sind im Kaukasus exakt; auf anderen Karten rechnet DCS-ATC sie mit den Koordinaten der Mission um (etwa 100 m genau), sie gelten also ab den ersten Missionsdaten. Sektoren können auch in `frequencies.jsonc` stehen, als `"CenterSectors": [ … ]` (Beispiele oben in der Datei), über den Karten-Überschriften für jede Karte oder unter einer Karten-Überschrift nur für diese. Sie kommen zu denen aus config.jsonc dazu.
+**Mehrere Sektoren** (`CenterSectors`): Jeder Eintrag hat Name, Frequenz, Mittelpunkt (`Lat`/`Lon` auf jeder Karte, oder `X`/`Z` in Metern), `RadiusNm` und wahlweise `Side` („blue“ oder „red“). Es gilt der nächste Mittelpunkt, in dessen Radius du bist. Ohne passenden Sektor gilt das Center der Karte. `Lat`/`Lon` sind im Kaukasus exakt; auf anderen Karten rechnet DCS Theatre Control sie mit den Koordinaten der Mission um (etwa 100 m genau), sie gelten also ab den ersten Missionsdaten. Sektoren können auch in `frequencies.jsonc` stehen, als `"CenterSectors": [ … ]` (Beispiele oben in der Datei), über den Karten-Überschriften für jede Karte oder unter einer Karten-Überschrift nur für diese. Sie kommen zu denen aus config.jsonc dazu.
 
 **Eigener GCI oder CRC** (`"Gci": true` in einem `CenterSectors`-Eintrag): Der Eintrag ist dann ein Radarlotse am Boden statt eines Centers, zum Beispiel ein CRC auf Cold War Germany: `{ "Name": "Backlight", "Freq": 262.1, "Lat": 50.1, "Lon": 8.4, "RadiusNm": 120, "Side": "blue", "Gci": true }`. In seinem Radius arbeitet er wie das AWACS unter eigenem Namen und eigener Frequenz: Check-in, Picture, BOGEY DOPE, Vektoren, Übergabe nach dem Abflug. Er antwortet, wenn kein AWACS deiner Seite in der Luft ist, oder wenn du ihn bei laufendem AWACS auf seiner eigenen Frequenz rufst. Er sieht, was die Radare deiner Seite sehen (AWACS, Frühwarnradare der Mission).
 
@@ -1407,7 +1409,7 @@ Mit `"AirspaceWatch": false` bleiben nur die Sicherheitssprüche. Keine „possi
 
 ### Transponder (IFF)
 
-DCS-ATC liest deinen Transponder aus SRS: den Mode-3-Code, die IDENT-Taste und Mode 4. SRS bekommt ihn bei Modulen mit IFF-Export aus dem Cockpit, sonst aus dem SRS-Overlay. Ohne SRS entfällt alles hier.
+DCS Theatre Control liest deinen Transponder aus SRS: den Mode-3-Code, die IDENT-Taste und Mode 4. SRS bekommt ihn bei Modulen mit IFF-Export aus dem Cockpit, sonst aus dem SRS-Overlay. Ohne SRS entfällt alles hier.
 
 - **Squawk 7700** wird immer bemerkt (nach 5 s, ein nur durchgedrehter Code zählt nicht): *„Enfield one one, Kutaisi Approach, observed squawk 7700, say nature of emergency.“* Danach erklärst du den Notfall wie gewohnt (siehe [Notfälle](#notfälle)). Hast du ihn schon erklärt, kommt nichts weiter.
 - **VFR-Code** beim Abmelden: *„squawk 7000“*, auf den US-Karten (Nevada, Marianen) *„squawk VFR“* (1200).
@@ -1470,20 +1472,20 @@ Das Debriefing sammelt:
 - die Zahl der vom Lotsen abgelehnten Sprüche
 - Einträge von Range, Tanker, Träger und AWACS
 
-Parkst du nach einem Flug, wird es automatisch gezeigt und unter `%LOCALAPPDATA%\Programs\DCS-ATC\debrief\<Datum>_<Uhrzeit>_<Rufzeichen>.txt` gespeichert. Jederzeit abrufbar über Rad oder F10 **Allgemein → Debriefing / Log → Debriefing**.
+Parkst du nach einem Flug, wird es automatisch gezeigt und unter `%LOCALAPPDATA%\Programs\DCS Theatre Control\debrief\<Datum>_<Uhrzeit>_<Rufzeichen>.txt` gespeichert. Jederzeit abrufbar über Rad oder F10 **Allgemein → Debriefing / Log → Debriefing**.
 
-Gibt es den Dateinamen schon, erhält der nächste Bericht die Endung `-2.txt`, dann `-3.txt`. Ist der Zielordner gesperrt, legt DCS-ATC den fertigen Bericht unter `%LOCALAPPDATA%\DCS-ATC\pending-debriefs` ab. Die laufende App versucht den Export alle 30 Sekunden erneut, auch nach einem Neustart. Der Flug zählt dabei einmal im Logbuch. Meldet die App „nur im Arbeitsspeicher“, stelle vor dem Beenden den Schreibzugriff wieder her.
+Gibt es den Dateinamen schon, erhält der nächste Bericht die Endung `-2.txt`, dann `-3.txt`. Ist der Zielordner gesperrt, legt DCS Theatre Control den fertigen Bericht unter `%LOCALAPPDATA%\DCS Theatre Control\pending-debriefs` ab. Die laufende App versucht den Export alle 30 Sekunden erneut, auch nach einem Neustart. Der Flug zählt dabei einmal im Logbuch. Meldet die App „nur im Arbeitsspeicher“, stelle vor dem Beenden den Schreibzugriff wieder her.
 
 **Arten von Verstößen:** Start ohne Freigabe; Bahn ohne Freigabe betreten; Landung ohne Freigabe; Landung nach Durchstartanweisung; Luftraumverletzung; Bahn ohne Freigabe überquert; aus der Reihenfolge genommen; Rollen ohne Freigabe; Anflug ohne Kontakt; keine Landemeldung; Durchstarten ohne Meldung; kein Check-in bei Departure (IFR); kein Check-in bei Approach nach dem Fehlanflug; keine Meldung „leaving the control zone“; keine Meldung „clear of the zone“. Träger, Tanker und Range tragen eigene ein (Approach-Zeit ohne „commencing“ verstrichen, Kontakt bzw. Annäherung an einen Tanker ohne Freigabe, kein „off“ auf der Range).
 
 **Logbuch**
 
-Jeder Flug, der mit dem Debriefing endet, kommt ins Logbuch `%LOCALAPPDATA%\Programs\DCS-ATC\logbook.json`, eins je Spielername. Die letzte Zeile des Debriefings zeigt die Summen, zum Beispiel `Logbuch (12 Flüge): 9:40 h (FA-18C_hornet 7:10, F-16C_50 2:30), 23 Landungen (4 nachts) an 6 Plätzen, 9 Platzrunden, 11 Traps (3 nachts, 2 Case III), Boarding Rate 85 %, GPA 3.12, 2 Bolter, 5 Tankerkontakte, 1 Verstoß`.
+Jeder Flug, der mit dem Debriefing endet, kommt ins Logbuch `%LOCALAPPDATA%\Programs\DCS Theatre Control\logbook.json`, eins je Spielername. Die letzte Zeile des Debriefings zeigt die Summen, zum Beispiel `Logbuch (12 Flüge): 9:40 h (FA-18C_hornet 7:10, F-16C_50 2:30), 23 Landungen (4 nachts) an 6 Plätzen, 9 Platzrunden, 11 Traps (3 nachts, 2 Case III), Boarding Rate 85 %, GPA 3.12, 2 Bolter, 5 Tankerkontakte, 1 Verstoß`.
 
 - **Was zählt:** Flugzeit je Muster (vom ersten Mal über 30 m bis zum Debriefing), Landebewertungen je Platz, Platzrunden, LSO-Noten (ein Trap mit Seil, ein Bolter, GPA über alle benoteten Anflüge), Tankerkontakte, Range-Anflüge und Verstöße. Boarding Rate = Traps / (Traps + Bolter).
 - **Nacht** ist nach dem Ende der bürgerlichen Dämmerung (Sonne mehr als 6° unter dem Horizont). Landebewertungen und LSO-Noten bei Nacht stehen im Debriefing mit „(Nacht)“, Case-III-Traps mit „(Case III)“.
 - **Meilensteine** stehen als eigene Zeilen, zum Beispiel `Meilenstein: erste Nachtlandung`, `Meilenstein: erster Case-III-Trap`, `Meilenstein: 100. Landung`, `Meilenstein: erster Tankerkontakt`, `Meilenstein: erster Flug mit F-16C_50`, `Meilenstein: 10 Flugstunden`.
-- **Neu anfangen:** `logbook.json` löschen. Ist die Datei nicht lesbar, lässt DCS-ATC sie unverändert und sagt das im Debriefing.
+- **Neu anfangen:** `logbook.json` löschen. Ist die Datei nicht lesbar, lässt DCS Theatre Control sie unverändert und sagt das im Debriefing.
 
 ### Prüfflug
 
@@ -1579,7 +1581,7 @@ Enter im Rad sendet immer den vorgeschlagenen nächsten Spruch oder die Antwort 
 
 ### Warbirds / WWII
 
-DCS-ATC hat einen 1944-Modus für Warbirds, gebaut aus dem Community-Addon DCS-ATC-WWII von boatmpls (GPL-3.0). Er gilt je Pilot: eine P-51 auf dem Kaukasus bekommt 1944-Funk, eine F-16 daneben bleibt modern. Die Einstellung `"Warbirds"` in der config.jsonc entscheidet, wer als Warbird-Pilot zählt:
+DCS Theatre Control hat einen 1944-Modus für Warbirds, gebaut aus dem Community-Addon DCS-ATC-WWII von boatmpls (GPL-3.0). Er gilt je Pilot: eine P-51 auf dem Kaukasus bekommt 1944-Funk, eine F-16 daneben bleibt modern. Die Einstellung `"Warbirds"` in der config.jsonc entscheidet, wer als Warbird-Pilot zählt:
 
 - `"auto"` (Standard): die Karte ist Normandy, The Channel oder Marianas WWII, oder dein Flugzeugtyp ist P-51, TF-51, P-47, F4U, Bf 109, FW 190, Spitfire, I-16, Mosquito, C-47, A-20, B-17 oder Ju 88.
 - `"on"`: immer. `"off"`: nie.
@@ -1589,7 +1591,7 @@ Was sich für einen Warbird-Piloten ändert (Teil 1 des Modus, nur Funk):
 - **Einheiten:** Geschwindigkeiten vom Lotsen kommen in Meilen pro Stunde („reduce speed to 205 miles per hour“), der Höhenmesser in inHg („altimeter two niner niner two“), außer `"AltimeterUnit"` steht auf `"hpa"`.
 - **Kein Instrumentenflug:** ein VFR-Abflug wird nie abgelehnt, weil der Platz IFR hat, und es gibt kein „advise ready to copy IFR clearance“, kein ILS und keine Instrumentenbedingungen in der ATIS.
 - **Kein Radardienst:** keine Squawk-Codes, kein „radar service terminated“, keine Warnungen vor Mindesthöhe, Gelände oder „check altitude“. Aus „radar contact“ wird „receiving you“.
-- **1944-Wortlaut:** Ground, Approach und Departure eines Platzes melden sich alle als „<Platz> Tower“, der AWACS oder die GCI als „Fighter Control“. Deine Sprüche und die Antworten nutzen die 1944-Phrasen, zum Beispiel „request permission to start engines“, „ready for takeoff“, „cleared to start engines“, „clear the runway when able“, „bandit“ statt „bogey“, „formation“ statt „group“. Das ändert, was du hörst und liest, nicht, was DCS-ATC versteht.
+- **1944-Wortlaut:** Ground, Approach und Departure eines Platzes melden sich alle als „<Platz> Tower“, der AWACS oder die GCI als „Fighter Control“. Deine Sprüche und die Antworten nutzen die 1944-Phrasen, zum Beispiel „request permission to start engines“, „ready for takeoff“, „cleared to start engines“, „clear the runway when able“, „bandit“ statt „bogey“, „formation“ statt „group“. Das ändert, was du hörst und liest, nicht, was DCS Theatre Control versteht.
 - **Platzrunde:** auf den WWII-Karten bekommt ein Platz ohne Chart-Daten 1000 ft über dem Platz als Platzrundenhöhe (sonst 1500 ft).
 - **Erkennung:** „finals“, „tallyho“, „dispersal“, „injun“ und „request bandit dope“ werden verstanden (für alle).
 - **Charts:** `charts\charts-warbirds.jsonc` (90 Plätze Normandy und Channel von boatmpls) wird wie deine eigenen `charts*.jsonc` geladen.
@@ -1600,9 +1602,9 @@ Teil 2, Funkrad und F10-Menü eines Warbird-Piloten:
 - **Nichts Modernes:** keine Einträge für IFR-Clearance, Progressive Taxi, ILS / Geradeausanflug, Platzrundenmeldungen (Initial, Overhead, Base), Tanker, Center, PAN PAN, ATIS und Prüfflug.
 - **Ein „Tower“-Menü:** Ground, Tower und Approach sind zusammengelegt. In der Luft beginnt es mit **Inbound**, **Request Permission to Land** und **Clear of Traffic**; am Boden siehst du Start-up, Taxi und Ready for Takeoff. Die drei senden die vorhandenen Anrufe Inbound, Landeanfrage und „leaving the pattern“.
 - **Flight / Wingman:** Rejoin Formation, Cover Me, Engage Bandits, Attack My Target, Attack Ground Targets, Finger Four und Return to Base gehen wie die gesprochenen Befehle an deine KI-Rottenflieger (nur auf diesem PC, derselbe Weg über das DCS-Funkmenü).
-- **Streckenlotse (standardmäßig aus):** mit `"WarbirdCenter": true` in der config.jsonc bekommen die WWII-Karten einen Lotsen „Neptune Control“ (Normandy), „Channel Control“ (The Channel) oder „Forager Control“ (Marianas WWII), oder deinen eigenen `CenterSectors`-Eintrag ohne `"Gci"`. Er macht, was das Center auf anderen Karten macht: Check-in für Flight Following, Radarkontakt und die Übergabe an den Tower deines Ziels, im 1944-Wortlaut mit dem SCR-522-Klang. Die „Center“-Einträge erscheinen dann im Funkrad; fürs F10-Menü setze `warbirdCenter = true` in `DcsAtcOptions.lua`. Fighter Control bleibt wie es ist.
+- **Streckenlotse (standardmäßig aus):** mit `"WarbirdCenter": true` in der config.jsonc bekommen die WWII-Karten einen Lotsen „Neptune Control“ (Normandy), „Channel Control“ (The Channel) oder „Forager Control“ (Marianas WWII), oder deinen eigenen `CenterSectors`-Eintrag ohne `"Gci"`. Er macht, was das Center auf anderen Karten macht: Check-in für Flight Following, Radarkontakt und die Übergabe an den Tower deines Ziels, im 1944-Wortlaut mit dem SCR-522-Klang. Die „Center“-Einträge erscheinen dann im Funkrad; fürs F10-Menü setze `warbirdCenter = true` in `DcsTheatreControlOptions.lua`. Fighter Control bleibt wie es ist.
 - **Fighter Control:** der AWACS-Eintrag, mit den 1944-Namen und ohne Sort-, Tanker- und Gefechtsmeldungen.
-- **F10-Menü:** gleiche Beschriftungen und dieselben ausgeblendeten Einträge, je Spieler beim Aufbau des Menüs entschieden (WWII-Karte oder Warbird-Typ). Das F10-Menü kennt die Einstellung `"Warbirds"` der config.jsonc nicht; um es dort zu erzwingen, setze `warbirds = "on"` oder `"off"` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua`.
+- **F10-Menü:** gleiche Beschriftungen und dieselben ausgeblendeten Einträge, je Spieler beim Aufbau des Menüs entschieden (WWII-Karte oder Warbird-Typ). Das F10-Menü kennt die Einstellung `"Warbirds"` der config.jsonc nicht; um es dort zu erzwingen, setze `warbirds = "on"` oder `"off"` in `Saved Games\DCS\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua`.
 - Andere Flugzeuge behalten das normale Funkrad.
 
 Teil 3, Anflug, Landung und Leuchtsignale:
@@ -1611,7 +1613,7 @@ Teil 3, Anflug, Landung und Leuchtsignale:
 - **Request Permission to Land** (*„permission to land“*, *„request landing“*, *„field in sight“* oder der Funkrad-Eintrag): *„cleared to land, green flare“* aus jeder Entfernung; die üblichen Prüfungen (Bahn belegt, Nummer zwei in der Folge, Notfallverkehr) liefern statt dessen die üblichen Antworten.
 - **Clear of Traffic** (*„clear of traffic“*, *„leaving the pattern“*, *„leaving frequency“* nach dem Start): *„roger, clear of traffic, switch to Fighter Control“*. Du verlässt die Tower-Kontrolle.
 - **Runway clear** nach der Landung (*„runway clear“*, *„clear of the runway“*): *„roger, clear of the runway, taxi to parking“* mit den normalen Rollanweisungen.
-- **Very-Leuchtsignale** am Platz, 52 m neben der Bahnmitte, einige Sekunden nach der gesprochenen Freigabe: grün bei Start- und Landefreigabe und noch einmal im kurzen Endanflug (innerhalb von 1,8 NM, unter 950 ft), rot bei Durchstarten und „stop immediately“, gelb bei „hold short“ und „continue approach“. Dieselbe Farbe an einem Platz höchstens alle 8 Sekunden. Das Missionsskript feuert sie, dafür braucht es das DCS-ATC-Missionsskript (nicht nur die App).
+- **Very-Leuchtsignale** am Platz, 52 m neben der Bahnmitte, einige Sekunden nach der gesprochenen Freigabe: grün bei Start- und Landefreigabe und noch einmal im kurzen Endanflug (innerhalb von 1,8 NM, unter 950 ft), rot bei Durchstarten und „stop immediately“, gelb bei „hold short“ und „continue approach“. Dieselbe Farbe an einem Platz höchstens alle 8 Sekunden. Das Missionsskript feuert sie, dafür braucht es das DCS-Theatre-Control-Missionsskript (nicht nur die App).
 - **Mayday:** die Antwort nennt zusätzlich den nächsten eigenen Flugplatz mit Entfernung und Kurs, und dieser Platz schießt drei rote Leuchtkugeln und orangen Rauch (einmal je Platz und 10 Minuten). Die Antwort endet mit „Switch to Channel B.“ und Kanal B wird auf diesen Platz gesetzt (siehe Teil 4).
 
 Teil 4, Funkkristalle (SCR-522, Kanäle A bis D):
@@ -1633,16 +1635,16 @@ Teil 6, Ton, Stimmen und Handbuch:
 
 - **SCR-522-Klang:** jeder Funkspruch an oder von einem Warbird-Piloten bekommt den Röhrenfunk-Klang (Band 420 bis 2350 Hz, weiches Clipping, leichtes Flattern, Rauschen und ein Squelch-Klick am Ende) statt des normalen Funkeffekts. Er entfällt bei `"RadioFx": false`.
 - **Stimmen:** Fighter Control spricht mit en_GB-alan-medium, der Tower jedes Platzes mit en_US-ryan-medium oder en_US-bryce-medium (eine Stimme je Platz), wenn das Modell installiert ist und du für die Rolle in `"Voices"` keine eigene Stimme gesetzt hast.
-- **Kneeboard:** auf einer WWII-Karte oder wenn du einen Warbird fliegst, sind drei bebilderte Seiten von boatmpls (Funk und Rad, Flugablauf, Sprache und Brevity) die ersten Kneeboard-Seiten. Sie werden aus `kneeboard\warbirds` im Programmordner kopiert; angefasst werden nur Dateien, die DCS-ATC selbst schreibt.
+- **Kneeboard:** auf einer WWII-Karte oder wenn du einen Warbird fliegst, sind drei bebilderte Seiten von boatmpls (Funk und Rad, Flugablauf, Sprache und Brevity) die ersten Kneeboard-Seiten. Sie werden aus `kneeboard\warbirds` im Programmordner kopiert; angefasst werden nur Dateien, die DCS Theatre Control selbst schreibt.
 - **Handbuch:** [Warbirds Pilot Manual 1944](warbirds/Warbirds_Pilot_Manual_1944.html) (druckbar, von boatmpls, englisch), auch in `docs\warbirds` im Programmordner.
 
-Umstieg vom Addon DCS-ATC-WWII: das Addon muss nicht deinstalliert werden. Der Installer und das Update aus der App räumen seine Reste nach exakten Namen weg: `DcsAtcWarbirds.dll`, `FfmpegWarbirds.exe`, `DcsAtc.exe.bak` und die alte `charts-warbirds.jsonc` im Programmordner (sie würde vor `charts\charts-warbirds.jsonc` gelesen), `warbirds-kneeboard`, die Installer-Skripte des Addons, sein `DcsAtcWarbirds.lua`, `DcsAtcWarbirdsWing.lua` und die `.bak`-Dateien in `Scripts\DcsAtc` und `Scripts\Hooks`, seine Kneeboard-Seiten `ATC-1-Radio.png`, `ATC-2-Flight.png` und `ATC-3-Voice.png` sowie seine Temp-Dateien. Das normale `ffmpeg.exe` kommt aus `ffmpeg-stock.exe` zurück. Deine Einstellungen bleiben (`config.jsonc`, `DcsAtcOptions.lua`). Das Addon hat möglicherweise zwei `CenterSectors`-Einträge „Fighter Control“ (130.0 MHz, `"Gci": true`) in die config.jsonc geschrieben; sie werden statt des eingebauten Küstenradars genutzt, lösche sie also.
+Umstieg vom Addon DCS-ATC-WWII: das Addon muss nicht deinstalliert werden. Der Installer und das Update aus der App räumen seine Reste nach exakten Namen weg: `DcsAtcWarbirds.dll`, `FfmpegWarbirds.exe`, `DcsAtc.exe.bak` und die alte `charts-warbirds.jsonc` im Programmordner (sie würde vor `charts\charts-warbirds.jsonc` gelesen), `warbirds-kneeboard`, die Installer-Skripte des Addons, sein `DcsAtcWarbirds.lua`, `DcsAtcWarbirdsWing.lua` und die `.bak`-Dateien in `Scripts\DcsTheatreControl` und `Scripts\Hooks`, seine Kneeboard-Seiten `ATC-1-Radio.png`, `ATC-2-Flight.png` und `ATC-3-Voice.png` sowie seine Temp-Dateien. Das normale `ffmpeg.exe` kommt aus `ffmpeg-stock.exe` zurück. Deine Einstellungen bleiben (`config.jsonc`, `DcsTheatreControlOptions.lua`). Das Addon hat möglicherweise zwei `CenterSectors`-Einträge „Fighter Control“ (130.0 MHz, `"Gci": true`) in die config.jsonc geschrieben; sie werden statt des eingebauten Küstenradars genutzt, lösche sie also.
 
 Das Crew-Chief-Menü des Addons folgt in einem späteren Teil.
 
 ## Carrier-Betrieb
 
-DCS-ATC übernimmt den Funk für jeden eigenen Träger in der Mission: Marshal, Tower (Air Boss), Approach, Departure und Paddles (LSO). Der eingebaute DCS-Trägerfunk (Marshal, Air Boss, LSO) ist abgeschaltet, solange DCS-ATC läuft. DCS-ATC spawnt keine Schiffe oder Flugzeuge, es arbeitet nur mit Trägern und Flugzeugen, die schon in der Mission sind.
+DCS Theatre Control übernimmt den Funk für jeden eigenen Träger in der Mission: Marshal, Tower (Air Boss), Approach, Departure und Paddles (LSO). Der eingebaute DCS-Trägerfunk (Marshal, Air Boss, LSO) ist abgeschaltet, solange DCS Theatre Control läuft. DCS Theatre Control spawnt keine Schiffe oder Flugzeuge, es arbeitet nur mit Trägern und Flugzeugen, die schon in der Mission sind.
 
 ### Unterstützte Träger
 
@@ -1659,7 +1661,7 @@ Ohne weitere Einstellung teilen sich alle Trägerstationen eine Frequenz: Marsha
 | Funkfrequenz der Trägereinheit im Missionseditor | Gilt, wenn gesetzt |
 | Eintrag `"Carrier"` in `"Frequencies"` in `config.jsonc` | Gilt, wenn die Mission keine setzt. Standard **127.5** |
 
-Der Schlüssel `"Carrier"` steht nicht in der installierten `config.jsonc`-Vorlage, DCS-ATC ergänzt den Standard aber automatisch. Zum Ändern den Schlüssel selbst eintragen:
+Der Schlüssel `"Carrier"` steht nicht in der installierten `config.jsonc`-Vorlage, DCS Theatre Control ergänzt den Standard aber automatisch. Zum Ändern den Schlüssel selbst eintragen:
 
 ```jsonc
 "Frequencies": { "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5,
@@ -1672,11 +1674,11 @@ Der Schlüssel `"Carrier"` steht nicht in der installierten `config.jsonc`-Vorla
 "Carrier": { "Marshal": 285.0, "Approach": 282.0, "Paddles": 282.0, "Tower": 308.0, "Departure": 297.6, "Strike": 271.0 },
 ```
 
-Stationen ohne Eintrag bleiben auf der Trägerfrequenz. Jede Station sendet dann auf ihrer eigenen Frequenz, DCS-ATC hört alle ab, und die Übergaben nennen die Frequenz („switch Approach two eight two decimal zero“). Bei der Übergabe das Funkgerät umschalten. Das Funkrad zeigt weiter die Trägerfrequenz. Red Crown nimmt die Frequenz aus `"RedCrown"` in diesem Eintrag, sonst die des Kreuzers aus der Mission, sonst `"RedCrown"` aus config.jsonc. Der Eintrag gilt unter jeder Überschrift der Datei.
+Stationen ohne Eintrag bleiben auf der Trägerfrequenz. Jede Station sendet dann auf ihrer eigenen Frequenz, DCS Theatre Control hört alle ab, und die Übergaben nennen die Frequenz („switch Approach two eight two decimal zero“). Bei der Übergabe das Funkgerät umschalten. Das Funkrad zeigt weiter die Trägerfrequenz. Red Crown nimmt die Frequenz aus `"RedCrown"` in diesem Eintrag, sonst die des Kreuzers aus der Mission, sonst `"RedCrown"` aus config.jsonc. Der Eintrag gilt unter jeder Überschrift der Datei.
 
 **Bordnummer (Modex).** Hat dein Flugzeug im Missionseditor eine Bordnummer, rufen dich die Trägerstationen damit statt mit dem Rufzeichen: „one zero three, Marshal, case one recovery …“. Genauso meldest du dich: „Marshal, 103, marking mom's 345 for 55, angels 17, low state 11.6“. Flugzeuge aus dynamischen Slots haben keine Bordnummer und behalten das Rufzeichen.
 
-Mit SRS geht alles, was du auf einer Trägerfrequenz sendest, an den Träger. Ohne SRS (nur Sprechtaste) schickt DCS-ATC einen Spruch an den Träger, wenn:
+Mit SRS geht alles, was du auf einer Trägerfrequenz sendest, an den Träger. Ohne SRS (nur Sprechtaste) schickt DCS Theatre Control einen Spruch an den Träger, wenn:
 
 - er *Marshal*, *mother*, *Paddles*, *ball*, *Clara*, *carrier* oder *pigeons* enthält, oder
 - du schon eingecheckt bist und er *initial*, *see you at*, *commencing*, *Charlie*, *platform*, *state*, *radial*, *DME*, *needles*, *up and …*, *down and …* oder *on and on* enthält.
@@ -1687,7 +1689,7 @@ Die Trägerstimmen kommen aus `"Voices"` → `"Carrier"` in `config.jsonc`. Stan
 
 ### Welcher Case geflogen wird
 
-DCS-ATC wählt den Case beim Check-in nach Wetter und Tageszeit:
+DCS Theatre Control wählt den Case beim Check-in nach Wetter und Tageszeit:
 
 | Case | Bedingungen |
 |---|---|
@@ -1699,7 +1701,7 @@ Der Case bleibt für deine ganze Recovery gleich.
 
 ### Das Schiff dreht in den Wind
 
-Solange ein Spieler in der Recovery ist oder startet oder Missions-KI auf dem Schiff landet, steuert DCS-ATC die Trägergruppe in den Wind. Die Fahrt wird auf etwa 27 kt Wind über Deck gesetzt, das Schiff läuft 5–30 kt. Liegt innerhalb etwa 5 NM voraus Land, dreht das Schiff nicht, und Marshal nennt dir den tatsächlich gefahrenen Kurs. Etwa 3 Minuten nach der letzten Landung bzw. dem letzten Start kehrt das Schiff auf seine Missionsroute zurück.
+Solange ein Spieler in der Recovery ist oder startet oder Missions-KI auf dem Schiff landet, steuert DCS Theatre Control die Trägergruppe in den Wind. Die Fahrt wird auf etwa 27 kt Wind über Deck gesetzt, das Schiff läuft 5–30 kt. Liegt innerhalb etwa 5 NM voraus Land, dreht das Schiff nicht, und Marshal nennt dir den tatsächlich gefahrenen Kurs. Etwa 3 Minuten nach der letzten Landung bzw. dem letzten Start kehrt das Schiff auf seine Missionsroute zurück.
 
 ### Funkrad: Seite Carrier
 
@@ -1781,7 +1783,7 @@ Ist deine Charlie-Zeit 1 Minute vorbei, während du nicht im Holding bist (mehr 
 
 Verzögert sich das Deck (das Schiff dreht noch in den Wind, oder zwei oder mehr KI-Flugzeuge sind im Muster), sagt Marshal es einmal allen: „99, signal Delta.“ Weiter halten: Reihenfolge im Stack und deine Charlie-Zeit bleiben.
 
-**2. Initial und Break: zip lip.** Case I wird in Funkstille geflogen. Du meldest kein „initial“. DCS-ATC erkennt das Initial, wenn du 1,5–6 NM achteraus, innerhalb 1 NM der Schiffsachse und unter 1500 ft bist, und zeigt nur einen Texthinweis: *Initial: zip lip, kein Funk bis zum eigenen Ball-Call (ca. 3/4 NM: „Hornet ball, 5.2“).* Sagst oder wählst du nach Charlie „initial“, kommt derselbe Text und keine Funkantwort. Vor Charlie (noch im Holding) wird es abgelehnt, und du behältst deinen Platz: „Enfield one one, negative, not Charlie, hold angels 2, expected Charlie zero seven.“
+**2. Initial und Break: zip lip.** Case I wird in Funkstille geflogen. Du meldest kein „initial“. DCS Theatre Control erkennt das Initial, wenn du 1,5–6 NM achteraus, innerhalb 1 NM der Schiffsachse und unter 1500 ft bist, und zeigt nur einen Texthinweis: *Initial: zip lip, kein Funk bis zum eigenen Ball-Call (ca. 3/4 NM: „Hornet ball, 5.2“).* Sagst oder wählst du nach Charlie „initial“, kommt derselbe Text und keine Funkantwort. Vor Charlie (noch im Holding) wird es abgelehnt, und du behältst deinen Platz: „Enfield one one, negative, not Charlie, hold angels 2, expected Charlie zero seven.“
 
 **3. Groove und Ball-Call.** Roll in den Groove und melde den Ball selbst bei etwa ¾ NM:
 
@@ -1856,7 +1858,7 @@ Paddles beobachtet deinen Groove ab etwa ¾ NM, solange du mit waagerechten Flä
 | "Wave off, wave off, foul deck." | Landebereich nicht frei |
 | "Bolter, bolter, bolter." | Haken hat die Seile verpasst: volle Leistung, abfliegen |
 
-**Fahrt-Rufe** („slow“/„fast“) brauchen den On-Speed-AoA deines Typs und Anstellwinkeldaten, die es nur für das Flugzeug auf dem PC mit DCS-ATC gibt. Einstellung in `config.jsonc`:
+**Fahrt-Rufe** („slow“/„fast“) brauchen den On-Speed-AoA deines Typs und Anstellwinkeldaten, die es nur für das Flugzeug auf dem PC mit DCS Theatre Control gibt. Einstellung in `config.jsonc`:
 
 ```jsonc
 "OnSpeedAoa": { "F-14": 10.6 },   // Grad je Typ-Präfix; ergänzt die eingebauten Werte oder ersetzt einen
@@ -1896,7 +1898,7 @@ Beide sind freiwillig. Du kannst weiter direkt „Marshal, checking in“ rufen 
 
 Red Crown macht nur Check-in, Identifizierung und Übergabe, keine Luftlage.
 
-Funkrad: Seite **Carrier** (Strike check in / check out, Red Crown check in / check out), F10: `DCS-ATC → Carrier → Strike / Red Crown`. Die Einträge erscheinen in der Luft, solange du noch nicht bei Marshal eingecheckt bist. Die Frequenz steht auf dem Kniebrett. Strike und Red Crown gehören zum Modul „Carrier“.
+Funkrad: Seite **Carrier** (Strike check in / check out, Red Crown check in / check out), F10: `DCS Theatre Control → Carrier → Strike / Red Crown`. Die Einträge erscheinen in der Luft, solange du noch nicht bei Marshal eingecheckt bist. Die Frequenz steht auf dem Kniebrett. Strike und Red Crown gehören zum Modul „Carrier“.
 
 ### Bingo und Ausweichen
 
@@ -1936,7 +1938,7 @@ Nach jedem Anflug erscheint die Note als Text im Spiel, zum Beispiel:
 - **Wie stark:** `(…)` leicht, ohne Zeichen = deutlich, `_…_` stark.
 - **Case-I-Groove-Zeit** (ab ½ NM): `NESA` unter 15 s, `LIG` (long in groove) über 18 s.
 
-Das Seil kommt aus dem DCS-Landeereignis, wenn die Mission es meldet. Sonst schätzt DCS-ATC es aus deinem Aufsetzpunkt.
+Das Seil kommt aus dem DCS-Landeereignis, wenn die Mission es meldet. Sonst schätzt DCS Theatre Control es aus deinem Aufsetzpunkt.
 
 ### Start vom Träger
 
@@ -1951,7 +1953,7 @@ Auf dem Deck gibt es **keinen Funk**. Jeder Spruch auf dem Deck zeigt nur einen 
 > **Du:** "Enfield 1-1, airborne."
 > **Departure:** "Enfield one one, Departure, radar contact, departure radial zero two four."
 
-Das Abflugradial ist bei DCS-ATC immer BRC + 30°, damit der Bogen nicht zu dem Radial führt, auf dem du nach dem Start ohnehin schon bist.
+Das Abflugradial ist bei DCS Theatre Control immer BRC + 30°, damit der Bogen nicht zu dem Radial führt, auf dem du nach dem Start ohnehin schon bist.
 > **Du:** "Enfield 1-1, on top, angels 8."
 > **Departure:** "Enfield one one, Departure, switch Overlord 251.5." (ohne AWACS: „Enfield one one, Departure, switch Strike.“, siehe [Strike und Red Crown](#strike-und-red-crown))
 
@@ -2042,7 +2044,7 @@ Approach: Enfield one one, Approach, turn left heading three four five, intercep
 
 ## AWACS, Tanker und Range
 
-Neben den Platzlotsen spricht DCS-ATC auch für das **AWACS** der Mission (oder ein Bodenradar als GCI), ihre **Tanker**, eine **Bombing Range** und den **JTAC** oder **FAC(A)** einer Luftnahunterstützungs-Mission. Dazu kommen ein **Crew Chief** auf der Bordsprechanlage und **Funksprüche von KI-Flügen** im Gefecht. DCS-ATC spawnt keine Flugzeuge, es spricht nur für AWACS, Tanker und Lotsen, die der Missionsbauer gesetzt hat. Fehlt eine Station in der Mission, antwortet niemand und ihr Eintrag im Funkrad bleibt ausgeblendet.
+Neben den Platzlotsen spricht DCS Theatre Control auch für das **AWACS** der Mission (oder ein Bodenradar als GCI), ihre **Tanker**, eine **Bombing Range** und den **JTAC** oder **FAC(A)** einer Luftnahunterstützungs-Mission. Dazu kommen ein **Crew Chief** auf der Bordsprechanlage und **Funksprüche von KI-Flügen** im Gefecht. DCS Theatre Control spawnt keine Flugzeuge, es spricht nur für AWACS, Tanker und Lotsen, die der Missionsbauer gesetzt hat. Fehlt eine Station in der Mission, antwortet niemand und ihr Eintrag im Funkrad bleibt ausgeblendet.
 
 ### So erreichst du diese Stationen
 
@@ -2055,9 +2057,9 @@ Neben den Platzlotsen spricht DCS-ATC auch für das **AWACS** der Mission (oder 
 
 Du erreichst eine Station auf drei Wegen:
 
-- **SRS (Stimme):** Frequenz der Station rasten und senden. DCS-ATC leitet jeden Spruch nach deiner Frequenz.
+- **SRS (Stimme):** Frequenz der Station rasten und senden. DCS Theatre Control leitet jeden Spruch nach deiner Frequenz.
 - **Stationsname im Spruch:** auf einer Platzfrequenz oder mit Sprechtaste ohne SRS erreicht ein Spruch mit Stationsnamen sie trotzdem: *Overlord / AWACS / Magic / Moscow / Darkstar / Wizard / Focus*, *Texaco / Shell / Arco / Tanker* (auch *refuel*), *Range Alpha / Range control*, *JTAC / FAC A / forward air controller* oder das Rufzeichen des Lotsen (*Axeman one one*). Manche Wörter gehen direkt ans AWACS: *picture*, *bogey dope*, *declare*, *spike*, *request sort*.
-- **Funkrad** oder F10-Menü **DCS-ATC → AWACS / Tanker / Center**. Ist die Pilotenstimme an (`"PilotVoice"`), wird deine Anfrage zuerst vorgesprochen, etwa *„Overlord, Enfield 1-1, request picture.“*
+- **Funkrad** oder F10-Menü **DCS Theatre Control → AWACS / Tanker / Center**. Ist die Pilotenstimme an (`"PilotVoice"`), wird deine Anfrage zuerst vorgesprochen, etwa *„Overlord, Enfield 1-1, request picture.“*
 
 Funkrad-Einträge:
 
@@ -2097,7 +2099,7 @@ Modul GCI / Bodenradar, braucht eine Radarstation, ein GCI oder ein AWACS deiner
 - **Einmal je Kontakt:** eine Gruppe löst nur einen Alarmstart aus, danach zehn Minuten Pause.
 - **Debriefing:** eine Zeile mit der Uhrzeit des Alarmstarts und der Zeit bis zum Abheben.
 - **Startvorrang auf Anfrage:** du musst nicht in Bereitschaft sein und es braucht keinen Radarruf. Sag vor dem Start *„Kutaisi Tower, Enfield 1-1, request scramble departure“* (auch *„request scramble“*, *„request immediate departure“*, *„request priority departure“*; Funkrad und F10: Tower, Closed / SFO, Request scramble), auch als Hubschrauber. Der Tower antwortet wie beim Alarmstart: *„Enfield one one, scramble departure approved, taxi runway 25, cleared for takeoff, contact Kutaisi Approach airborne.“*, am Rollhalt *„scramble departure, runway 25, cleared for takeoff“*, anderer Verkehr wartet, bis du abgehoben hast. Zeigt das Radarbild deiner Seite einen Feindkontakt, trägt die Freigabe den Vektor wie der Scramble-Ruf und du wirst an die Radarstation übergeben (nur mit Modul GCI). Ein Notfall am Platz geht vor: *„unable, emergency in progress, expect delay“*, die Anfrage bleibt vorgemerkt und wird freigegeben, sobald der Notfall vorbei ist. Warbirds: *„Kutaisi Tower, scramble, cleared to take off.“*
-- DCS-ATC startet keine KI-Flugzeuge. Nach der Übergabe forderst du mit *„request vectors“* die [Abfangführung](#abfangführung) an.
+- DCS Theatre Control startet keine KI-Flugzeuge. Nach der Übergabe forderst du mit *„request vectors“* die [Abfangführung](#abfangführung) an.
 
 #### Abfangführung
 
@@ -2108,7 +2110,7 @@ Der Lotse (Radarstation am Boden, GCI oder AWACS) führt dich an eine Feindgrupp
 - **Alle 12 Sekunden:** *„come right zero four seven“* (oder *„steady …“*), *„target 12 o'clock, 40 miles“*, der Aspekt, *„climb angels 25“* oder *„descend angels 10“*, wenn du mehr als 2000 ft abweichst, und jeweils einmal beim Wechsel *„buster“* (du bist langsam), *„gate“* (kein Vorhalt möglich) oder *„reduce speed“* (nah dahinter mit Überschuss).
 - **Nah dran:** innerhalb 10 Meilen *„…, level / slightly high / low, judy?“*, innerhalb 5 Meilen *„…, call tally.“*, dann *„merged.“*
 - **Ende:** *„judy“* oder *„tally“* (du hast ihn), *„abort“* (*„copy, intercept cancelled.“*), *fox*, *defending*, *unable*, *RTB*, *bingo*, Check-out, Landung. Ein Readback eines Vektors bekommt keine Antwort.
-- **Er bricht selbst ab:** unter 20 % internem Sprit *„abort, bingo for intercept, RTB.“* (fragst du so an: *„negative, bingo for intercept, RTB.“*; den Sprit kennt DCS-ATC nur für den Spieler am PC, auf dem es läuft), ist das Ziel 30 s vom Schirm *„abort intercept, target lost.“*, ist es abgeschossen *„target destroyed, intercept complete.“* Führt der Weg zum Ziel innerhalb 10 Meilen in eine [Raketenzone deiner eigenen Seite](#eigene-sam-zonen) (und bist du noch nicht darin): *„abort, abort, friendly SAM zone, out right one seven four.“* (Modul GCI / Bodenradar)
+- **Er bricht selbst ab:** unter 20 % internem Sprit *„abort, bingo for intercept, RTB.“* (fragst du so an: *„negative, bingo for intercept, RTB.“*; den Sprit kennt DCS Theatre Control nur für den Spieler am PC, auf dem es läuft), ist das Ziel 30 s vom Schirm *„abort intercept, target lost.“*, ist es abgeschossen *„target destroyed, intercept complete.“* Führt der Weg zum Ziel innerhalb 10 Meilen in eine [Raketenzone deiner eigenen Seite](#eigene-sam-zonen) (und bist du noch nicht darin): *„abort, abort, friendly SAM zone, out right one seven four.“* (Modul GCI / Bodenradar)
 - **Debriefing:** eine Zeile je Abfangführung mit Dauer, Zahl der Sprüche und dem Grund des Endes.
 - **Funkrad und F10:** AWACS → Abfangführung (Request vectors, Stern conversion, Judy, Tally, Abort, Identify bogey, Visual ID).
 - **Stern Conversion:** *„request stern conversion“* oder *„request guns attack“* bringt dich ins Heck des Ziels: *„vector … for stern conversion, …“*, etwa 5 Meilen seitlicher Versatz, solange du vor seiner Flügellinie bist, dann sofort *„turn right zero eight niner, converting, target 3 o'clock, 5 miles“*, hinter ihm innerhalb 5 Meilen *„…, judy?“*, und sobald du innerhalb 3 Meilen und 30 Grad um sein Heck bist *„target 12 o'clock, 3 miles, level, call tally.“* Du musst schneller sein als das Ziel; ohne Ziel: *„clean.“*
@@ -2156,7 +2158,7 @@ Solange du beim AWACS eingecheckt bist, überwacht die Zonenwache des Platzes nu
 | **picture** | Bild der drei nächsten Gruppen (Format unten). *„picture clean“*, wenn nichts da ist. |
 | **bogey dope**, **braa**, **threat**, **nearest bandit**, **nearest group**, **snap** | Nächste Gruppe: *„Enfield one one, Overlord, group BRAA 354, 20, 20 thousand, hot, hostile, single, Fulcrum.“* Ohne etwas: *„clean.“* |
 | **declare** + Position: *„declare bullseye 030 45“* oder *„declare 0 3 0 for 4 5“* (Peilung/Entfernung von dir) | Sucht im Umkreis von 5 NM um diesen Punkt und antwortet *„bullseye 030, 45, hostile, single, Fulcrum“*, *„friendly“*, *„furball“* (Feind und Freund gemischt), *„neutral …“* oder *„clean“*. |
-| **declare** ohne Position, mit Radar-Lock | Dein aufgeschaltetes Ziel, innerhalb 3 NM und ±5000 ft. Kann auch *„bogey“* liefern (da ist ein Flugzeug, aber das AWACS hat es nicht erfasst). Nur für den Spieler am PC mit DCS-ATC. |
+| **declare** ohne Position, mit Radar-Lock | Dein aufgeschaltetes Ziel, innerhalb 3 NM und ±5000 ft. Kann auch *„bogey“* liefern (da ist ein Flugzeug, aber das AWACS hat es nicht erfasst). Nur für den Spieler am PC mit DCS Theatre Control. |
 | **declare** ohne Position und ohne Lock | Nächste Gruppe, auch neutrale Flugzeuge. |
 | **spike** / **spiked 270** (missweisende Peilung; Ziffern einzeln sprechen geht) | *„spike 270, group BRAA …, hostile …“* oder *„spike 270, nothing known.“* Ein eigener Jäger in der Richtung: *„spike 270, buddy spike, BRAA 265, 15, 25 thousand, hot.“* Ohne Peilung: *„say spike bearing.“* |
 | **sort**, **request sort**, **targeting**, **request target** | Ziele je Element von links nach rechts: *„Enfield one one, Overlord, target lead group BRAA … Enfield one three, target trail group BRAA …“*. Eine Zweierrotte bekommt eine Gruppe, eine Viererrotte zwei. |
@@ -2175,7 +2177,7 @@ Solange du beim AWACS eingecheckt bist, überwacht die Zonenwache des Platzes nu
 | **request vectors**, **vector for intercept**, **steer me** (mit Feind im Radarbild) | [Abfangführung](#abfangführung). |
 | **request identify**, **identify**, **visual ID**, **identified** | [Sichtidentifikation](#sichtidentifikation) eines bogey. |
 | **vector**, **home plate**, **bingo**, **nearest airfield**, **recovery**, **divert** (Platzname optional) | *„Kutaisi bears 245, 38 miles.“* Nur eigene oder neutrale Plätze. Mit Platzname dieser, sonst der nächste. |
-| **mayday** / **pan pan** | *„roger mayday. Nearest friendly field Kutaisi, bearing 245, 38 miles, contact Kutaisi Approach two six three decimal zero. Say intentions.“* DCS-ATC wählt dann diesen Platz für dich, dessen Approach übernimmt den Notfall. |
+| **mayday** / **pan pan** | *„roger mayday. Nearest friendly field Kutaisi, bearing 245, 38 miles, contact Kutaisi Approach two six three decimal zero. Say intentions.“* DCS Theatre Control wählt dann diesen Platz für dich, dessen Approach übernimmt den Notfall. |
 | alles andere | *„say again.“* |
 
 #### Format des Picture
@@ -2248,17 +2250,17 @@ Overlord: Enfield one one, Overlord, Kutaisi bears 245, 62 miles.
 
 #### Wer spricht, Korb und Boom
 
-Es spricht immer der **DCS-ATC-Tanker**, auch wenn die Mission einen eigenen DCS-Tanker hat. Er führt den ganzen Ablauf wie unten beschrieben.
+Es spricht immer der **DCS-Theatre-Control-Tanker**, auch wenn die Mission einen eigenen DCS-Tanker hat. Er führt den ganzen Ablauf wie unten beschrieben.
 
-DCS bedient Korb bzw. Boom aber nur über seinen eigenen Tankerdialog im F-Menü. Für **den Spieler am PC mit DCS-ATC** drückt DCS-ATC deshalb im Hintergrund das DCS-Funkmenü für dich: *Intent to refuel* erst beim Join (*„cleared to join“*), nicht schon bei der Anfrage, *Ready pre-contact* bei deinem „pre-contact“. Darauf muss der DCS-Tanker selbst antworten, sonst fährt DCS Korb oder Boom nicht aus, und ein stummer DCS-Tanker reagiert auf das Menü gar nicht. Bis zum Join schweigt der DCS-Tanker der Mission deshalb, ab *„cleared to join“* hörst du ihn zusätzlich zum DCS-ATC-Tanker. Direkt nach dem Hörbarschalten ignoriert DCS das Menü, deshalb geht das erste *Intent to refuel* 5 Sekunden nach *„cleared to join“* raus. 15 Minuten nach dem letzten dieser Schritte schweigt er wieder.
+DCS bedient Korb bzw. Boom aber nur über seinen eigenen Tankerdialog im F-Menü. Für **den Spieler am PC mit DCS Theatre Control** drückt DCS Theatre Control deshalb im Hintergrund das DCS-Funkmenü für dich: *Intent to refuel* erst beim Join (*„cleared to join“*), nicht schon bei der Anfrage, *Ready pre-contact* bei deinem „pre-contact“. Darauf muss der DCS-Tanker selbst antworten, sonst fährt DCS Korb oder Boom nicht aus, und ein stummer DCS-Tanker reagiert auf das Menü gar nicht. Bis zum Join schweigt der DCS-Tanker der Mission deshalb, ab *„cleared to join“* hörst du ihn zusätzlich zum DCS-Theatre-Control-Tanker. Direkt nach dem Hörbarschalten ignoriert DCS das Menü, deshalb geht das erste *Intent to refuel* 5 Sekunden nach *„cleared to join“* raus. 15 Minuten nach dem letzten dieser Schritte schweigt er wieder.
 
-- Der DCS-ATC-Tanker hört und spricht auf der Missionsfrequenz des Tankers (AWACS und Funkrad nennen sie) und auf dem Standard 255.5. Mit Easy Communication rastet DCS dein Funkgerät selbst auf die Missionsfrequenz. Teilt sie sich der Tanker mit einem Platz (etwa 261.0 = Senaki UHF), wechselt DCS-ATC deshalb nicht den Platz.
-- Das nutzt `"CommsKey"` (DCS-Funkmenü-Taste als Scancode, Standard `43`, also `\` auf US- und `#` auf deutschen Tastaturen). Mit `0` drückt DCS-ATC das Menü nicht. Ältere `config.jsonc` enthalten die Zeile nicht, dann gilt der Standard. Ist deine Menütaste eine andere, die Zeile ergänzen, z. B. `"CommsKey": 43,`.
-- Das DCS-Funkmenü muss zu sein, wenn DCS-ATC drückt. Leg die SRS-PTT nicht auf dieselben Knöpfe wie eine DCS-Funk-PTT, die das Menü öffnet (z. B. COMM 1 / COMM 2 der Hornet mit Easy Communication): Der Druck von DCS-ATC landet sonst im offenen Menü und schließt es.
-- DCS-ATC fragt DCS, in welcher Stufe sein Tankerdialog steht, und drückt nur, was dazu passt: *Intent to refuel*, wenn es keinen Tankerdialog gibt, *Ready pre-contact*, wenn DCS darauf wartet und du „pre-contact“ gemeldet hast, ab *cleared contact* nichts, denn F1 wäre dann *Abort refuel*. Antwortet der DCS-Tanker nicht innerhalb von etwa 25 Sekunden auf *Intent to refuel*, schickt DCS-ATC ihn noch einmal. Ein weiteres „pre-contact“ nach dem Abrutschen vom Korb drückt deshalb nichts; einfach wieder andocken. Nach vollem Tank beendet DCS seinen Dialog, und ein neues „pre-contact“ sendet wieder *Intent to refuel*. Ohne den KI-Wingmen-Teil des Mods (`DcsAtcWing.lua`) kann DCS-ATC nicht fragen und rät nach dem, was es vorher gedrückt hat.
-- Ist das DCS-Funkmenü offen, wenn DCS-ATC es drücken will, schließt DCS-ATC es zuerst. Bleibt das Hauptmenü danach offen, weil DCS eine Taste verpasst hat, schließt es DCS-ATC und drückt die Tasten noch einmal. Zeigt DCS stattdessen einen eigenen Dialog (oder fehlt `DcsAtcWing.lua`), wird nichts mehr gedrückt.
-- Mit Easy Communication aus drückt DCS-ATC das Menü auch nicht: *Intent to refuel* und *Ready pre-contact* sendest du dann selbst mit der Menütaste deines Funkgeräts (oder VAICOM).
-- **Andere Spieler** im Multiplayer (auf einem dedizierten Server: alle Spieler) brauchen das DCS-Tankermenü nicht: DCS-ATC lässt den Server *Intent to refuel* nach *„cleared to join“* und *Ready pre-contact* bei Pre-contact für sie senden (das Menü selbst zu drücken geht weiterhin). DCS-ATC hält den DCS-Tanker für sie ab *„cleared to join“* 15 Minuten lang hörbar, sonst würde er die Meldungen ignorieren. Dasselbe gilt für dich mit `"CommsKey": 0`. Auf einem dedizierten Server getestet, andere Aufbauten sind ungeprüft.
+- Der DCS-Theatre-Control-Tanker hört und spricht auf der Missionsfrequenz des Tankers (AWACS und Funkrad nennen sie) und auf dem Standard 255.5. Mit Easy Communication rastet DCS dein Funkgerät selbst auf die Missionsfrequenz. Teilt sie sich der Tanker mit einem Platz (etwa 261.0 = Senaki UHF), wechselt DCS Theatre Control deshalb nicht den Platz.
+- Das nutzt `"CommsKey"` (DCS-Funkmenü-Taste als Scancode, Standard `43`, also `\` auf US- und `#` auf deutschen Tastaturen). Mit `0` drückt DCS Theatre Control das Menü nicht. Ältere `config.jsonc` enthalten die Zeile nicht, dann gilt der Standard. Ist deine Menütaste eine andere, die Zeile ergänzen, z. B. `"CommsKey": 43,`.
+- Das DCS-Funkmenü muss zu sein, wenn DCS Theatre Control drückt. Leg die SRS-PTT nicht auf dieselben Knöpfe wie eine DCS-Funk-PTT, die das Menü öffnet (z. B. COMM 1 / COMM 2 der Hornet mit Easy Communication): Der Druck von DCS Theatre Control landet sonst im offenen Menü und schließt es.
+- DCS Theatre Control fragt DCS, in welcher Stufe sein Tankerdialog steht, und drückt nur, was dazu passt: *Intent to refuel*, wenn es keinen Tankerdialog gibt, *Ready pre-contact*, wenn DCS darauf wartet und du „pre-contact“ gemeldet hast, ab *cleared contact* nichts, denn F1 wäre dann *Abort refuel*. Antwortet der DCS-Tanker nicht innerhalb von etwa 25 Sekunden auf *Intent to refuel*, schickt DCS Theatre Control ihn noch einmal. Ein weiteres „pre-contact“ nach dem Abrutschen vom Korb drückt deshalb nichts; einfach wieder andocken. Nach vollem Tank beendet DCS seinen Dialog, und ein neues „pre-contact“ sendet wieder *Intent to refuel*. Ohne den KI-Wingmen-Teil des Mods (`DcsTheatreControlWing.lua`) kann DCS Theatre Control nicht fragen und rät nach dem, was es vorher gedrückt hat.
+- Ist das DCS-Funkmenü offen, wenn DCS Theatre Control es drücken will, schließt DCS Theatre Control es zuerst. Bleibt das Hauptmenü danach offen, weil DCS eine Taste verpasst hat, schließt es DCS Theatre Control und drückt die Tasten noch einmal. Zeigt DCS stattdessen einen eigenen Dialog (oder fehlt `DcsTheatreControlWing.lua`), wird nichts mehr gedrückt.
+- Mit Easy Communication aus drückt DCS Theatre Control das Menü auch nicht: *Intent to refuel* und *Ready pre-contact* sendest du dann selbst mit der Menütaste deines Funkgeräts (oder VAICOM).
+- **Andere Spieler** im Multiplayer (auf einem dedizierten Server: alle Spieler) brauchen das DCS-Tankermenü nicht: DCS Theatre Control lässt den Server *Intent to refuel* nach *„cleared to join“* und *Ready pre-contact* bei Pre-contact für sie senden (das Menü selbst zu drücken geht weiterhin). DCS Theatre Control hält den DCS-Tanker für sie ab *„cleared to join“* 15 Minuten lang hörbar, sonst würde er die Meldungen ignorieren. Dasselbe gilt für dich mit `"CommsKey": 0`. Auf einem dedizierten Server getestet, andere Aufbauten sind ungeprüft.
 
 #### Deine Sprüche
 
@@ -2282,7 +2284,7 @@ DCS bedient Korb bzw. Boom aber nur über seinen eigenen Tankerdialog im F-Menü
 
 #### Was am Boom bzw. Korb passiert
 
-DCS-ATC reagiert auf den echten DCS-Tankkontakt:
+DCS Theatre Control reagiert auf den echten DCS-Tankkontakt:
 
 - **Kontakt:** *„Contact.“*
 - **Trennung vor vollem Tank** (vom Korb gefallen): *„disconnect, return to pre-contact.“* Du behältst deinen Platz, und koppelst du innerhalb 2 Minuten wieder an, geht dieselbe Betankung weiter.
@@ -2304,12 +2306,12 @@ DCS-ATC reagiert auf den echten DCS-Tankkontakt:
   - Du bleibst direkt nach „complete“ im Block.
 - **Tanker verlassen:** fliegst du mehr als 10 NM weg, endet deine Betankung.
 
-**Kontakt und Anschluss nur mit Freigabe** (Tanker-Stimme von DCS-ATC, siehe oben):
+**Kontakt und Anschluss nur mit Freigabe** (Tanker-Stimme von DCS Theatre Control, siehe oben):
 
 - **Kontakt ohne „cleared contact“:** *„Enfield one one, Texaco, you are not cleared contact, disconnect, return to pre-contact.“* (*„... return to left observation.“*, wenn du noch nicht gejoint hast oder nicht an erster Stelle stehst) und ein Verstoß. Hängt schon ein anderer Empfänger an diesem Tanker, kommt stattdessen *„breakaway, breakaway, breakaway.“*
 - **Zu nah vor „cleared to join“:** hast du ums Tanken gebeten, aber noch keine Anschlussfreigabe, und kommst innerhalb 1 NM und ±500 ft an den Tanker: *„Enfield one one, Texaco, not cleared to join, remain 1000 feet below, report visual.“* Bist du 30 s später noch dort: Verstoß.
 
-#### Beispiel (Multiplayer-Mitspieler, DCS-ATC-Tankerstimme)
+#### Beispiel (Multiplayer-Mitspieler, DCS-Theatre-Control-Tankerstimme)
 
 ```
 Du:      Texaco, Enfield 1-1, request rejoin.
@@ -2341,7 +2343,7 @@ Einen Range-Lotsen gibt es nur, wenn die Mission eine Triggerzone mit dem Wort *
 - **Welche Range antwortet:** der genannte Name, sonst die Range, bei der du eingecheckt bist, sonst die zur gesendeten Frequenz, sonst die nächste zu deiner Position.
 - **Hot und Treffer** gelten je Range: ein Flugzeug in einer Range sperrt die andere nicht, Einschläge zählen nur für die Range, in der sie fallen.
 
-- **Ziele:** feindliche Bodeneinheiten in der Zone. DCS-ATC misst deine Treffer, spawnt aber nichts.
+- **Ziele:** feindliche Bodeneinheiten in der Zone. DCS Theatre Control misst deine Treffer, spawnt aber nichts.
 - **Gewertete Waffen:** deine Bomben, Raketen und Luft-Boden-Flugkörper werden gegen die nächste feindliche Bodeneinheit in der Zone gemessen. Ein Einschlag innerhalb 500 m zählt.
 - **Uhrzeit-Angabe:** 12 Uhr ist dein Kurs beim Auslösen, 6 Uhr heißt also zu kurz.
 
@@ -2410,13 +2412,13 @@ Range:  Enfield one one, Range Alpha, check switches safe. 1 pass, best impact 4
 
 ### JTAC und FAC(A)
 
-Ein JTAC ist ein Lotse am Boden, ein FAC(A) einer in der Luft. Beide sprechen dich auf ein Bodenziel ein: Lage, 9-Liner, Readback, Markierung, Freigabe und Wirkungsmeldung. DCS-ATC liefert nur die Stimme. Der Lotse muss in der Mission vorhanden sein, und der Feind muss in seiner Sicht liegen.
+Ein JTAC ist ein Lotse am Boden, ein FAC(A) einer in der Luft. Beide sprechen dich auf ein Bodenziel ein: Lage, 9-Liner, Readback, Markierung, Freigabe und Wirkungsmeldung. DCS Theatre Control liefert nur die Stimme. Der Lotse muss in der Mission vorhanden sein, und der Feind muss in seiner Sicht liegen.
 
 - **Was als Lotse zählt:** eine Bodengruppe mit FAC-Aufgabe oder „JTAC“ im Namen ist ein JTAC. Eine Flugzeug- oder Hubschraubergruppe mit FAC-Aufgabe, der Aufgabe AFAC oder „JTAC“ im Namen ist ein FAC(A). „FACA“ im Gruppennamen macht sie immer zum FAC(A). Eine Gruppe, die ein Spieler fliegt, ist nie ein Lotse. Auch eine Gruppe, die ein Skript während der Mission erzeugt, zählt, wenn „JTAC“ oder „FACA“ in ihrem Gruppennamen steht oder wenn sie die Kopie einer Lotsengruppe der Mission ist (ihr Name beginnt mit dem Namen dieser Gruppe, etwa „Reaper#001“), denn DCS sagt einem Skript die Aufgabe einer erzeugten Gruppe nicht. Ein solcher Lotse nimmt das Rufzeichen seines Flugzeugs, wenn es eines hat, sonst einen Namen aus der JTAC-Liste von DCS, und die Konsolenzeile zeigt es. Eine Gruppe der Mission mit späterer Aktivierung braucht nichts Zusätzliches.
 - **Rufzeichen und Frequenz:** das Rufzeichen ist der FAC-Callname aus dem Mission Editor (Axeman, Darknight, Warrior …). Die Frequenz ist die an der FAC-Aufgabe eingestellte, sonst `"JTAC": 133.5`. Auf der eigenen Missionsfrequenz sendet der Lotse in der Modulation aus der Mission (AM oder FM; das Funkgerät passend einstellen), auf der Config-Frequenz in `Modulation`. Der Laser-Code ist der an der Aufgabe, sonst 1688.
 - **Was er sieht:** ein JTAC sieht feindliche Gruppen bis 8 km, ein FAC(A) bis 15 km, jeweils nur mit Sichtlinie. Er weist eine Gruppe nach der anderen ein: erst Luftabwehr, dann bewegte Gruppen, dann die nächste.
 - **IP:** ein Navigationspunkt der Mission auf deiner Seite, der 3 bis 60 km vom Ziel liegt, dient als IP in Zeile 1.
-- **Konsole:** das DCS-ATC-Fenster schreibt für jeden gefundenen Lotsen eine Zeile, auch für einen, den ein Skript später erzeugt, mit Rufzeichen und Frequenz.
+- **Konsole:** das DCS-Theatre-Control-Fenster schreibt für jeden gefundenen Lotsen eine Zeile, auch für einen, den ein Skript später erzeugt, mit Rufzeichen und Frequenz.
 - **Ohne Lotse** auf deiner Seite antwortet niemand und der Eintrag **JTAC** im Funkrad bleibt ausgeblendet. Das Modul lässt sich auch im Setup abwählen.
 
 #### Deine Sprüche
@@ -2542,7 +2544,7 @@ Eigene KI-Flüge innerhalb 60 NM um einen Spieler ihrer Seite funken im Gefecht.
 | Du fragst: *„Ford one, say status“* (oder *„Ford one two, say status“* für ein Element; im Funk an AWACS/taktisch) | taktische Frequenz: *„Ford one, engaged north group, six point two, four and two.“* (engaged / targeted / on station, niedrigster Sprit des Flugs, Fox-3 und Fox-2 zusammen) |
 | Du fragst: *„Ford one, Dagger one, say position“* | *„Ford one, bullseye 260, 25, angels 25.“* |
 | Lead an Lead: *„Ford one, Dagger one, targeted south group.“* | *„Ford one.“* – die south group gehört dir, Ford gibt sie ab (*„skip it“*) und nimmt eine andere; hat Ford schon eine andere Gruppe: *„Ford one, targeted north group.“* |
-| Heimweg (nach „on station“: 60 s lang über 40 NM von der Station, Kurs auf den nächsten eigenen Platz und ihm 20 NM näher; nicht nach Bingo oder einem Schuss in den letzten 5 min) | *„Overlord, Ford one, RTB, checking out.“* → AWACS: *„Ford one, Overlord, check out approved.“* Danach landet der Flug als Anflug unter DCS-ATC am nächsten eigenen Platz (Approach, Tower; auch nach Bingo). |
+| Heimweg (nach „on station“: 60 s lang über 40 NM von der Station, Kurs auf den nächsten eigenen Platz und ihm 20 NM näher; nicht nach Bingo oder einem Schuss in den letzten 5 min) | *„Overlord, Ford one, RTB, checking out.“* → AWACS: *„Ford one, Overlord, check out approved.“* Danach landet der Flug als Anflug unter DCS Theatre Control am nächsten eigenen Platz (Approach, Tower; auch nach Bingo). |
 | Steigflug durch 10.000 ft (mit AWACS) | *„Overlord, Ford one, checking in as fragged, flight of two, angels 20, playtime 55.“* (playtime: Minuten bis Bingo) → AWACS: *„Ford one, Overlord, radar contact.“* |
 | Merge | *„merged.“* (innerhalb 3 NM und weniger als 5000 ft Höhenunterschied) |
 
@@ -2559,13 +2561,13 @@ Damit die Frequenz brauchbar bleibt, gehen je Frequenz höchstens 10 niedrig pri
 
 ### Deine KI-Rottenflieger befehlen
 
-Deine KI-Rottenflieger nehmen Befehle per Sprache an, wie im DCS-Funkmenü (Wingman / Flight). Fang mit der Nummer des Rottenfliegers oder „Flight“ an, wahlweise mit dem Rufzeichen deines Flugs davor: *„Two, go trail.“* · *„Enfield one three, rejoin.“* · *„Flight, engage bandits.“* DCS-ATC wählt dann genau diesen Punkt im DCS-Funkmenü für dich. Es drückt keine Tasten, deshalb geht das auch mit Easy Communication aus, in jedem Flugzeug und in jeder DCS-Sprache. Den Befehl und die Antwort des Rottenfliegers spricht DCS selbst, wie beim Menü.
+Deine KI-Rottenflieger nehmen Befehle per Sprache an, wie im DCS-Funkmenü (Wingman / Flight). Fang mit der Nummer des Rottenfliegers oder „Flight“ an, wahlweise mit dem Rufzeichen deines Flugs davor: *„Two, go trail.“* · *„Enfield one three, rejoin.“* · *„Flight, engage bandits.“* DCS Theatre Control wählt dann genau diesen Punkt im DCS-Funkmenü für dich. Es drückt keine Tasten, deshalb geht das auch mit Easy Communication aus, in jedem Flugzeug und in jeder DCS-Sprache. Den Befehl und die Antwort des Rottenfliegers spricht DCS selbst, wie beim Menü.
 
-**Welche Frequenz:** Sag den Befehl auf der eigenen Frequenz deines Flights (die Frequenz deiner Gruppe im Missionseditor, auf der du deine Rottenflieger hörst) oder auf irgendeiner Frequenz, auf der ein DCS-ATC-Lotse sitzt. Auf der Flight-Frequenz reagiert DCS-ATC nur auf Wingman-Befehle; alles andere dort ist Rottenfunk, kein Lotse antwortet. Die Flight-Frequenz muss AM sein.
+**Welche Frequenz:** Sag den Befehl auf der eigenen Frequenz deines Flights (die Frequenz deiner Gruppe im Missionseditor, auf der du deine Rottenflieger hörst) oder auf irgendeiner Frequenz, auf der ein DCS-Theatre-Control-Lotse sitzt. Auf der Flight-Frequenz reagiert DCS Theatre Control nur auf Wingman-Befehle; alles andere dort ist Rottenfunk, kein Lotse antwortet. Die Flight-Frequenz muss AM sein.
 
-**Voraussetzung: eine Zeile in `autoexec.lua`.** Das Funkmenü liegt in der Skriptumgebung der Simulation, nicht in der des DCS-ATC-Hooks. Setup fügt deshalb bei der Admin-Abfrage auch eine Zeile ans Ende von `<DCS-Ordner>\Scripts\autoexec.lua` an, die nur `Scripts\DcsAtc\DcsAtcWing.lua` aus Saved Games lädt. DCS liest diese Datei nur beim Start: nach der Installation DCS einmal neu starten. Kommt der Befehl nicht an, sagt DCS-ATC *„Wingman: Befehl nicht angekommen …“*; dann **Startmenü → DCS-ATC → Nach DCS-Update reparieren** und DCS neu starten. Deinstallieren entfernt die Zeile wieder.
+**Voraussetzung: eine Zeile in `autoexec.lua`.** Das Funkmenü liegt in der Skriptumgebung der Simulation, nicht in der des DCS-Theatre-Control-Hooks. Setup fügt deshalb bei der Admin-Abfrage auch eine Zeile ans Ende von `<DCS-Ordner>\Scripts\autoexec.lua` an, die nur `Scripts\DcsTheatreControl\DcsTheatreControlWing.lua` aus Saved Games lädt. DCS liest diese Datei nur beim Start: nach der Installation DCS einmal neu starten. Kommt der Befehl nicht an, sagt DCS Theatre Control *„Wingman: Befehl nicht angekommen …“*; dann **Startmenü → DCS Theatre Control → Nach DCS-Update reparieren** und DCS neu starten. Deinstallieren entfernt die Zeile wieder.
 
-**Andere Spieler (neu, in DCS noch nicht getestet):** jeder Spieler, für den dieser PC keine Tasten drücken kann (andere Multiplayer-Spieler, alle Spieler auf einem dedizierten Server), bekommt dieselben gesprochenen Befehle nativ: DCS-ATC lässt den Server den Befehl vom Flugzeug des Spielers an die Rottenflieger seiner Gruppe senden („Flight“ erreicht alle), ohne Menü und ohne `autoexec.lua`-Zeile bei ihm. Dasselbe gilt für „abort refuel“ und „complete“ an den Tanker, die den DCS-Tanker freigeben. Die DCS-Bodencrew (Aufmunitionieren, Bodenstrom, Reparatur) ist nicht dabei: diese Einträge gehen an die Bodencrew des Platzes, und DCS-ATC weiß nicht, wie man sie vom Server aus anspricht.
+**Andere Spieler (neu, in DCS noch nicht getestet):** jeder Spieler, für den dieser PC keine Tasten drücken kann (andere Multiplayer-Spieler, alle Spieler auf einem dedizierten Server), bekommt dieselben gesprochenen Befehle nativ: DCS Theatre Control lässt den Server den Befehl vom Flugzeug des Spielers an die Rottenflieger seiner Gruppe senden („Flight“ erreicht alle), ohne Menü und ohne `autoexec.lua`-Zeile bei ihm. Dasselbe gilt für „abort refuel“ und „complete“ an den Tanker, die den DCS-Tanker freigeben. Die DCS-Bodencrew (Aufmunitionieren, Bodenstrom, Reparatur) ist nicht dabei: diese Einträge gehen an die Bodencrew des Platzes, und DCS Theatre Control weiß nicht, wie man sie vom Server aus anspricht.
 
 | Sag | Befehl im DCS-Menü |
 |---|---|
@@ -2581,12 +2583,12 @@ Deine KI-Rottenflieger nehmen Befehle per Sprache an, wie im DCS-Funkmenü (Wing
 
 - **Nur was das Menü deines Flugzeugs anbietet.** In der F-16C zum Beispiel gibt es Formationen nur im Flight-Menü. Steht ein Befehl nicht im Menü, sagt dir ein Text im Spiel das.
 - **Zweierrotte:** Manche Module (F-16C, F/A-18C) listen „Wingman 2“ nicht, wenn ihr zu zweit fliegt. „Two, …“ geht dann über Flight, das nur ihn erreicht. Aus demselben Grund erreichst du dort den letzten Rottenflieger eines größeren Flugs nur über Flight.
-- **Nur für den Spieler am PC mit DCS-ATC** (Einzelspieler oder der Host im Mehrspieler). Deine Rottenflieger müssen auf der Frequenz deines Funkgeräts sein, wie beim Menü.
+- **Nur für den Spieler am PC mit DCS Theatre Control** (Einzelspieler oder der Host im Mehrspieler). Deine Rottenflieger müssen auf der Frequenz deines Funkgeräts sein, wie beim Menü.
 - **Ein anderes Rufzeichen davor** ist kein Befehl: *„Texaco one two, Enfield one one, request rejoin“* geht an den Tanker.
 
 ### CSAR (Hubschrauber)
 
-Steigt ein Pilot deiner Seite über Land aus, kann ein Hubschrauber-Spieler ihn holen (KI-Piloten zählen bis etwa 120 NM um einen Spieler). Gespawnt wird nichts: Den Überlebenden gibt es nur in DCS-ATC und im Funk.
+Steigt ein Pilot deiner Seite über Land aus, kann ein Hubschrauber-Spieler ihn holen (KI-Piloten zählen bis etwa 120 NM um einen Spieler). Gespawnt wird nichts: Den Überlebenden gibt es nur in DCS Theatre Control und im Funk.
 
 - **Überlebender:** dort, wo der Fallschirm gelandet ist (DCS-Ereignis), sonst am Ausstiegspunkt. Aus dem Wasser gibt es keine Rettung.
 - **Ruf an die Hubschrauber:** Sobald ein Hubschrauber-Spieler dieser Seite in der Mission ist, ruft das AWACS auf Guard: „Any helicopter, Overlord, downed pilot Enfield one two, bullseye two seven zero, 25 miles.“
@@ -2598,7 +2600,7 @@ Steigt ein Pilot deiner Seite über Land aus, kann ein Hubschrauber-Spieler ihn 
 
 ### Bodenpersonal und Crew Chief
 
-Das Bodenpersonal ist **standardmäßig aus**. Einschalten im F10-Menü **DCS-ATC → Einstellungen → Bodenpersonal an/aus** (*Anzeigen* zeigt den aktuellen Stand). Als Standard für alle Missionen `crew = true` in `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua` setzen. Eine einzelne Mission kann das per Trigger *Mission Start* mit Aktion *DO SCRIPT* und dem Code `DCSATC_OPTIONS = { crew = true }` überschreiben. Das Bodenpersonal besteht nur aus Soldaten und Fahrzeugen; DCS-ATC spawnt weiterhin keine Flugzeuge.
+Das Bodenpersonal ist **standardmäßig aus**. Einschalten im F10-Menü **DCS Theatre Control → Einstellungen → Bodenpersonal an/aus** (*Anzeigen* zeigt den aktuellen Stand). Als Standard für alle Missionen `crew = true` in `Saved Games\DCS\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua` setzen. Eine einzelne Mission kann das per Trigger *Mission Start* mit Aktion *DO SCRIPT* und dem Code `DCSTC_OPTIONS = { crew = true }` überschreiben. Das Bodenpersonal besteht nur aus Soldaten und Fahrzeugen; DCS Theatre Control spawnt weiterhin keine Flugzeuge.
 
 Was passiert:
 
@@ -2632,22 +2634,22 @@ Die Einstellungen dieser Stationen (`AwacsBullseye`, `AwacsNewGroupNm`, `TankerV
 
 ### So funktioniert Multiplayer
 
-DCS-ATC läuft auf **einem** PC je Sitzung: dem PC dessen, der die Mission hostet. Dort laufen alle Lotsen: Ground, Tower, Approach, ATIS, AWACS, Tanker, Range und Träger. Alle Spieler der Mission, Mensch oder KI, sind Verkehr für diese Lotsen.
+DCS Theatre Control läuft auf **einem** PC je Sitzung: dem PC dessen, der die Mission hostet. Dort laufen alle Lotsen: Ground, Tower, Approach, ATIS, AWACS, Tanker, Range und Träger. Alle Spieler der Mission, Mensch oder KI, sind Verkehr für diese Lotsen.
 
 Wer Host und wer Mitspieler ist, entscheidet sich beim Missionsstart automatisch:
 
-| Du bist … | DCS-ATC läuft als | Was es tut |
+| Du bist … | DCS Theatre Control läuft als | Was es tut |
 |---|---|---|
 | Einzelspieler | Host | Alles, für dich |
 | Host einer Multiplayer-Mission aus dem Spiel | Host | Alles, für dich und alle anderen |
-| Mitspieler auf fremdem Server, mit installiertem DCS-ATC | Client | Nur Funkrad. Deine Anfragen gehen an den Host. |
+| Mitspieler auf fremdem Server, mit installiertem DCS Theatre Control | Client | Nur Funkrad. Deine Anfragen gehen an den Host. |
 | Betreiber eines Dedicated Servers (`DCS_server.exe`) | Host, im Hintergrund | Alles, für alle Spieler. Am Server-PC sitzt niemand. |
 
-Dafür musst du nichts einstellen. DCS-ATC startet mit jeder Mission und wählt seine Rolle.
+Dafür musst du nichts einstellen. DCS Theatre Control startet mit jeder Mission und wählt seine Rolle.
 
 ### Host-Modus: jeder Spieler hat seine eigene Lotsenfolge
 
-Als Host behandelt DCS-ATC jeden menschlichen Spieler der Mission getrennt:
+Als Host behandelt DCS Theatre Control jeden menschlichen Spieler der Mission getrennt:
 
 - **Jeder hat seine eigene Folge.** Einer rollt, ein anderer ist unter Radarführung, ein dritter im Overhead. Jeder spricht mit den Lotsen des Platzes, dessen Frequenz er in SRS gerastet hat. Ohne gerastete Platzfrequenz mit dem nächsten Platz.
 - **Spieler sind füreinander Verkehr.** Verkehrshinweise, Rollkonflikte („give way to the FA-18C on your right“), Landereihenfolge und Abstände in der Platzrunde berücksichtigen andere Spieler und die KI der Mission.
@@ -2660,72 +2662,72 @@ Als Host behandelt DCS-ATC jeden menschlichen Spieler der Mission getrennt:
 
 Zwei Voraussetzungen:
 
-1. **Alle nutzen den SRS-Server des Hosts.** DCS-ATC startet den SRS-Server auf dem Host-PC selbst und hört lokal mit. Jeder Spieler verbindet seinen SRS-Client mit diesem Server über die IP des Hosts und den SRS-Port (Standard 5002).
-2. **Nur das DCS-ATC des Hosts steuert.** Einstellungen in config.jsonc, die das Lotsenverhalten ändern, etwa Frequenzen, Stimmen und AWACS-Optionen, und die eigenen Platzfrequenzen in `frequencies.jsonc` gelten vom Host-PC.
+1. **Alle nutzen den SRS-Server des Hosts.** DCS Theatre Control startet den SRS-Server auf dem Host-PC selbst und hört lokal mit. Jeder Spieler verbindet seinen SRS-Client mit diesem Server über die IP des Hosts und den SRS-Port (Standard 5002).
+2. **Nur das DCS Theatre Control des Hosts steuert.** Einstellungen in config.jsonc, die das Lotsenverhalten ändern, etwa Frequenzen, Stimmen und AWACS-Optionen, und die eigenen Platzfrequenzen in `frequencies.jsonc` gelten vom Host-PC.
 
-Auch im Multiplayer spawnt DCS-ATC keine Flugzeuge. Es übernimmt nur den Funk für Einheiten der Mission, auch für AWACS, Tanker und KI-Flüge, die die Mission später spawnt.
+Auch im Multiplayer spawnt DCS Theatre Control keine Flugzeuge. Es übernimmt nur den Funk für Einheiten der Mission, auch für AWACS, Tanker und KI-Flüge, die die Mission später spawnt.
 
-### Client-Modus: Mitspieler mit eigenem DCS-ATC
+### Client-Modus: Mitspieler mit eigenem DCS Theatre Control
 
-Trittst du einer fremden Multiplayer-Mission bei und hast DCS-ATC installiert, erkennt es das beim Missionsstart und wechselt in den Client-Modus. Ein kleines Fenster zeigt:
+Trittst du einer fremden Multiplayer-Mission bei und hast DCS Theatre Control installiert, erkennt es das beim Missionsstart und wechselt in den Client-Modus. Ein kleines Fenster zeigt:
 
 ```
-DCS-ATC Mitspieler: Funkrad mit Taste ' (Apostroph, rechts neben Ö/;) (DCS vorn). Anfragen gehen per DCS an den Host.
+DCS Theatre Control Mitspieler: Funkrad mit Taste ' (Apostroph, rechts neben Ö/;) (DCS vorn). Anfragen gehen per DCS an den Host.
 Sprechen: einfach über SRS auf der Lotsen-Frequenz. Fenster offen lassen.
 ```
 
 Im Client-Modus:
 
-- **Das Funkrad geht.** Öffnen mit deiner Rad-Taste (Standard `'`, der Apostroph; DCS muss das aktive Fenster sein). Wählen mit `1`–`9`, zurück mit `Rücktaste`, schließen mit `Esc`. Jede Anfrage geht als DCS-Chatnachricht mit `ATC>` an das DCS-ATC des Hosts. Der Host fängt sie ab, niemand sieht sie im Chat. Der Host antwortet, als hättest du selbst gefunkt, über SRS und als Text an deine Gruppe.
+- **Das Funkrad geht.** Öffnen mit deiner Rad-Taste (Standard `'`, der Apostroph; DCS muss das aktive Fenster sein). Wählen mit `1`–`9`, zurück mit `Rücktaste`, schließen mit `Esc`. Jede Anfrage geht als DCS-Chatnachricht mit `ATC>` an das DCS Theatre Control des Hosts. Der Host fängt sie ab, niemand sieht sie im Chat. Der Host antwortet, als hättest du selbst gefunkt, über SRS und als Text an deine Gruppe.
 - **Sprechen geht wie gewohnt.** SRS-Sprechtaste auf der Lotsenfrequenz drücken und sprechen.
-- **Was Mitspieler nicht bekommen.** Dein lokales DCS-ATC startet kein SRS, macht keine Spracherkennung und betreibt keine Lotsen. Der ENTER-Vorschlag in der Radmitte geht nur beim Host, weil der Mitspieler keinen Flugzustand hat. Das Mitspieler-Rad zeigt keine Frequenzen, weil nur der Host sie kennt (Karte und `frequencies.jsonc`). Auch den Rad-Text im Spiel (VR) bekommt der Mitspieler nicht; den schreibt das DCS-ATC des Hosts nur für sein eigenes Flugzeug.
-- **Der Host muss DCS-ATC laufen haben.** Sonst fängt niemand deine `ATC>`-Anfragen ab und nichts antwortet.
-- **Versionen.** Nimmst du einen Slot, schreibt dir der Server eine Chatzeile: „This server runs DCS-ATC 0.23.21-alpha. ...“. Hat dein DCS-ATC eine andere Version, bekommst du eine zweite Zeile, ob deine älter ist (updaten) oder neuer (manche Funkrad-Einträge kommen beim Server nicht an). Deine Version landet auch in der `atc-log.txt` des Servers („[ATC] Mitspieler Hawk: DCS-ATC 0.23.18-alpha (Server 0.23.21-alpha, älter)“). Die Prüfung braucht auf beiden Seiten 0.23.21 oder neuer. Unterschiedliche Versionen gehen trotzdem: Lotsen, Stimmen und Logik sind die des Servers.
+- **Was Mitspieler nicht bekommen.** Dein lokales DCS Theatre Control startet kein SRS, macht keine Spracherkennung und betreibt keine Lotsen. Der ENTER-Vorschlag in der Radmitte geht nur beim Host, weil der Mitspieler keinen Flugzustand hat. Das Mitspieler-Rad zeigt keine Frequenzen, weil nur der Host sie kennt (Karte und `frequencies.jsonc`). Auch den Rad-Text im Spiel (VR) bekommt der Mitspieler nicht; den schreibt das DCS Theatre Control des Hosts nur für sein eigenes Flugzeug.
+- **Der Host muss DCS Theatre Control laufen haben.** Sonst fängt niemand deine `ATC>`-Anfragen ab und nichts antwortet.
+- **Versionen.** Nimmst du einen Slot, schreibt dir der Server eine Chatzeile: „This server runs DCS Theatre Control 0.23.21-alpha. ...“. Hat dein DCS Theatre Control eine andere Version, bekommst du eine zweite Zeile, ob deine älter ist (updaten) oder neuer (manche Funkrad-Einträge kommen beim Server nicht an). Deine Version landet auch in der `atc-log.txt` des Servers („[ATC] Mitspieler Hawk: DCS Theatre Control 0.23.18-alpha (Server 0.23.21-alpha, älter)“). Die Prüfung braucht auf beiden Seiten 0.23.21 oder neuer. Unterschiedliche Versionen gehen trotzdem: Lotsen, Stimmen und Logik sind die des Servers.
 
-### Spieler ohne DCS-ATC
+### Spieler ohne DCS Theatre Control
 
-Spieler müssen DCS-ATC gar nicht installieren. Läuft es beim Host (oder auf dem Dedicated Server), kann jeder Spieler der Mission es so nutzen:
+Spieler müssen DCS Theatre Control gar nicht installieren. Läuft es beim Host (oder auf dem Dedicated Server), kann jeder Spieler der Mission es so nutzen:
 
 - **Sprechen über SRS.** Mit dem SRS-Server des Hosts verbinden, Lotsenfrequenz rasten und auf Englisch sprechen. Beispiel:
   > "Kutaisi Ground, Enfield 1-2, request startup"
-- **F10-Menü.** `F10 -> DCS-ATC` hat dieselben Anfragen wie das Funkrad (Ground, Tower, Approach, AWACS / Tanker / Center, Allgemein, Notfall …). Jeder Spieler bekommt sein eigenes `DCS-ATC`-Menü. Teilen sich mehrere Spieler eine Gruppe, hat das `DCS-ATC`-Menü je Spieler ein Untermenü mit seinem Rufzeichen.
+- **F10-Menü.** `F10 -> DCS Theatre Control` hat dieselben Anfragen wie das Funkrad (Ground, Tower, Approach, AWACS / Tanker / Center, Allgemein, Notfall …). Jeder Spieler bekommt sein eigenes `DCS Theatre Control`-Menü. Teilen sich mehrere Spieler eine Gruppe, hat das `DCS Theatre Control`-Menü je Spieler ein Untermenü mit seinem Rufzeichen.
 - **Lotsentext** erscheint im Spiel für deine Gruppe, die Stimme kommt über SRS.
 
 Funkrad und ENTER-Vorschlag bekommen sie nicht. Ihre F10-Anfragen spricht trotzdem die Pilotenstimme, wie bei allen anderen.
 
-Läuft DCS-ATC beim Host nicht, antwortet das F10-Menü:
+Läuft DCS Theatre Control beim Host nicht, antwortet das F10-Menü:
 
-> DCS-ATC läuft nicht – Startmenü -> DCS-ATC starten, dann erneut senden.
+> DCS Theatre Control läuft nicht – Startmenü -> DCS Theatre Control starten, dann erneut senden.
 
 ### Dedicated Server einrichten
 
-DCS-ATC kann auf dem PC eines DCS Dedicated Servers (`DCS_server.exe`) laufen, ohne dass dort ein Spieler sitzt.
+DCS Theatre Control kann auf dem PC eines DCS Dedicated Servers (`DCS_server.exe`) laufen, ohne dass dort ein Spieler sitzt.
 
 > **Noch nicht auf einem echten Dedicated Server getestet.** Setup und Hintergrundbetrieb sind eingebaut, aber noch von niemandem auf einem laufenden Server bestätigt. Bitte melde, wie es bei dir läuft.
 
 **Vor der Installation**
 
 1. DCS Dedicated Server installieren und **einmal** starten, damit er seinen Saved-Games-Ordner anlegt: `Saved Games\DCS.server`, `DCS.dcs_serverrelease`, `DCS.release_server`, `DCS.openbeta_server` oder der Name nach `-w <Name>`.
-2. SRS auf **demselben PC** installieren. DCS-ATC startet den SRS-Server, wenn er nicht schon läuft. Ein Kommandozeilen-SRS-Server, der schon auf seinem Port lauscht, zählt als laufend.
-3. DCS-ATC **unter demselben Windows-Benutzer installieren, der `DCS_server.exe` ausführt**. DCS-ATC und der Server tauschen Daten über Temp-Ordner, Einstellungen und Registry dieses Benutzers aus. Unter verschiedenen Benutzern sehen sie sich nicht.
+2. SRS auf **demselben PC** installieren. DCS Theatre Control startet den SRS-Server, wenn er nicht schon läuft. Ein Kommandozeilen-SRS-Server, der schon auf seinem Port lauscht, zählt als laufend.
+3. DCS Theatre Control **unter demselben Windows-Benutzer installieren, der `DCS_server.exe` ausführt**. DCS Theatre Control und der Server tauschen Daten über Temp-Ordner, Einstellungen und Registry dieses Benutzers aus. Unter verschiedenen Benutzern sehen sie sich nicht.
 
 **Setup**
 
-4. `DCS-ATC-Setup.exe` starten. Auf der Aufgabenseite **„Dedicated Server“** ankreuzen:
+4. `DCS-Theatre-Control-Setup.exe` starten. Auf der Aufgabenseite **„Dedicated Server“** ankreuzen:
    - Auf einem PC **nur** mit Dedicated Server (kein `Saved Games\DCS`) ist das Kästchen schon angekreuzt, und Setup installiert nur für den Server.
    - Auf einem PC, der auch das Spiel hat, selbst ankreuzen. Die Spielinstallation wird wie gewohnt mit eingerichtet.
 5. Den **Saved-Games-Ordner** des Servers bestätigen. Startest du den Server mit `-w <Name>`, `Saved Games\<Name>` wählen.
 6. Findet Setup den Installationsordner des Servers nicht (den mit `bin\DCS_server.exe`), fragt es danach.
-7. Setup legt Hook und Missionsskript in den Saved-Games-Ordner des Servers, unter `Scripts\Hooks` und `Scripts\DcsAtc`, und fügt eine Zeile in `Scripts\MissionScripting.lua` des Servers ein, die nur das DCS-ATC-Skript lädt. Die Tastenabfrage für Rad und Sprechtaste entfällt, wenn kein Spiel installiert ist.
+7. Setup legt Hook und Missionsskript in den Saved-Games-Ordner des Servers, unter `Scripts\Hooks` und `Scripts\DcsTheatreControl`, und fügt eine Zeile in `Scripts\MissionScripting.lua` des Servers ein, die nur das DCS-Theatre-Control-Skript lädt. Die Tastenabfrage für Rad und Sprechtaste entfällt, wenn kein Spiel installiert ist.
 
 **Betrieb**
 
-8. Server starten und eine Mission laden. DCS-ATC startet mit jeder Servermission minimiert und läuft im Hintergrund:
+8. Server starten und eine Mission laden. DCS Theatre Control startet mit jeder Servermission minimiert und läuft im Hintergrund:
    - kein Funkrad, kein Overlay, keine Tasten, kein Mikrofon und kein SRS-Client (nur der SRS-Server)
    - kein eigenes Flugzeug: alle Spieler sind Verkehr
    - die Lotsen hören die Spieler über SRS und bekommen ihre Positionen aus der Mission
    - Text geht an die Gruppe jedes Spielers im Spiel
-9. Spieler verbinden SRS mit dem SRS-Server auf dem Server-PC und nutzen DCS-ATC wie oben: Stimme, F10-Menü und, wer DCS-ATC installiert hat, das Funkrad (Client-Modus).
+9. Spieler verbinden SRS mit dem SRS-Server auf dem Server-PC und nutzen DCS Theatre Control wie oben: Stimme, F10-Menü und, wer DCS Theatre Control installiert hat, das Funkrad (Client-Modus).
 
 Der Hintergrundbetrieb schaltet sich automatisch ein, wenn `DCS_server.exe` **ohne** `DCS.exe` auf demselben PC läuft. Läuft auf dem Server-PC auch das Spiel, kannst du ihn in config.jsonc erzwingen:
 
@@ -2735,28 +2737,28 @@ Der Hintergrundbetrieb schaltet sich automatisch ein, wenn `DCS_server.exe` **oh
 
 Auf einem Dedicated Server gelten diese Dateien für alle Spieler:
 
-- `%LOCALAPPDATA%\Programs\DCS-ATC\config.jsonc` auf dem Server-PC: Frequenzen, Stimmen, AWACS-Optionen
-- `%LOCALAPPDATA%\Programs\DCS-ATC\frequencies.jsonc` auf dem Server-PC: eigene Platzfrequenzen
-- `<Server-Saved-Games>\Scripts\DcsAtc\DcsAtcOptions.lua`: Standard-Missionsoptionen (Bodenpersonal)
+- `%LOCALAPPDATA%\Programs\DCS Theatre Control\config.jsonc` auf dem Server-PC: Frequenzen, Stimmen, AWACS-Optionen
+- `%LOCALAPPDATA%\Programs\DCS Theatre Control\frequencies.jsonc` auf dem Server-PC: eigene Platzfrequenzen
+- `<Server-Saved-Games>\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua`: Standard-Missionsoptionen (Bodenpersonal)
 
 **Nach einem DCS-Server-Update**
 
-DCS setzt `MissionScripting.lua` zurück. Reparieren mit **Startmenü -> DCS-ATC -> „Nach DCS-Update reparieren“**. Das repariert auch die im Setup gewählte Serverinstallation.
+DCS setzt `MissionScripting.lua` zurück. Reparieren mit **Startmenü -> DCS Theatre Control -> „Nach DCS-Update reparieren“**. Das repariert auch die im Setup gewählte Serverinstallation.
 
 **Einschränkungen**
 
 - Nicht auf einem echten Dedicated Server getestet (siehe oben).
-- Der SRS-Server muss auf demselben PC wie DCS-ATC laufen. DCS-ATC verbindet sich lokal und kann keinen SRS-Server auf einem anderen Rechner nutzen.
+- Der SRS-Server muss auf demselben PC wie DCS Theatre Control laufen. DCS Theatre Control verbindet sich lokal und kann keinen SRS-Server auf einem anderen Rechner nutzen.
 - Auf dem Server ist niemand „du“. Einstellungen, die nur das eigene Flugzeug des Hosts betreffen, wirken nicht, etwa „MyCallsign“, die DCS-Funkmenü-Taste und die Bahnbefeuerung über das Menü.
 
 ### Eigene Frequenzen je Platz
 
-Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, die auf der F10-Karte. Ground, Tower und Approach teilen sie sich, auf UHF und VHF. In der Datei **`frequencies.jsonc`** im DCS-ATC-Ordner (`%LOCALAPPDATA%\Programs\DCS-ATC\frequencies.jsonc`, neben `config.jsonc`) kannst du einem Platz für jeden Lotsen eine eigene Frequenz geben.
+Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, die auf der F10-Karte. Ground, Tower und Approach teilen sie sich, auf UHF und VHF. In der Datei **`frequencies.jsonc`** im DCS-Theatre-Control-Ordner (`%LOCALAPPDATA%\Programs\DCS Theatre Control\frequencies.jsonc`, neben `config.jsonc`) kannst du einem Platz für jeden Lotsen eine eigene Frequenz geben.
 
 **Die Datei**
 
-- **DCS-ATC legt sie selbst an**, wenn es die Plätze lädt (beim ersten Start mit einer Mission und bei jedem Kartenwechsel). Setup installiert sie nicht, und beim Deinstallieren bleibt sie wie `config.jsonc` erhalten. Auf einem Server kannst du sie auch ohne laufendes DCS mit `DcsAtc.exe --frequencies` anlegen oder ergänzen.
-- **Sie enthält schon jeden Platz jeder installierten Karte**, je Karte ein Abschnitt mit einer auskommentierten Zeile je Platz, die zeigt, was DCS-ATC heute nutzt (DCS-Karte, ATIS und config.jsonc):
+- **DCS Theatre Control legt sie selbst an**, wenn es die Plätze lädt (beim ersten Start mit einer Mission und bei jedem Kartenwechsel). Setup installiert sie nicht, und beim Deinstallieren bleibt sie wie `config.jsonc` erhalten. Auf einem Server kannst du sie auch ohne laufendes DCS mit `DcsTheatreControl.exe --frequencies` anlegen oder ergänzen.
+- **Sie enthält schon jeden Platz jeder installierten Karte**, je Karte ein Abschnitt mit einer auskommentierten Zeile je Platz, die zeigt, was DCS Theatre Control heute nutzt (DCS-Karte, ATIS und config.jsonc):
 
   ```jsonc
   {
@@ -2767,7 +2769,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
   }
   ```
 
-  Für eigene Frequenzen die `//` vor einer Platzzeile entfernen und die Zahlen ändern, wie oben bei Nellis. Den Kommentar `// id …` am Zeilenende stehen lassen; daran erkennt DCS-ATC den Platz, wenn es neue ergänzt.
+  Für eigene Frequenzen die `//` vor einer Platzzeile entfernen und die Zahlen ändern, wie oben bei Nellis. Den Kommentar `// id …` am Zeilenende stehen lassen; daran erkennt DCS Theatre Control den Platz, wenn es neue ergänzt.
 - **Plätze mit nur einer VHF-Frequenz** in DCS (fast die ganze Karte Persischer Golf) stehen mit einer Liste aus einem Wert da, etwa `"Tower": [119.2]`. Plätze ganz ohne DCS-Frequenz zeigen die Frequenzen aus `config.jsonc` (Standard `"Ground": 264.5, "Tower": 265.0, "Departure": 266.5, "Approach": 266.5`).
 - **Neue Karten und Plätze** werden als auskommentierte Zeilen ergänzt. Deine eigenen Zeilen bleiben unverändert.
 - **Beispiele oben** in der Datei zeigen einen Eintrag `"Carrier"` mit Red Crown und eine Liste `"CenterSectors"` mit Center und GCI. `//` entfernen und die Werte ändern. Ältere Dateien bekommen die Beispiele ergänzt.
@@ -2778,7 +2780,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
 - **Werte:** eine Frequenz in MHz oder eine Liste wie `"Ground": [275.8, 121.8]` (UHF und VHF). Jeder Wert muss zwischen 30 und 400 MHz liegen.
 - **Platzname:** wie in DCS. Groß-/Kleinschreibung, Bindestriche, Leerzeichen und Satzzeichen sind egal, `"senaki kolkhi"` passt also zu `Senaki-Kolkhi`. Ein eindeutiger Teil des Namens reicht. Passt der Teil zu mehreren Plätzen, wird der Eintrag ignoriert.
 - **Kartenabschnitte:** Zeilen unter `// ===== <Karte> =====` gelten nur auf dieser Karte, benannt nach ihrem Ordner in `Mods\terrains`, wie die Datei ihn aufführt (`Sinai`, `GermanyColdWar`). Zeilen vor dem ersten Abschnitt gelten auf jeder Karte.
-- **Nur die gelisteten Plätze:** Mit `"OnlyListed": true,` arbeitet DCS-ATC nur an den Plätzen, die in der Datei eine aktive Zeile haben. Alle anderen Plätze bleiben stumm: kein Ground, Tower, Approach oder ATIS, keine Ansagen zu Kontrollzone oder Bahn, kein Eintrag im Funkrad oder auf dem Kneeboard, und sie werden nicht als Ziel-, Ausweich- oder Notlandeplatz genommen. Ein Ruf an einen davon bekommt keine Antwort (atc-log.txt vermerkt ihn). KI-Abflüge dort starten, ohne auf eine Freigabe zu warten. Center, AWACS, Tanker, Träger und Schießplätze sind nicht betroffen. Unter einer Kartenüberschrift gilt die Zeile nur für diese Karte, vor der ersten Überschrift für jede Karte. Steht kein Platz der Karte in der Datei, sind alle stumm. Oben in der Datei steht ein auskommentiertes Beispiel. Beispiel für eine Staffel, die auf Germany Cold War nur ein paar Plätze betreibt:
+- **Nur die gelisteten Plätze:** Mit `"OnlyListed": true,` arbeitet DCS Theatre Control nur an den Plätzen, die in der Datei eine aktive Zeile haben. Alle anderen Plätze bleiben stumm: kein Ground, Tower, Approach oder ATIS, keine Ansagen zu Kontrollzone oder Bahn, kein Eintrag im Funkrad oder auf dem Kneeboard, und sie werden nicht als Ziel-, Ausweich- oder Notlandeplatz genommen. Ein Ruf an einen davon bekommt keine Antwort (atc-log.txt vermerkt ihn). KI-Abflüge dort starten, ohne auf eine Freigabe zu warten. Center, AWACS, Tanker, Träger und Schießplätze sind nicht betroffen. Unter einer Kartenüberschrift gilt die Zeile nur für diese Karte, vor der ersten Überschrift für jede Karte. Steht kein Platz der Karte in der Datei, sind alle stumm. Oben in der Datei steht ein auskommentiertes Beispiel. Beispiel für eine Staffel, die auf Germany Cold War nur ein paar Plätze betreibt:
   ```jsonc
   // ===== GermanyColdWar =====
   "OnlyListed": true,
@@ -2797,7 +2799,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
 
 **Was sich mit eigenen Frequenzen ändert**
 
-- **Ein Ruf auf einer Frequenz erreicht diesen Lotsen.** Ein Ruf auf der Ground-Frequenz geht an Ground, einer auf der Tower-Frequenz an Tower, egal was du sagst. Auf einer gemeinsamen Kartenfrequenz bestimmt DCS-ATC den Lotsen weiter aus dem Inhalt.
+- **Ein Ruf auf einer Frequenz erreicht diesen Lotsen.** Ein Ruf auf der Ground-Frequenz geht an Ground, einer auf der Tower-Frequenz an Tower, egal was du sagst. Auf einer gemeinsamen Kartenfrequenz bestimmt DCS Theatre Control den Lotsen weiter aus dem Inhalt.
 - **Übergaben nennen die richtige Frequenz.** Die Rollfreigabe von Ground endet etwa mit „Hold short runway zero three right, contact Nellis Tower three two seven decimal zero when ready for departure.“ Auch Lotsen, die dir sagen, dass du die falsche Station gerufen hast, nennen die richtige Frequenz.
 - **Departure wird ein eigener Lotse.** Nach dem Start sagt Tower „…contact Nellis Departure two seven three decimal five five“. Departure betreut dich dann auf 273.55, gibt „radar contact“ und entlässt dich am Rand seines Luftraums. Departure spricht mit der Approach-Stimme. Eine IFR-Freigabe nennt „departure frequency two seven three decimal five five“.
 - **ATIS** sendet auf eigener Frequenz und nennt die Tower-Frequenz.
@@ -2819,27 +2821,27 @@ Beispiel in Nellis mit der Datei oben:
 
 **Im Multiplayer und auf einem Dedicated Server** zählt nur die `frequencies.jsonc` des Hosts (bzw. Servers), und sie gilt für alle Spieler. Die Datei eines Mitspielers wirkt nicht auf die Lotsen.
 
-**Die eingebaute DCS-Flugsicherung** kennt eigene Frequenzen nicht. DCS-ATC bringt sie an jedem Platz zum Schweigen, es betrifft also nur Funktionen, die auf DCS selbst bauen: die Anforderung der Bahnbefeuerung prüft weiter, ob du auf die Kartenfrequenz des Platzes gerastet bist.
+**Die eingebaute DCS-Flugsicherung** kennt eigene Frequenzen nicht. DCS Theatre Control bringt sie an jedem Platz zum Schweigen, es betrifft also nur Funktionen, die auf DCS selbst bauen: die Anforderung der Bahnbefeuerung prüft weiter, ob du auf die Kartenfrequenz des Platzes gerastet bist.
 
 Die älteren Einstellungen „Frequencies“ (gemeinsame Lotsenfrequenzen) und „AtisFreqs“ (eine ATIS-Frequenz je Platz, braucht Neustart) in config.jsonc gelten weiter. Für einen einzelnen Platz hat ein Eintrag in `frequencies.jsonc` Vorrang vor beiden.
 
 ### Eigene Platzverfahren (charts.jsonc)
 
-Die Platzverfahren im Kaukasus (CRPs, Ein- und Ausflug je Bahn, Platzrundenhöhe, Rollwege, Warteplätze) stammen aus den DCS-Kneeboard-Karten und sind eingebaut. Eigene oder aktuellere Verfahren trägst du in einer Datei `charts.jsonc` im DCS-ATC-Ordner ein (`%LOCALAPPDATA%\Programs\DCS-ATC`, dort liegt auch `config.jsonc`). Die Datei gibt es erst, wenn du sie anlegst.
+Die Platzverfahren im Kaukasus (CRPs, Ein- und Ausflug je Bahn, Platzrundenhöhe, Rollwege, Warteplätze) stammen aus den DCS-Kneeboard-Karten und sind eingebaut. Eigene oder aktuellere Verfahren trägst du in einer Datei `charts.jsonc` im DCS-Theatre-Control-Ordner ein (`%LOCALAPPDATA%\Programs\DCS Theatre Control`, dort liegt auch `config.jsonc`). Die Datei gibt es erst, wenn du sie anlegst.
 
 - Ein Platz in `charts.jsonc` ersetzt den eingebauten Eintrag ganz. Plätze, die nicht drinstehen, behalten die eingebauten Verfahren.
-- Vorlage ist `charts\caucasus.jsonc` im DCS-ATC-Ordner, die eingebauten Daten aller Plätze mit Erklärungen. Am einfachsten kopierst du den Eintrag eines Platzes in deine `charts.jsonc` und änderst ihn dort. Die Vorlage selbst wird bei jedem Update überschrieben.
-- Platzname wie in DCS (`Kutaisi`, `Sochi-Adler`, `Senaki-Kolkhi`). Ein Name, der den DCS-Namen enthält oder in ihm steckt, geht auch, solange er genau einen Platz trifft (`Nellis AFB` für `Nellis`). Das DCS-ATC-Fenster zeigt, welchem DCS-Platz jeder Eintrag zugeordnet wurde, und nennt die Einträge, die nicht auf der aktuellen Karte liegen.
+- Vorlage ist `charts\caucasus.jsonc` im DCS-Theatre-Control-Ordner, die eingebauten Daten aller Plätze mit Erklärungen. Am einfachsten kopierst du den Eintrag eines Platzes in deine `charts.jsonc` und änderst ihn dort. Die Vorlage selbst wird bei jedem Update überschrieben.
+- Platzname wie in DCS (`Kutaisi`, `Sochi-Adler`, `Senaki-Kolkhi`). Ein Name, der den DCS-Namen enthält oder in ihm steckt, geht auch, solange er genau einen Platz trifft (`Nellis AFB` für `Nellis`). Das DCS-Theatre-Control-Fenster zeigt, welchem DCS-Platz jeder Eintrag zugeordnet wurde, und nennt die Einträge, die nicht auf der aktuellen Karte liegen.
 - Meldepunkte in Kleinbuchstaben heißen CRP („report CRP north“). Schreibst du einen Punkt in Großbuchstaben (`CRAIG`, `GASS_PEAK`), sagt der Lotse stattdessen seinen Namen („report Craig“, „Gass Peak“). Der Unterstrich steht für ein Leerzeichen.
-- `"via"` ist `"overhead"` oder `"initial"`, `"hand"` ist `"left"` oder `"right"`. Alles andere, oder ein Ein- oder Ausflugpunkt, der in `"crp"` fehlt, macht die Datei fehlerhaft, und das DCS-ATC-Fenster nennt die Stelle.
+- `"via"` ist `"overhead"` oder `"initial"`, `"hand"` ist `"left"` oder `"right"`. Alles andere, oder ein Ein- oder Ausflugpunkt, der in `"crp"` fehlt, macht die Datei fehlerhaft, und das DCS-Theatre-Control-Fenster nennt die Stelle.
 - Koordinaten wie auf der Karte gedruckt (`"42°15.924'N 042°30.086'E"`) oder als DCS-Koordinaten `[x, z]`. Kurse in Grad missweisend.
-- Weitere Dateien `charts-*.jsonc` (eine je Karte oder Autor, etwa `charts-NTTR.jsonc`) liegen im DCS-ATC-Ordner oder im Unterordner `charts`. Steht ein Platz in mehreren Dateien, gilt `charts.jsonc`, dann die übrigen im DCS-ATC-Ordner nach Namen, zuletzt die im Unterordner `charts`.
-- Gelesen wird die Datei bei jedem Missionsstart. Ist sie fehlerhaft, meldet das DCS-ATC-Fenster den Fehler, und es gelten die eingebauten Verfahren.
-- Gilt auf jeder Karte. Eingebaute Verfahren hat nur der Kaukasus, auf anderen Karten hat ein Platz nur welche, wenn er in `charts.jsonc` steht. Breite/Länge braucht dort die installierte Karte, weil DCS-ATC die Kartenprojektion aus ihren Funkfeuerdaten nimmt. DCS-Koordinaten `[x, z]` gehen immer.
-- Die Kontrollzone reicht 0,5 NM über den entferntesten CRP hinaus und bis `ctr_top_ft` (ohne CRPs: 5 NM um den Platz, bis 3000 ft darüber). Diesen Luftraum überwacht DCS-ATC auf Verstöße.
-- Parallelbahnen: `"land_rwy": "21L"` legt fest, auf welcher du landest, `"dep_rwy": "21R"`, von welcher du startest. Du nennst die Bahn selbst, die Richtung richtet sich weiter nach dem Wind: bei Nordwind heißt `"21L"` dann 03R. Ohne diese Schlüssel nimmt DCS-ATC die Bahn der DCS-KI. Die KI behält ihre Bahn, und „request runway 21 left“ geht für einen einzelnen Flug weiterhin. Bei verschiedenen Bahnen sagt die ATIS „landing runway 21L, departure runway 21R“.
+- Weitere Dateien `charts-*.jsonc` (eine je Karte oder Autor, etwa `charts-NTTR.jsonc`) liegen im DCS-Theatre-Control-Ordner oder im Unterordner `charts`. Steht ein Platz in mehreren Dateien, gilt `charts.jsonc`, dann die übrigen im DCS-Theatre-Control-Ordner nach Namen, zuletzt die im Unterordner `charts`.
+- Gelesen wird die Datei bei jedem Missionsstart. Ist sie fehlerhaft, meldet das DCS-Theatre-Control-Fenster den Fehler, und es gelten die eingebauten Verfahren.
+- Gilt auf jeder Karte. Eingebaute Verfahren hat nur der Kaukasus, auf anderen Karten hat ein Platz nur welche, wenn er in `charts.jsonc` steht. Breite/Länge braucht dort die installierte Karte, weil DCS Theatre Control die Kartenprojektion aus ihren Funkfeuerdaten nimmt. DCS-Koordinaten `[x, z]` gehen immer.
+- Die Kontrollzone reicht 0,5 NM über den entferntesten CRP hinaus und bis `ctr_top_ft` (ohne CRPs: 5 NM um den Platz, bis 3000 ft darüber). Diesen Luftraum überwacht DCS Theatre Control auf Verstöße.
+- Parallelbahnen: `"land_rwy": "21L"` legt fest, auf welcher du landest, `"dep_rwy": "21R"`, von welcher du startest. Du nennst die Bahn selbst, die Richtung richtet sich weiter nach dem Wind: bei Nordwind heißt `"21L"` dann 03R. Ohne diese Schlüssel nimmt DCS Theatre Control die Bahn der DCS-KI. Die KI behält ihre Bahn, und „request runway 21 left“ geht für einen einzelnen Flug weiterhin. Bei verschiedenen Bahnen sagt die ATIS „landing runway 21L, departure runway 21R“.
 - Feste Bahnrichtung: mit `"tailwind_kt": 10` behalten `land_rwy`/`dep_rwy` ihre Richtung, solange der Rückenwind auf dieser Bahn höchstens 10 kt beträgt. Nellis mit `"land_rwy": "21R", "dep_rwy": "03L", "tailwind_kt": 10` landet auf 21R und startet von 03L; ab mehr als 10 kt Rückenwind entscheidet wieder der Wind. Die DCS-KI nimmt weiter ihre eigene Bahn.
-- Echte SIDs und STARs mit Wegpunktfolgen kennt DCS-ATC nicht, es geht um die Sichtflugverfahren.
+- Echte SIDs und STARs mit Wegpunktfolgen kennt DCS Theatre Control nicht, es geht um die Sichtflugverfahren.
 
 Beispiel: Kutaisi mit Platzrunde 1500 ft und nur zwei CRPs.
 
@@ -2867,20 +2869,20 @@ Ohne Abschnitt `ground` gibt es für den Platz keine Rollwegnamen und Warteplät
 
 #### Mehrere Dateien, eine je Karte
 
-Neben `charts.jsonc` liest DCS-ATC jede Datei im selben Ordner, deren Name mit `charts` beginnt und auf `.jsonc` endet, zum Beispiel `charts-nevada.jsonc` oder `charts-syria.jsonc`. Jede Datei ist aufgebaut wie `charts.jsonc`.
+Neben `charts.jsonc` liest DCS Theatre Control jede Datei im selben Ordner, deren Name mit `charts` beginnt und auf `.jsonc` endet, zum Beispiel `charts-nevada.jsonc` oder `charts-syria.jsonc`. Jede Datei ist aufgebaut wie `charts.jsonc`.
 
 - Eine Datei je Karte oder je Autor geht, und du kannst eine Datei weitergeben, ohne sie mit einer anderen zusammenzuführen.
 - Steht derselbe Platz in zwei Dateien, gilt `charts.jsonc`, danach die übrigen Dateien in alphabetischer Reihenfolge.
-- Eine fehlerhafte Datei wird übersprungen und im DCS-ATC-Fenster genannt. Die anderen Dateien gelten trotzdem.
+- Eine fehlerhafte Datei wird übersprungen und im DCS-Theatre-Control-Fenster genannt. Die anderen Dateien gelten trotzdem.
 - Plätze einer anderen Karte in einer Datei schaden nicht; das Fenster nennt sie als nicht auf dieser Karte.
 
 #### Schritt für Schritt: Verfahren für einen neuen Platz
 
-1. Flieg einmal irgendeine Mission auf der Karte. Danach kennt DCS-ATC ihre Plätze, Bahnen und Parkplätze, auch ohne laufende Mission.
+1. Flieg einmal irgendeine Mission auf der Karte. Danach kennt DCS Theatre Control ihre Plätze, Bahnen und Parkplätze, auch ohne laufende Mission.
 2. Öffne den [Verfahrens-Editor](#verfahrens-editor) und wähle den Platz. Er zeigt die Bahnen mit ihren DCS-Namen. Klick die Meldepunkte und, wenn du willst, die Routen an.
 3. Kopiere das Ergebnis in `charts.jsonc` oder in eine eigene Datei wie `charts-nevada.jsonc`. Das ist schon ein vollständiger Eintrag.
 4. Ergänze von Hand, was der Editor nicht kennt. Die Tabelle zeigt, was jeder Schlüssel bedeutet und woher der Wert kommt.
-5. Starte eine Mission. Das DCS-ATC-Fenster nennt die Plätze, die es aus jeder Datei übernommen hat, oder die Stelle eines Fehlers.
+5. Starte eine Mission. Das DCS-Theatre-Control-Fenster nennt die Plätze, die es aus jeder Datei übernommen hat, oder die Stelle eines Fehlers.
 
 | Schlüssel | Bedeutung | Woher |
 |---|---|---|
@@ -2899,13 +2901,13 @@ Neben `charts.jsonc` liest DCS-ATC jede Datei im selben Ordner, deren Name mit `
 | `ground` → `ramps` | Benannte Vorfelder. `pts`: ein oder mehrere Punkte auf dem Vorfeld; ein Parkplatz gehört zum Vorfeld mit dem nächsten Punkt. `to`: Rollwege zur Bahn, je Bahn. `in`: Rollwege nach der Landung, je Bahn (`"*"` = jede Bahn). `vacate`: wie du die Bahn verlässt | Platzkarte; Positionen von der F10-Karte |
 | `ground` → `holds` | Benannte Warteplätze: `pos` und die Bahnen `rwy`. Ein Vorfeld verweist darauf mit `"hold": { "03L": "Alpha" }` | Platzkarte; Position von der F10-Karte |
 | `ground` → `ramp_only` | `true` = nach der Landung nennt Ground an diesem Platz nur das Vorfeld, keinen Parkplatz | Deine Entscheidung |
-| `ground` → `stands` | Parkplatznummer in DCS und ihr Name auf der Karte. Brauchst du nicht: DCS-ATC sagt die Parkplatznamen, die DCS selbst zeigt | – |
+| `ground` → `stands` | Parkplatznummer in DCS und ihr Name auf der Karte. Brauchst du nicht: DCS Theatre Control sagt die Parkplatznamen, die DCS selbst zeigt | – |
 
-`"crs"` in der Vorlage ist nur eine Notiz des gedruckten Kurses, DCS-ATC liest es nicht. Schlüssel, die du weglässt, behalten ihren allgemeinen Wert. Ein Platz mit Meldepunkten braucht je Bahn mindestens einen `entry`. Ohne `exit` wird der Abflug wie an einem Platz ohne Verfahren freigegeben; eine Bahn ohne `entry` wird wie an einem Platz ohne Verfahren behandelt (Radar-Vektoren zum Initial).
+`"crs"` in der Vorlage ist nur eine Notiz des gedruckten Kurses, DCS Theatre Control liest es nicht. Schlüssel, die du weglässt, behalten ihren allgemeinen Wert. Ein Platz mit Meldepunkten braucht je Bahn mindestens einen `entry`. Ohne `exit` wird der Abflug wie an einem Platz ohne Verfahren freigegeben; eine Bahn ohne `entry` wird wie an einem Platz ohne Verfahren behandelt (Radar-Vektoren zum Initial).
 
 #### Rollwege hin und zurück (Vorfelder)
 
-Ground nennt nur Rollwege, die du im `ramps`-Eintrag des Platzes festlegst. DCS-ATC kennt die Namen der Rollwege in DCS nicht. Derselbe Eintrag gilt für beide Richtungen:
+Ground nennt nur Rollwege, die du im `ramps`-Eintrag des Platzes festlegst. DCS Theatre Control kennt die Namen der Rollwege in DCS nicht. Derselbe Eintrag gilt für beide Richtungen:
 
 - `to` gilt für die Rollfreigabe zur Bahn: „taxi to holding point runway zero three right via Foxtrot, Alpha“. Schreibe **jede Bahn, die du benutzt,** als eigenen Schlüssel, so benannt wie in DCS (`"03L"`, `"03R"`, `"21L"`, `"21R"`). `to` kennt kein `"*"`: eine Bahn ohne Schlüssel bekommt „taxi to holding point runway two one left“ ohne Route.
 - `in` gilt nach der Landung: „taxi to Ramp West via Alpha, Foxtrot“. `"*"` heißt jede Bahn.
@@ -2961,7 +2963,7 @@ Eine Route ist eine Kette benannter Fixes, die an einem Meldepunkt endet, etwa d
 - `"pts"`: die Fixes der Reihe nach. `"above"` = in oder über, `"at"` = in dieser Höhe, `"below"` = in oder unter, jeweils in Fuß. Steht `"above"` zusammen mit `"below"` am selben Fix, heißt das zwischen den beiden Höhen, etwa `"above": 5000, "below": 7000`; der Lotse sagt dann „cross Flex between 5000 and 7000 feet“. Alles darf fehlen.
 - `"say"`: weitere Namen, mit denen du die Route anfordern kannst, für einen Namen, den die Spracherkennung nicht versteht: `"say": ["ECHO"]` lässt „request Echo recovery“ ARCOE wählen. Optional, auch für Abflugrouten.
 
-Ein Name für mehrere Bahnen: statt einer Route eine Liste von Varianten. Du fragst wie gewohnt nach „STRYK“, DCS-ATC nimmt die Variante für die Bahn in Betrieb.
+Ein Name für mehrere Bahnen: statt einer Route eine Liste von Varianten. Du fragst wie gewohnt nach „STRYK“, DCS Theatre Control nimmt die Variante für die Bahn in Betrieb.
 
 ```jsonc
 "routes": {
@@ -3018,7 +3020,7 @@ Für einen VFR-Flug auf einem Chart-Abflug sagst du „request VFR clearance to 
 
 Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für `charts.jsonc` schreibt. Koordinaten musst du damit nicht mehr von Hand messen.
 
-- **Öffnen:** Startmenü → DCS-ATC → *Verfahrens-Editor*, oder `http://localhost:18600/chart`, während DCS-ATC läuft (das Lagebild hat einen Link). Ohne laufende Mission zeigt er die Plätze der letzten Mission.
+- **Öffnen:** Startmenü → DCS Theatre Control → *Verfahrens-Editor*, oder `http://localhost:18600/chart`, während DCS Theatre Control läuft (das Lagebild hat einen Link). Ohne laufende Mission zeigt er die Plätze der letzten Mission.
 - **Platz wählen** oben rechts. Die Karte zeigt seine Bahnen, die Meldepunkte und Routen, die er schon hat (blau, grün, orange), und die Nachbarplätze. Ziehen verschiebt die Karte, das Mausrad zoomt. Unten links stehen missweisende Peilung und Entfernung des Mauszeigers vom Platz, um einen Punkt von einer echten Karte zu setzen.
 - **Meldepunkt:** auf die Karte klicken und den Namen eintippen. In der Liste wählst du, ob er Einflug (über Initial oder Overhead) und Ausflug ist. Das gilt für alle Bahnen des Platzes.
 - **Anflugroute:** Namen der Route eintippen, die Fixes der Reihe nach anklicken, dann den Meldepunkt anklicken, an dem die Route endet, dann *Finish route*. Klickst du nach einem Meldepunkt weiter, geht die Route über ihn hinaus, und der Punkt wird einer ihrer Fixes. Die Höhe je Fix stellst du in der Liste ein (oder höher, genau, oder tiefer, zwischen mit einer zweiten Höhe; leer = keine). Die Route gilt für jede Bahn, die den Endpunkt als Einflug hat.
@@ -3032,7 +3034,7 @@ Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für
 
 ### Kneeboard-Seiten
 
-Bei jedem Missionsstart legt DCS-ATC seine Kneeboard-Seiten in `Saved Games\DCS\Kneeboard` ab. DCS zeigt sie im Kneeboard jedes Flugzeugs. Die Seiten: Funk, Plätze mit Frequenzen, Platzrunden und CRPs, An- und Abflugrouten, Navigationsanlagen, AWACS und Tanker, dazu zwei Seiten mit den Funksprüchen für Tanker, Träger, Wingmen, JTAC und Range. Die Frequenzen sind die der laufenden Mission.
+Bei jedem Missionsstart legt DCS Theatre Control seine Kneeboard-Seiten in `Saved Games\DCS\Kneeboard` ab. DCS zeigt sie im Kneeboard jedes Flugzeugs. Die Seiten: Funk, Plätze mit Frequenzen, Platzrunden und CRPs, An- und Abflugrouten, Navigationsanlagen, AWACS und Tanker, dazu zwei Seiten mit den Funksprüchen für Tanker, Träger, Wingmen, JTAC und Range. Die Frequenzen sind die der laufenden Mission.
 
 - Auf jeder Karte, in der Sprache der Oberfläche (Deutsch oder Englisch). Auf Karten mit vielen Plätzen laufen die Tabellen über mehrere Seiten.
 - Platzrunden, CRPs und Routen stehen für die Plätze mit Verfahren drin: Kaukasus eingebaut, sonst aus deiner `charts.jsonc` (siehe [Eigene Platzverfahren](#eigene-platzverfahren-chartsjsonc)). Die Routen-Seite nennt je Route die Bahnen, die Fixes in Reihenfolge und ihre Höhen („9000+“ = oder höher, „5000-“ = oder tiefer, „5000-7000“ = zwischen).
@@ -3044,7 +3046,7 @@ Bei jedem Missionsstart legt DCS-ATC seine Kneeboard-Seiten in `Saved Games\DCS\
 
 ### Zeichnungen auf der F10-Karte
 
-Bei jedem Missionsstart zeichnet DCS-ATC die Lufträume der Plätze auf die F10-Karte. Alle Spieler sehen sie, auch ohne eigenes DCS-ATC.
+Bei jedem Missionsstart zeichnet DCS Theatre Control die Lufträume der Plätze auf die F10-Karte. Alle Spieler sehen sie, auch ohne eigenes DCS Theatre Control.
 
 - **Kontrollzone:** blauer Kreis um jeden Platz mit Namen und Obergrenze („Kutaisi CTR 2700 ft“). Das ist der Luftraum, den der Tower überwacht (siehe [Luftraum](#luftraum)).
 - **Meldepunkte:** kleiner blauer Kreis mit Namen („CRP north“, „CRAIG“), bei Plätzen mit Verfahren (Kaukasus eingebaut, sonst aus `charts.jsonc`).
@@ -3055,26 +3057,26 @@ Bei jedem Missionsstart zeichnet DCS-ATC die Lufträume der Plätze auf die F10-
 
 ### Andere Karten als Kaukasus
 
-DCS-ATC läuft auf jeder DCS-Karte. Es hat keine eingebaute Platzliste, sondern liest beim Missionsstart aus der Mission und deiner DCS-Installation:
+DCS Theatre Control läuft auf jeder DCS-Karte. Es hat keine eingebaute Platzliste, sondern liest beim Missionsstart aus der Mission und deiner DCS-Installation:
 
 - **Plätze und Bahnen:** jeder DCS-Platz der Karte mit Bahnen. FARPs und Hubschrauberlandeplätze nicht, ebenso keine Plätze, für die DCS keine Bahnen meldet. Parkplätze und Seite kommen auch aus DCS.
 - **Frequenzen und Stationsnamen:** aus den Funkdaten der Karte in deiner DCS-Installation, dieselben Frequenzen wie auf der F10-Karte.
 - **ILS, TACAN, VOR und NDB:** aus den Funkfeuerdaten der Karte in deiner DCS-Installation.
-- **Gelände, Missweisung und Ortszeit** (für die Zulu-Zeit in der ATIS): aus DCS und der Karte. Auf Karten, die DCS-ATC nicht kennt, hat die ATIS keine Uhrzeit.
+- **Gelände, Missweisung und Ortszeit** (für die Zulu-Zeit in der ATIS): aus DCS und der Karte. Auf Karten, die DCS Theatre Control nicht kennt, hat die ATIS keine Uhrzeit.
 
-DCS-ATC fügt auf keiner Karte eigenen Verkehr hinzu.
+DCS Theatre Control fügt auf keiner Karte eigenen Verkehr hinzu.
 
 #### Den genauen Platznamen finden
 
 Die erzeugten Zeilen in `frequencies.jsonc` enthalten die Platznamen schon. Sonst zeigen sie:
 
-- **Das DCS-ATC-Fenster** (Taskleiste) listet beim Missionsstart alle Plätze, etwa:
+- **Das DCS-Theatre-Control-Fenster** (Taskleiste) listet beim Missionsstart alle Plätze, etwa:
   ```
   Airfields (12): Kutaisi, Nellis, North Las Vegas, Creech, …
   ```
-- **`airfields.txt`** in `%LOCALAPPDATA%\Programs\DCS-ATC` enthält die Plätze der zuletzt geflogenen Karte. Jeder Platz ist eine Zeile mit `A;` am Anfang, etwa `A;Anapa-Vityazevo;…`. Das zweite Feld ist der genaue Name.
+- **`airfields.txt`** in `%LOCALAPPDATA%\Programs\DCS Theatre Control` enthält die Plätze der zuletzt geflogenen Karte. Jeder Platz ist eine Zeile mit `A;` am Anfang, etwa `A;Anapa-Vityazevo;…`. Das zweite Feld ist der genaue Name.
 - **Das Funkrad:** Allgemein -> „Platz wählen“ listet die 8 nächsten Plätze.
-- **Das F10-Menü:** `DCS-ATC -> Ground -> IFR clearance` listet bis zu 8 Plätze deiner Seite mit Namen.
+- **Das F10-Menü:** `DCS Theatre Control -> Ground -> IFR clearance` listet bis zu 8 Plätze deiner Seite mit Namen.
 - **Die F10-Karte** zeigt die DCS-Platznamen.
 - **atc-log.txt:** passt ein Name in `frequencies.jsonc` zu mehreren Plätzen, nennt die Logzeile die getroffenen Plätze.
 
@@ -3085,45 +3087,47 @@ Die erzeugten Zeilen in `frequencies.jsonc` enthalten die Platznamen schon. Sons
   - Rollfreigaben nennen die Bahn, aber keine Rollwege, etwa „taxi to holding point runway one three“.
   - Die Kontrollzone ist 5 NM um den Platz, bis 3000 ft darüber.
   - Die Platzrunde liegt links, außer das Gelände erzwingt rechts.
-- **Stationsnamen klingen auf manchen Karten seltsam.** Auf Karten wie dem Persischen Golf haben die DCS-Funkdaten nur ICAO-Codes oder zusammengeschriebene Namen. DCS-ATC bildet den Stationsnamen dann aus dem DCS-Platznamen, etwa „Al Dhafra AB Tower“. Die Spracherkennung erwartet, dass du auch diesen Namen sagst.
+- **Stationsnamen klingen auf manchen Karten seltsam.** Auf Karten wie dem Persischen Golf haben die DCS-Funkdaten nur ICAO-Codes oder zusammengeschriebene Namen. DCS Theatre Control bildet den Stationsnamen dann aus dem DCS-Platznamen, etwa „Al Dhafra AB Tower“. Die Spracherkennung erwartet, dass du auch diesen Namen sagst.
 - **Spracherkennung und ungewöhnliche Namen:** lange oder nicht-englische Platznamen werden schlechter erkannt. Im Zweifel Funkrad oder F10-Menü nehmen.
-- **Deine DCS-Installation muss gefunden werden.** Frequenzen, Stationsnamen und Funkfeuer kommen daher. Findet DCS-ATC sie nicht, meldet `atc-log.txt` „DCS-Installation nicht gefunden: Frequenzen aus Ersatzdaten“, und es gelten die gemeinsamen Ersatzfrequenzen aus config.jsonc.
+- **Deine DCS-Installation muss gefunden werden.** Frequenzen, Stationsnamen und Funkfeuer kommen daher. Findet DCS Theatre Control sie nicht, meldet `atc-log.txt` „DCS-Installation nicht gefunden: Frequenzen aus Ersatzdaten“, und es gelten die gemeinsamen Ersatzfrequenzen aus config.jsonc.
 
 ### Für Missionsbauer
 
-Eine Mission kann DCS-ATC sprechen lassen: eine Küstenwache, ein Schiff, eine Bodentruppe, eine geskriptete Warnung. DCS-ATC spricht den Funkspruch einmal über SRS auf der angegebenen Frequenz mit der gewählten Stimme und zeigt den Text im Spiel.
+Die Lua-Namen heißen jetzt `DCSTC`, `DCSTC_CONFIG` und `DCSTC_OPTIONS` (vorher `DCSATC`, `DCSATC_CONFIG`, `DCSATC_OPTIONS`); die alten Namen funktionieren in bestehenden Missionen weiter.
+
+Eine Mission kann DCS Theatre Control sprechen lassen: eine Küstenwache, ein Schiff, eine Bodentruppe, eine geskriptete Warnung. DCS Theatre Control spricht den Funkspruch einmal über SRS auf der angegebenen Frequenz mit der gewählten Stimme und zeigt den Text im Spiel.
 
 Im Missionseditor einen Trigger vom Typ **ONCE** mit der Bedingung **TIME MORE** 10 (Sekunden) und der Aktion **DO SCRIPT** anlegen:
 
 ```lua
-if DCSATC then
-  DCSATC.say{ text = "Batumi Coast Guard, vessel on your left, stay clear of the harbour.",
+if DCSTC then
+  DCSTC.say{ text = "Batumi Coast Guard, vessel on your left, stay clear of the harbour.",
               freq = 251.0, from = "Batumi Coast Guard", voice = "bryce", side = 2 }
 end
 ```
 
-- `if DCSATC then ... end` lässt die Mission auf einem PC oder Server ohne DCS-ATC einfach weiterlaufen.
-- Die Verzögerung ist wichtig: DCS-ATC startet etwa eine Sekunde nach der Mission, frühere Aufrufe werden ignoriert.
-- Es funktioniert auf dem PC oder Server, auf dem DCS-ATC läuft (Mission-Host).
+- `if DCSTC then ... end` lässt die Mission auf einem PC oder Server ohne DCS Theatre Control einfach weiterlaufen.
+- Die Verzögerung ist wichtig: DCS Theatre Control startet etwa eine Sekunde nach der Mission, frühere Aufrufe werden ignoriert.
+- Es funktioniert auf dem PC oder Server, auf dem DCS Theatre Control läuft (Mission-Host).
 
 | Feld | Bedeutung |
 |---|---|
 | `text` | was gesagt wird, Pflicht, höchstens 500 Zeichen |
 | `freq` | Frequenz in MHz (30 bis 400), Pflicht |
 | `from` | Stationsname für den Text im Spiel, Standard `Radio` |
-| `voice` | eine installierte Stimme, der Kurzname genügt (`bryce`, `joe`, `ryan`, `ljspeech`, `alan`); ohne Angabe wählt DCS-ATC eine |
+| `voice` | eine installierte Stimme, der Kurzname genügt (`bryce`, `joe`, `ryan`, `ljspeech`, `alan`); ohne Angabe wählt DCS Theatre Control eine |
 | `side` | `1` Rot oder `2` Blau: nur diese Koalition sieht den Text; ohne Angabe alle auf der Frequenz |
 | `group` | Gruppenname (oder Gruppen-ID): nur diese Gruppe sieht den Text |
 | `fx` | `"radio"` (Standard, mit Funkklang), `"none"` (klar), `"intercom"` (nur die Piloten von `group` oder `side` hören es im Cockpit; `freq` ist Pflicht, wird aber nicht benutzt) |
 
-Ungültige Angaben (Text oder Frequenz fehlt, Text zu lang, unbekannte Gruppe) werden übersprungen, `dcs.log` bekommt eine Zeile mit `DCS-ATC: say verworfen`; die Mission läuft unverändert weiter. Stimmen aus deinem ElevenLabs-Konto gelten nur über die Stimmentabelle in den Einstellungen, nicht per Name hier.
+Ungültige Angaben (Text oder Frequenz fehlt, Text zu lang, unbekannte Gruppe) werden übersprungen, `dcs.log` bekommt eine Zeile mit `DCS Theatre Control: say verworfen`; die Mission läuft unverändert weiter. Stimmen aus deinem ElevenLabs-Konto gelten nur über die Stimmentabelle in den Einstellungen, nicht per Name hier.
 
 #### Optionen nur für diese Mission
 
-Eine Mission kann eigene DCS-ATC-Einstellungen mitbringen, damit der Serverbetreiber `config.jsonc` nicht pro Mission anpassen muss. Sie gelten zusätzlich zur `config.jsonc`, solange diese Mission läuft; mit ihrem Ende oder dem Start einer anderen sind sie weg, die Datei auf der Platte wird nie verändert. Nimm einen Trigger vom Typ **ONCE** (beliebige Zeit, vor oder nach dem Start von DCS-ATC) mit der Aktion **DO SCRIPT**. Gesetzt wird die eigene Variable `DCSATC_CONFIG`; lege `DCSATC` nicht selbst an, sonst startet DCS-ATC nicht.
+Eine Mission kann eigene DCS-Theatre-Control-Einstellungen mitbringen, damit der Serverbetreiber `config.jsonc` nicht pro Mission anpassen muss. Sie gelten zusätzlich zur `config.jsonc`, solange diese Mission läuft; mit ihrem Ende oder dem Start einer anderen sind sie weg, die Datei auf der Platte wird nie verändert. Nimm einen Trigger vom Typ **ONCE** (beliebige Zeit, vor oder nach dem Start von DCS Theatre Control) mit der Aktion **DO SCRIPT**. Gesetzt wird die eigene Variable `DCSTC_CONFIG`; lege `DCSTC` nicht selbst an, sonst startet DCS Theatre Control nicht.
 
 ```lua
-DCSATC_CONFIG = {
+DCSTC_CONFIG = {
   Frequencies = { AWACS = 252.5, Tanker = 256.0 },
   CenterSectors = {
     { Name = "Magic", Freq = 262.5, Lat = 42.2, Lon = 42.7, RadiusNm = 250, Side = "blue", Gci = true },
@@ -3138,11 +3142,11 @@ DCSATC_CONFIG = {
 | `CenterSectors` | zusätzliche Center- oder GCI/CRC-Stationen, gleiche Felder wie `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` oder `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), höchstens 20 |
 | `Notams` | NOTAM-Zeilen je Platz, wie die Option `Notams` in `config.jsonc`, höchstens 10 je Platz |
 
-Alles andere wird ignoriert, mit einer Zeile in `dcs.log` (`DCS-ATC: DCSATC_CONFIG ignored: ...`); falsche Typen oder Werte lassen nur diesen Eintrag weg. Die Änderung wird einmal gesendet, wenn `DCSATC_CONFIG` erscheint oder sich ändert (Prüfung alle 5 Sekunden). Das DCS-ATC-Log zeigt in einer Zeile mit `[Mission] options from the mission:`, was übernommen wurde. Eine so gesetzte Frequenz wird von den Lotsen genannt und genutzt; eine neue SRS-Frequenz wird aber erst nach einem Neustart von DCS-ATC mitgehört, nimm daher möglichst Frequenzen, auf denen DCS-ATC schon hört.
+Alles andere wird ignoriert, mit einer Zeile in `dcs.log` (`DCS Theatre Control: DCSTC_CONFIG ignored: ...`); falsche Typen oder Werte lassen nur diesen Eintrag weg. Die Änderung wird einmal gesendet, wenn `DCSTC_CONFIG` erscheint oder sich ändert (Prüfung alle 5 Sekunden). Das DCS-Theatre-Control-Log zeigt in einer Zeile mit `[Mission] options from the mission:`, was übernommen wurde. Eine so gesetzte Frequenz wird von den Lotsen genannt und genutzt; eine neue SRS-Frequenz wird aber erst nach einem Neustart von DCS Theatre Control mitgehört, nimm daher möglichst Frequenzen, auf denen DCS Theatre Control schon hört.
 
 #### Sprachdateien für den Missionseditor
 
-Für feste Durchsagen, die auch ohne DCS-ATC laufen (Aktion „Sound to coalition“ oder „Transmit message“), erzeugst du eine Audiodatei mit den DCS-ATC-Stimmen: Einstellungsfenster, Seite **Stimmen**, Gruppe *Sprachdatei für den Missionseditor*. Text eingeben, Stimme wählen, Funkklang an oder aus und **Als .ogg speichern**. Die Datei fügst du im Missionseditor bei *Sound to ...* oder *Transmit message* hinzu (sie liegt dann in der .miz).
+Für feste Durchsagen, die auch ohne DCS Theatre Control laufen (Aktion „Sound to coalition“ oder „Transmit message“), erzeugst du eine Audiodatei mit den DCS-Theatre-Control-Stimmen: Einstellungsfenster, Seite **Stimmen**, Gruppe *Sprachdatei für den Missionseditor*. Text eingeben, Stimme wählen, Funkklang an oder aus und **Als .ogg speichern**. Die Datei fügst du im Missionseditor bei *Sound to ...* oder *Transmit message* hinzu (sie liegt dann in der .miz).
 
 Für viele Dateien auf einmal **Stapel aus Textdatei**. Die Textdatei hat eine Zeile je Datei, `datei;stimme;text`; leere Zeilen und Zeilen mit `#` am Anfang werden übersprungen. Danach wählst du einen Ordner; gleichnamige Dateien darin werden ersetzt.
 
@@ -3166,9 +3170,9 @@ Welche Stimmen in eine Missionsdatei dürfen, hängt von ihrer Lizenz ab. Live �
 
 ### Das Einstellungsfenster
 
-Öffnen über **Startmenü → DCS-ATC → Einstellungen** oder **Funkrad → Allgemein → Einstellungen**. **Speichern** schreibt deine Änderungen in `config.jsonc` und behält die Kommentare der Datei. Im Fenster speichert `Enter`, `Esc` bricht ab. Mit `*` markierte Felder gelten ab dem nächsten Start von DCS-ATC, alle anderen schon während es läuft.
+Öffnen über **Startmenü → DCS Theatre Control → Einstellungen** oder **Funkrad → Allgemein → Einstellungen**. **Speichern** schreibt deine Änderungen in `config.jsonc` und behält die Kommentare der Datei. Im Fenster speichert `Enter`, `Esc` bricht ab. Mit `*` markierte Felder gelten ab dem nächsten Start von DCS Theatre Control, alle anderen schon während es läuft.
 
-Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenzen, Tasten & Funkrad, SRS, Module, Erweitert, Danke (die Unterstützer von DCS-ATC). Das Suchfeld darüber springt zur Seite mit dem gesuchten Feld und hebt es hervor.
+Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenzen, Tasten & Funkrad, SRS, Module, Erweitert, Danke (die Unterstützer von DCS Theatre Control). Das Suchfeld darüber springt zur Seite mit dem gesuchten Feld und hebt es hervor.
 
 | Feld | Werte | config.jsonc-Schlüssel |
 |---|---|---|
@@ -3181,7 +3185,7 @@ Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenze
 | **Pause zwischen Funksprüchen** | 0–5 s | `ReplyPause` |
 | **Funkklang** | aus / klassisch / realistisch / stark / extrem | `RadioFx`, `RadioFxStyle` |
 | **Funksprüche auch als Text im Spiel** | an/aus | `RadioText` |
-| **Hinweise von DCS-ATC als Text im Spiel** | an/aus. Aus: Hinweise, Fehlermeldungen, Landebewertung und Verstöße erscheinen nicht mehr im Bild (für VR ohne Text im Sichtfeld). Sie stehen weiter in `atc-log.txt` und im Debriefing. | `HintText` |
+| **Hinweise von DCS Theatre Control als Text im Spiel** | an/aus. Aus: Hinweise, Fehlermeldungen, Landebewertung und Verstöße erscheinen nicht mehr im Bild (für VR ohne Text im Sichtfeld). Sie stehen weiter in `atc-log.txt` und im Debriefing. | `HintText` |
 | **Pilotenstimme (spricht eigene Anfragen vor)** | Stimme wählen oder *aus*. Aus setzt die Pilotenstimme auf leer. | `PilotVoice` |
 | **ElevenLabs (optional)** | API-Schlüssel, **Verbinden** (lädt Stimmen und Kontingent), Kontingentanzeige, je Rolle eine Stimme oder *Piper (wie oben)* mit ▶ Probe. | `ElevenLabsKey`, `ElevenVoices` |
 | **Tempo** je Rolle in der ElevenLabs-Stimmentabelle (1 = normal, größer = schneller) | 0,80–1,50 | `ElevenVoices` (`"id@1.3"`) |
@@ -3195,8 +3199,8 @@ Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenze
 | **Zufällige NOTAMs (ILS aus, Bahn gesperrt, Vogelschlag)** | an/aus | `RandomNotams` |
 | **Luftraum überwachen (Kontrollzonen, Verstöße, Debriefing)** | an/aus | `AirspaceWatch` |
 | **Debug-Log für Fehlerberichte (atc-debug.txt)** | an/aus | `DebugLog` |
-| **Diagnose-Zip erstellen …** | Knopf | legt `DCS-ATC-diagnostics-<Datum>-<Uhrzeit>.zip` auf den Desktop (siehe Fehlerbericht unten) |
-| **Installationsbericht erstellen …** | Knopf | Erstellt eine Textdatei mit DCS-ATC-Version, Windows-Version, Zeitpunkt und dem Installationsstatus der mitgelieferten Sprachkomponenten. |
+| **Diagnose-Zip erstellen …** | Knopf | legt `DCS-Theatre-Control-diagnostics-<Datum>-<Uhrzeit>.zip` auf den Desktop (siehe Fehlerbericht unten) |
+| **Installationsbericht erstellen …** | Knopf | Erstellt eine Textdatei mit DCS-Theatre-Control-Version, Windows-Version, Zeitpunkt und dem Installationsstatus der mitgelieferten Sprachkomponenten. |
 | **Problem melden …** | Knopf | Erstellt die Diagnose-Zip, zeigt sie im Explorer und öffnet das Formular für den Fehlerbericht auf GitHub, vorausgefüllt mit Version, Karte, Flugzeug und der Uhrzeit deiner letzten Log-Markierung. Die Zip hängst du dort selbst an. |
 | **Funk-Selbsttest starten** | Knopf | Prüft Mikrofonpegel, lokale Spracherkennung, Erzeugung der Sprachantwort und den lokalen SRS-Port. |
 | **Bahnbefeuerung (nachts)** | stumm / mit DCS-Lotse (hörbar) / aus. Gilt ab dem nächsten Start. | `RunwayLights` |
@@ -3206,13 +3210,13 @@ Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenze
 | **Mikrofon (nur ohne SRS)** `*` | Windows-Standard oder ein bestimmtes Gerät | `MicName` |
 | **SRS-Ordner** `*` | Der Pfad, mit „…“ zum Durchsuchen. Geprüft wird auf `ExternalAudio\DCS-SR-ExternalAudio.exe`. | `SrsPath` |
 | **Tasten festlegen …** | Öffnet die Tastenabfrage (Funkrad, HOTAS, Sprechtaste). | `WheelKey`, `PttKey`, … |
-| **Module** | Ein Kästchen pro Modul, wie im [Setup](#module-wählen). Das F10-Menü ändert sich ab der nächsten Mission. | (`modules.txt`, `DcsAtcModules.txt`) |
-| **DCS-ATC aktiv** | an/aus. Aus: DCS-ATC startet ab der nächsten Mission nicht mehr, ohne Deinstallieren. Kein Funkrad, kein F10-Menü, der KI-Funk von DCS läuft wie ohne DCS-ATC. Wieder an: Haken setzen. | (`DcsAtcOff.txt`) |
+| **Module** | Ein Kästchen pro Modul, wie im [Setup](#module-wählen). Das F10-Menü ändert sich ab der nächsten Mission. | (`modules.txt`, `DcsTheatreControlModules.txt`) |
+| **DCS Theatre Control aktiv** | an/aus. Aus: DCS Theatre Control startet ab der nächsten Mission nicht mehr, ohne Deinstallieren. Kein Funkrad, kein F10-Menü, der KI-Funk von DCS läuft wie ohne DCS Theatre Control. Wieder an: Haken setzen. | (`DcsTheatreControlOff.txt`) |
 
 | **Kneeboard-Seiten bei Missionsstart schreiben** `*` | an/aus | `KneeboardPages` |
 | **Kontrollzonen, Meldepunkte und Routen auf die F10-Karte zeichnen** `*` | an/aus | `F10Drawings` |
 | **Update** | Zeigt die installierte Version. *Nach Updates suchen* fragt GitHub nach dem neuesten Release. Gibt es ein neueres, wird der Knopf zu *Jetzt aktualisieren*: lädt das Update, prüft Größe und Prüfsumme, führt das Setup aus und öffnet dieses Fenster wieder. Geladen wird nur das Programm (rund 75 MB), wenn Sprachmodell, Stimmen und Werkzeuge auf deinem PC die des neuen Release sind, sonst das volle Release (rund 850 MB); das Fenster zeigt die Größe. Nicht, solange DCS läuft. `config.jsonc` und Tasten bleiben erhalten. | |
-| **Beim Start nach einer neuen Version suchen** | an/aus. An: eine Anfrage an GitHub beim Start von DCS-ATC und beim Öffnen dieses Fensters. Eine neuere Version wird nur gemeldet (Zeile im Log, dieses Fenster), geladen wird nichts ohne den Knopf. | `UpdateCheck` |
+| **Beim Start nach einer neuen Version suchen** | an/aus. An: eine Anfrage an GitHub beim Start von DCS Theatre Control und beim Öffnen dieses Fensters. Eine neuere Version wird nur gemeldet (Zeile im Log, dieses Fenster), geladen wird nichts ohne den Knopf. | `UpdateCheck` |
 | **Stimme je Station** `*` | Je Station: *Zufällig* (bei jedem Start eine der installierten Stimmen, ohne die Pilotenstimme) oder eine feste Stimme aus dem Ordner `models` mit Tonhöhe (1.00 = unverändert, kleiner = tiefer). Mit einer zweiten Stimme wechseln sich die Plätze ab. Der Knopf rechts spricht eine Probe über die PC-Lautsprecher. *Alle zufällig* und *Standard* setzen alle Zeilen. Drei und mehr Stimmen aus der Datei bleiben ein Textfeld. | `Voices` |
 | **KI-Funk nur im Umkreis eigener Spieler** | 10–200 NM | `AiFlightRadiusNm` |
 | **Eigene KI-Wingmen funken mit** | an/aus | `AiOwnWingmen` |
@@ -3230,19 +3234,19 @@ Auf der Seite *Erweitert* öffnet **config.jsonc …** die Datei im Editor. Nur 
 
 ### config.jsonc-Referenz
 
-Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.jsonc`.
+Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS Theatre Control\config.jsonc`.
 
 - **Format.** JSON, `//`-Kommentare erlaubt.
 - **Updates.** Setup überschreibt eine vorhandene `config.jsonc` nie, deine Werte überleben Updates.
 - **Fehlende Schlüssel** nehmen die Standardwerte unten.
-- **Wann Änderungen gelten.** DCS-ATC merkt, wenn die Datei im laufenden Betrieb gespeichert wird. Was das Einstellungsfenster nicht mit `*` markiert, gilt sofort (außer `RunwayLights`). Tasten, Joystick-Knöpfe, Mikrofon, SRS und die Frequenzen unter `Frequencies` gelten ab dem nächsten Start.
+- **Wann Änderungen gelten.** DCS Theatre Control merkt, wenn die Datei im laufenden Betrieb gespeichert wird. Was das Einstellungsfenster nicht mit `*` markiert, gilt sofort (außer `RunwayLights`). Tasten, Joystick-Knöpfe, Mikrofon, SRS und die Frequenzen unter `Frequencies` gelten ab dem nächsten Start.
 
 **Tasten und Funkrad**
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
 | `PttKey` | `163` (rechte Strg) | Sprechtaste als Windows-Virtual-Key-Code, etwa 165 = rechte Alt, 161 = rechte Umschalt, 112–123 = F1–F12. Nur ohne SRS-Verbindung. |
-| `PttJoystick` | `-1` (aus) | Joystick-ID für die Sprechtaste. Herausfinden mit `DcsAtc.exe --buttons` oder **Tasten festlegen**. |
+| `PttJoystick` | `-1` (aus) | Joystick-ID für die Sprechtaste. Herausfinden mit `DcsTheatreControl.exe --buttons` oder **Tasten festlegen**. |
 | `PttButton` | `1` | Knopfnummer an diesem Joystick. |
 | `WheelKey` | `222` (`'` US / `Ä` deutsch) | Öffnet und schließt das Funkrad. `0` = keine Taste. |
 | `WheelJoystick` | `-1` (aus) | Joystick-ID für den Rad-Knopf. Ist sie gesetzt, bedient der Hat das Rad. |
@@ -3250,7 +3254,7 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `WheelSize` | `0.45` | Radgröße als Anteil der DCS-Fensterhöhe (0,25–0,95). `+`/`-` im offenen Rad ändern und speichern sie. |
 | `WheelInGame` | `"auto"` | Rad zusätzlich als Text im Spiel: `"auto"`, wenn DCS in VR läuft (VR-Option oder `--force_enable_VR`), `"on"`, `"off"`. `"window"` = stattdessen das Rad als Bild in einem DCS-Fenster (Test). |
 | `WheelFixed` | `false` | `true` = die oberste Ebene des Funkrads zeigt immer alle Einträge der gewählten Module in fester Reihenfolge, ohne Filter nach Flugphase oder Anwesenheit von AWACS, Tanker, JTAC, Träger, Schießplatz oder Center; Ground ist also immer Taste 1. Bleiben mehr als 9, bleiben Notfall und Allgemein hinten und Einträge aus der Mitte entfallen, deshalb nicht benutzte Module abwählen. Untermenüs bleiben; in Allgemein ist Debriefing / Log immer Taste 7. |
-| `CommsKey` | `43` (`\` US / `#` deutsch) | Deine DCS-Taste für das **Kommunikationsmenü** als Scancode. DCS-ATC drückt sie, um das DCS-Tankermenü (Korb/Boom) zu öffnen und in Dämmerung, Nacht oder schlechter Sicht die Bahnbefeuerung anzufordern. `0` = aus. |
+| `CommsKey` | `43` (`\` US / `#` deutsch) | Deine DCS-Taste für das **Kommunikationsmenü** als Scancode. DCS Theatre Control drückt sie, um das DCS-Tankermenü (Korb/Boom) zu öffnen und in Dämmerung, Nacht oder schlechter Sicht die Bahnbefeuerung anzufordern. `0` = aus. |
 | `MicName` | `""` | Teil des Mikrofonnamens, etwa `"FDUCE"`. Leer = Windows-Standard. Nur ohne SRS. |
 
 **Rufzeichen und Modus**
@@ -3261,14 +3265,14 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `MyCallsign` | `""` | Eigenes Rufzeichen statt des Slot-Rufzeichens. `""` = aus DCS. |
 | `CallsignFromUnit` | `false` | Rufzeichen aus dem Unitnamen der Mission (`VICTORY 9-1`, `WOLF-2-1`) statt aus dem DCS-Slot. Andere Unitnamen behalten das DCS-Rufzeichen. |
 | `CallsignFromPlayer` | `false` | Rufzeichen aus dem DCS-Spielernamen: Teil vor dem Strich (`GUARDIAN 1-1 \| Christian`) oder ganzer Name (`Guardian 9-1`). Leerzeichen um den Strich setzen: DCS entfernt einen Strich ohne Leerzeichen (`WICHITA 5-1 | MONTY` geht, `WICHITA 5-1|MONTY` nicht). Vor `CallsignFromUnit`; `MyCallsign` gilt für den Host zuerst. Andere Namen behalten Unitnamen oder DCS-Rufzeichen. |
-| `Mode` | `"host"` | `"client"` = nur Funkrad, Anfragen gehen über DCS an den Host. DCS-ATC schaltet von selbst in den Client-Modus, wenn du einem fremden Server beitrittst. |
+| `Mode` | `"host"` | `"client"` = nur Funkrad, Anfragen gehen über DCS an den Host. DCS Theatre Control schaltet von selbst in den Client-Modus, wenn du einem fremden Server beitrittst. |
 | `Dedicated` | `false` | Dedicated Server ohne jemanden am PC: kein Rad, keine Tasten, kein Mikrofon, kein SRS-Client. Schaltet sich automatisch ein, wenn `DCS_server.exe` ohne `DCS.exe` läuft. |
 
 **Frequenzen und SRS**
 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
-| `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5 }` | Stationsfrequenzen in MHz. **ATIS** ist die gemeinsame ATIS-Frequenz. **Range** ist der Range-Lotse. **JTAC** ist die Frequenz eines JTAC oder FAC(A), der in der Mission keine eigene hat. **Tanker** ist der Tankerfunk von DCS-ATC. **AWACS**, **Carrier** und **RedCrown** gelten nur, wenn die Missionseinheit keine eigene Frequenz hat. **Ground / Tower / Approach** sind Ersatz für Plätze ohne DCS-Frequenzdaten; normalerweise nutzt jeder Platz seine Kartenfrequenz. DCS-ATC warnt im Fenster, wenn eine Stationsfrequenz gleich einer Platzfrequenz ist. |
+| `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5 }` | Stationsfrequenzen in MHz. **ATIS** ist die gemeinsame ATIS-Frequenz. **Range** ist der Range-Lotse. **JTAC** ist die Frequenz eines JTAC oder FAC(A), der in der Mission keine eigene hat. **Tanker** ist der Tankerfunk von DCS Theatre Control. **AWACS**, **Carrier** und **RedCrown** gelten nur, wenn die Missionseinheit keine eigene Frequenz hat. **Ground / Tower / Approach** sind Ersatz für Plätze ohne DCS-Frequenzdaten; normalerweise nutzt jeder Platz seine Kartenfrequenz. DCS Theatre Control warnt im Fenster, wenn eine Stationsfrequenz gleich einer Platzfrequenz ist. |
 | `AtisFreqs` | `{}` | Eigene ATIS-Frequenz je Platz, etwa `{ "Kutaisi": 262.0 }`. Nicht genannte Plätze nutzen `Frequencies.ATIS`. Gilt nach Neustart. |
 | `Pronunciation` | `{}` | Aussprache einzelner Wörter durch die Stimme, z. B. `{ "Ramstein": "Rahm-shtine" }`. Die Stimmen sind englisch, ein deutscher Name wird also so geschrieben, wie ihn ein Englischsprecher lesen würde. Nur ganze Wörter, Groß- und Kleinschreibung egal; der Funktext bleibt wie geschrieben. |
 | `CenterNames` | `{}` | Center-Name je Karte, z. B. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Leer = eingebaute Namen (siehe [Center](#center)). |
@@ -3276,12 +3280,12 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS-ATC\config.
 | `GciStyle` | `"auto"` | Wortlaut der [Abfangführung](#abfangführung): `"nato"`, `"soviet"` (englisch, Meter und Kilometer) oder `"auto"` = sowjetisch für rote Spieler in einer MiG oder Su ohne Datalink. Warbirds hören immer die Kurzform. |
 | `WeaponZones` | `[]` | [Waffenstatus-Sektoren](#waffenstatus-sektoren), z. B. `[{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]`; `Status` free, tight oder hold, statt `Lat`/`Lon` auch `X`/`Z` in Metern, `RadiusNm` optional (Standard 20), `Side` blue, red oder leer. |
 | `Qra` | `[]` | Alarmplätze für Alarmstarts, z. B. `[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`: Spieler dieser Seite, die an dem Platz stehen, werden alarmiert, wenn ein Feind in `RangeNm` (optional, Standard 80) kommt. Modul GCI / Bodenradar, siehe [Alarmstart](#alarmstart-quick-reaction-alert). |
-| `Modulation` | `"AM"` | Modulation aller DCS-ATC-Sendungen. 30-88 und 156-174 MHz sind immer FM. |
+| `Modulation` | `"AM"` | Modulation aller DCS-Theatre-Control-Sendungen. 30-88 und 156-174 MHz sind immer FM. |
 | `Coalition` | `2` | SRS-Seite (1 rot, 2 blau) für Stationen ohne eigene Seite. Plätze, AWACS, Tanker und KI nutzen ihre eigene Seite. |
-| `SrsPath` | `"C:\\Program Files\\DCS-SimpleRadio-Standalone"` | SRS-Ordner. Stimmt er nicht, nimmt DCS-ATC den Registry-Eintrag oder das laufende SRS. |
+| `SrsPath` | `"C:\\Program Files\\DCS-SimpleRadio-Standalone"` | SRS-Ordner. Stimmt er nicht, nimmt DCS Theatre Control den Registry-Eintrag oder das laufende SRS. |
 | `SrsListen` | `true` | Sprüche aller Spieler über SRS hören. Mit SRS-Verbindung wird deine eigene Sprechtaste ignoriert. |
 | `SrsAutoConnect` | `true` | Einen noch nicht verbundenen SRS-Client automatisch mit dem lokalen SRS-Server verbinden. |
-| `SrsStart` | `true` | SRS-Server und -Client starten, wenn sie nicht laufen. `false`: DCS-ATC startet keinen von beiden, für einen Server, dessen SRS du selbst startest. |
+| `SrsStart` | `true` | SRS-Server und -Client starten, wenn sie nicht laufen. `false`: DCS Theatre Control startet keinen von beiden, für einen Server, dessen SRS du selbst startest. |
 | `TelemetryPort` | `18500` | Lokaler UDP-Port für die Daten deines Flugzeugs. Das Export-Skript sendet an 18500, also so lassen. |
 
 Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in der eigenen Datei `frequencies.jsonc`; sie gelten sofort nach dem Speichern. Siehe [Eigene Frequenzen je Platz](#eigene-frequenzen-je-platz).
@@ -3299,7 +3303,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `RadioFxBand` | `[300, 2700]` | Band des Funkklangs in Hz `[untere, obere Grenze]`, je zwei Filterstufen. Untere 100–1000, obere 1500–5000, sonst gilt der Standard. Breiter = klarer, schmaler = mehr Funkgerät. |
 | `RadioFxRatio` | `6` | Kompressor-Verhältnis des Funkklangs (1 = aus, höher = härter). Gefechtssprüche bleiben bei 1:3. |
 | `RadioText` | `true` | Funksprüche auch als DCS-Text im Bild. `false` = nur Stimme. |
-| `HintText` | `true` | Hinweise von DCS-ATC (Hinweise, Fehler, Landebewertung, Verstöße) als DCS-Text im Bild. `false` = nur in `atc-log.txt` und im Debriefing. |
+| `HintText` | `true` | Hinweise von DCS Theatre Control (Hinweise, Fehler, Landebewertung, Verstöße) als DCS-Text im Bild. `false` = nur in `atc-log.txt` und im Debriefing. |
 | `Volume` | `0.6` | Lautstärke der Lotsen in SRS (0–1). |
 | `ElevenLabsSpeed` | `1.1` | Standard-Tempo für ElevenLabs-Stimmen ohne eigenes `@Tempo` in `ElevenVoices`: 1 = normal, größer = schneller (unabhängig von `SpeechRate`). |
 | `SpeechRate` | `0.85` | Sprechtempo: 1 = Piper-Standard, kleiner = schneller. |
@@ -3341,7 +3345,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `WarbirdCenter` | `false` | WWII-Karten: `true` ergänzt neben Fighter Control einen Streckenlotsen „<Sektor> Control“ (siehe „Warbirds / WWII“). |
 | `Warbirds` | `"auto"` | Warbirds-/WWII-Modus je Pilot (siehe „Warbirds / WWII“): `"auto"` (WWII-Karte oder Warbird-Typ), `"on"`, `"off"`. |
 | `DebugLog` | `true` | `atc-debug.txt` schreiben. |
-| `AsrServer` | `true` | Die Spracherkennung bleibt, solange DCS-ATC läuft, in einem Hintergrundprozess geladen (auf der Grafikkarte etwa 1 GB Grafikspeicher) und antwortet in deutlich unter einer Sekunde, ohne das Ruckeln durch Modell-Neuladen bei jedem Funkspruch. Bis sie bereit ist und bei einem Fehler wird der Spruch über den alten Start je Funkspruch erkannt. `false` = immer der alte Start je Funkspruch. |
+| `AsrServer` | `true` | Die Spracherkennung bleibt, solange DCS Theatre Control läuft, in einem Hintergrundprozess geladen (auf der Grafikkarte etwa 1 GB Grafikspeicher) und antwortet in deutlich unter einer Sekunde, ohne das Ruckeln durch Modell-Neuladen bei jedem Funkspruch. Bis sie bereit ist und bei einem Fehler wird der Spruch über den alten Start je Funkspruch erkannt. `false` = immer der alte Start je Funkspruch. |
 | `AsrApiUrl` | `""` | Spracherkennung über einen OpenAI-kompatiblen Dienst statt des lokalen Whisper, z. B. `"https://api.openai.com/v1/audio/transcriptions"` oder ein Whisper-Server auf einem anderen PC mit Grafikkarte. `""` = lokal. Fällt der Dienst aus, wird dieser Spruch lokal erkannt; nach drei Fehlern in Folge läuft der Rest der Sitzung lokal. Alles, was auf den abgehörten Frequenzen gesprochen wird, geht an diesen Dienst. |
 | `AsrApiKey` | `""` | Schlüssel für `AsrApiUrl` (als `Bearer`). Leer für einen Server ohne Schlüssel. |
 | `AsrApiModel` | `"whisper-1"` | Modellname bei `AsrApiUrl`, z. B. `"whisper-1"` oder `"gpt-4o-mini-transcribe"`. |
@@ -3351,74 +3355,74 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 
 **Optionen je Mission.** Bodenpersonal (Tank-/Munitionswagen, Feuerwehr) ist eine Missionsoption, nicht Teil von `config.jsonc`:
 
-- **Im Spiel:** F10 → DCS-ATC → Einstellungen.
-- **Standard für alle Missionen:** `Saved Games\DCS\Scripts\DcsAtc\DcsAtcOptions.lua` (`crew = false`).
-- **Andere Werte für eine Mission:** im Missionseditor einen Trigger „Mission Start“ → DO SCRIPT: `DCSATC_OPTIONS = { crew = true }`.
+- **Im Spiel:** F10 → DCS Theatre Control → Einstellungen.
+- **Standard für alle Missionen:** `Saved Games\DCS\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua` (`crew = false`).
+- **Andere Werte für eine Mission:** im Missionseditor einen Trigger „Mission Start“ → DO SCRIPT: `DCSTC_OPTIONS = { crew = true }`.
 
 ### Lagebild im Browser
 
-Öffne `http://localhost:18600/` in einem Browser auf dem PC, auf dem DCS-ATC läuft, zum Beispiel auf einem zweiten Monitor. Die Karte zeigt die Plätze und den Verkehr bis 150 NM um dein Flugzeug (blau: deine Seite, rot: die andere Seite, grau: unbekannt), mit Höhe und Fahrt. Daneben stehen der Platz, mit dem du arbeitest, mit Phase, Bahn, ATIS-Kennung und Frequenzen, der letzte Funkspruch an dich und die letzten 15 Funksprüche. Die Knöpfe stellen den Bereich zwischen 10 und 100 NM ein. Auf einem Dedicated Server folgt die Karte dem ersten Spieler.
+Öffne `http://localhost:18600/` in einem Browser auf dem PC, auf dem DCS Theatre Control läuft, zum Beispiel auf einem zweiten Monitor. Die Karte zeigt die Plätze und den Verkehr bis 150 NM um dein Flugzeug (blau: deine Seite, rot: die andere Seite, grau: unbekannt), mit Höhe und Fahrt. Daneben stehen der Platz, mit dem du arbeitest, mit Phase, Bahn, ATIS-Kennung und Frequenzen, der letzte Funkspruch an dich und die letzten 15 Funksprüche. Die Knöpfe stellen den Bereich zwischen 10 und 100 NM ein. Auf einem Dedicated Server folgt die Karte dem ersten Spieler.
 
-- **Tablet oder anderer PC:** `"MapLan": true` setzen und DCS-ATC neu starten. Windows fragt einmal, ob der Netzzugriff erlaubt ist. Dann `http://<Name oder IP des PCs>:18600/` öffnen.
-- **Anderer Port oder aus:** `"MapPort"` in der `config.jsonc` (0 = aus). Ist der Port belegt, sagt das DCS-ATC-Fenster das, und es gibt kein Lagebild.
-- Die Seite liest nur. Über sie lässt sich in DCS-ATC und in der Mission nichts ändern. In VR gibt es dafür die Kneeboard-Seiten.
+- **Tablet oder anderer PC:** `"MapLan": true` setzen und DCS Theatre Control neu starten. Windows fragt einmal, ob der Netzzugriff erlaubt ist. Dann `http://<Name oder IP des PCs>:18600/` öffnen.
+- **Anderer Port oder aus:** `"MapPort"` in der `config.jsonc` (0 = aus). Ist der Port belegt, sagt das DCS-Theatre-Control-Fenster das, und es gibt kein Lagebild.
+- Die Seite liest nur. Über sie lässt sich in DCS Theatre Control und in der Mission nichts ändern. In VR gibt es dafür die Kneeboard-Seiten.
 - **Verfahrens-Editor:** `http://localhost:18600/chart` schreibt Meldepunkte und Routen für `charts.jsonc`, siehe [Verfahrens-Editor](#verfahrens-editor).
 - **Funkrad:** `http://localhost:18600/wheel` zeigt das offene Funkrad als Bild, für einen OpenKneeboard-Tab in VR oder ein Tablet (siehe [Funkrad als Text im Spiel (VR)](#funkrad-als-text-im-spiel-vr)).
 
 ### Logdateien
 
-Alle Logs liegen in `%LOCALAPPDATA%\Programs\DCS-ATC`:
+Alle Logs liegen in `%LOCALAPPDATA%\Programs\DCS Theatre Control`:
 
 | Datei | Inhalt |
 |---|---|
-| `atc-log.txt` | Alles, was das DCS-ATC-Fenster zeigt, mit Zeitstempel: Funksprüche, erkannte Sprache, Warnungen, ignorierte Config-Einträge. |
+| `atc-log.txt` | Alles, was das DCS-Theatre-Control-Fenster zeigt, mit Zeitstempel: Funksprüche, erkannte Sprache, Warnungen, ignorierte Config-Einträge. |
 | `atc-debug.txt` | Ausführliches Log für Fehlerberichte: Spracherkennung, Platzwahl, Flugphasen, Flugzeugdaten alle 10 s. Nur mit `DebugLog`. Bei 20 MB wird sie zu `atc-debug.old.txt`, belegt also höchstens 2 × 20 MB. |
-| `crash-log.txt` | Fehlerdetails bei einem Absturz von DCS-ATC. DCS-ATC startet sich dann neu, außer es ist in seiner ersten Minute abgestürzt. |
+| `crash-log.txt` | Fehlerdetails bei einem Absturz von DCS Theatre Control. DCS Theatre Control startet sich dann neu, außer es ist in seiner ersten Minute abgestürzt. |
 
-Bei Installationsproblemen findest du unter **Erweitert → Diagnose → Installationsbericht erstellen …** einen kurzen Bericht. Er prüft, ob Whisper, das Whisper-Modell, Piper und das mitgelieferte FFmpeg vorhanden sind. Die Textdatei enthält außerdem die DCS-ATC-Version, die Windows-Version und den Zeitpunkt.
+Bei Installationsproblemen findest du unter **Erweitert → Diagnose → Installationsbericht erstellen …** einen kurzen Bericht. Er prüft, ob Whisper, das Whisper-Modell, Piper und das mitgelieferte FFmpeg vorhanden sind. Die Textdatei enthält außerdem die DCS-Theatre-Control-Version, die Windows-Version und den Zeitpunkt.
 
 Wenn der Funk stumm bleibt, wähle **Erweitert → Diagnose → Funk-Selbsttest starten**. Sage während der viersekündigen Aufnahme „Radio check“ ins gewählte Mikrofon. Die Anzeige nennt den Spitzenpegel und die von lokalem Whisper erkannten Wörter. Piper und FFmpeg erzeugen die Testantwort als MP3-Datei ohne Wiedergabe. Der letzte Schritt prüft SRS ExternalAudio und die Erreichbarkeit des lokalen TCP-Ports. Eine laufende Mission oder ein anderer Spieler wird dafür nicht benötigt. Der Test sendet weder Sprache über Funk noch Audio an einen externen Spracherkennungsdienst.
 
-Für eine wiederholbare Prüfung mit einer Datei ersetze das Mikrofon durch eine WAV-Aufnahme mit „Radio check“ (16 kHz, PCM 16 Bit, Mono, bis 30 Sekunden). Starte im DCS-ATC-Ordner `.\DcsAtc.exe --radio-selftest "C:\Pfad\funkprobe.wav"`. Der Befehl gibt alle Ergebnisse im Terminal aus.
+Für eine wiederholbare Prüfung mit einer Datei ersetze das Mikrofon durch eine WAV-Aufnahme mit „Radio check“ (16 kHz, PCM 16 Bit, Mono, bis 30 Sekunden). Starte im DCS-Theatre-Control-Ordner `.\DcsTheatreControl.exe --radio-selftest "C:\Pfad\funkprobe.wav"`. Der Befehl gibt alle Ergebnisse im Terminal aus.
 
-Wenn sich die Einstellungen nicht öffnen lassen, starte PowerShell im DCS-ATC-Programmordner. `.\DcsAtc.exe --installation-report` zeigt denselben Bericht auch bei einer ungültigen `config.jsonc`.
+Wenn sich die Einstellungen nicht öffnen lassen, starte PowerShell im DCS-Theatre-Control-Programmordner. `.\DcsTheatreControl.exe --installation-report` zeigt denselben Bericht auch bei einer ungültigen `config.jsonc`.
 
-Bei einem Problem während des Flugs helfen Uhrzeit, Platz, eine kurze Beschreibung und passende Auszüge aus `atc-log.txt` und `atc-debug.txt`. Bei einem Problem mit Vektoren oder dem Weg zur Bahn dazu `airfields.txt` aus dem DCS-ATC-Ordner, die Dateien `DcsAtc-Terrain-*.txt` aus `%TEMP%` und deine `charts.jsonc`: damit lässt sich der Flug aus deinem Log durch die aktuelle Version noch einmal abspielen (`DcsAtc.exe --replay atc-debug.txt`, die Dateien neben dem Log; listet die Lotsensprüche des Logs neben denen der aktuellen Version).
+Bei einem Problem während des Flugs helfen Uhrzeit, Platz, eine kurze Beschreibung und passende Auszüge aus `atc-log.txt` und `atc-debug.txt`. Bei einem Problem mit Vektoren oder dem Weg zur Bahn dazu `airfields.txt` aus dem DCS-Theatre-Control-Ordner, die Dateien `DcsTheatreControl-Terrain-*.txt` aus `%TEMP%` und deine `charts.jsonc`: damit lässt sich der Flug aus deinem Log durch die aktuelle Version noch einmal abspielen (`DcsTheatreControl.exe --replay atc-debug.txt`, die Dateien neben dem Log; listet die Lotsensprüche des Logs neben denen der aktuellen Version).
 
 Einfacher: Unter Erweitert, Diagnose, packt **Diagnose-Zip erstellen …** alles in eine Zip-Datei auf dem Desktop und zeigt sie im Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `modules.txt`, alle `charts*.jsonc` (auch aus `charts\`) und `info.txt` mit Version, Windows und Uhrzeit. Die API-Schlüssel (`AsrApiKey`, `ElevenLabsKey`) fehlen in der Kopie, die Datei auf der Platte bleibt unverändert. Die Logs enthalten Rufzeichen und das, was auf dem Funk gesagt wurde; prüfe die Zip, bevor du sie weitergibst. Ist ein Log größer als 20 MB, steht nur sein Ende darin. Auch das Debug-Log enthält den API-Schlüssel nicht mehr; ältere Logs werden beim nächsten Start bereinigt. Wer einen `atc-debug.txt` gepostet hat, während ein Schlüssel eingetragen war, sollte diesen Schlüssel ersetzen.
 
 Am schnellsten: **Problem melden …** (an derselben Stelle) erstellt diese Zip, zeigt sie im Explorer und öffnet das Formular für den Fehlerbericht auf GitHub, in dem Version, Karte, Flugzeug und die Uhrzeit deiner letzten Log-Markierung schon eingetragen sind. Du ziehst nur noch die Zip ins Formular und beschreibst, was passiert ist. Ohne GitHub-Konto schick dieselbe Zip im Forum oder über Discord.
 
-Den Moment markieren: Geht im Flug etwas schief, wähle im Funkrad oder in F10 **Allgemein → Debriefing / Log → Log markieren**. DCS-ATC schreibt eine `[MARK]`-Zeile mit Uhrzeit, Position, Höhe, Phase beim Lotsen und den letzten drei Funksprüchen in `atc-log.txt` und zeigt dir die Uhrzeit. Die Markierungen des Laufs stehen auch in `info.txt` in der Zip.
+Den Moment markieren: Geht im Flug etwas schief, wähle im Funkrad oder in F10 **Allgemein → Debriefing / Log → Log markieren**. DCS Theatre Control schreibt eine `[MARK]`-Zeile mit Uhrzeit, Position, Höhe, Phase beim Lotsen und den letzten drei Funksprüchen in `atc-log.txt` und zeigt dir die Uhrzeit. Die Markierungen des Laufs stehen auch in `info.txt` in der Zip.
 
 `atc-log.txt` beginnt außerdem jeden Lauf mit Datum und Version und nennt beim Missionsstart Karte, Mission, ob Easy Communication an ist, sowie AWACS, Tanker und JTACs mit ihren Frequenzen. Liegt einer davon auf einer Platzfrequenz, steht das in einer eigenen Zeile, etwa *„Frequency clash: Tanker Texaco 251.0 = Krasnodar-Center UHF“*.
 
 ### Fehlersuche
 
 **Gar keine Antwort**
-- **Ist das DCS-ATC-Fenster offen?** Es startet mit der Mission. Wenn nicht: Startmenü → DCS-ATC starten. Die Meldung „DCS ATC läuft bereits in einem anderen Fenster“ heißt, dass schon eine Kopie läuft.
-- **Ist dein SRS-Client** mit dem SRS-Server auf dem PC mit DCS-ATC verbunden, und steht dein Funkgerät in AM auf der Lotsenfrequenz? Das Funkrad zeigt eine Station rot mit ✗, wenn keines deiner Funkgeräte darauf gerastet ist.
+- **Ist das DCS-Theatre-Control-Fenster offen?** Es startet mit der Mission. Wenn nicht: Startmenü → DCS Theatre Control starten. Die Meldung „DCS Theatre Control läuft bereits in einem anderen Fenster“ heißt, dass schon eine Kopie läuft.
+- **Ist dein SRS-Client** mit dem SRS-Server auf dem PC mit DCS Theatre Control verbunden, und steht dein Funkgerät in AM auf der Lotsenfrequenz? Das Funkrad zeigt eine Station rot mit ✗, wenn keines deiner Funkgeräte darauf gerastet ist.
 - **Wurde dein Spruch verstanden?** In `atc-log.txt` steht, was erkannt wurde.
   - Station, dann Rufzeichen, dann Anliegen sagen.
   - Nach dem Drücken der Sprechtaste kurz warten, dann sprechen.
   - Bei „say again“ wiederholen oder das Funkrad nehmen.
-- **Text im Spiel, aber keine Stimme?** Zeigt das DCS-ATC-Fenster „(SRS-Server nicht erreichbar)“, läuft der SRS-Server nicht lokal oder auf einem anderen Port. Dein SRS-Client muss mit dem SRS-Server auf dem DCS-ATC-PC verbunden sein (`127.0.0.1`), nicht mit einem anderen Server, sonst geht in keine Richtung Ton. Beides erscheint auch einmal als Text im Spiel.
-- **Virenscanner oder Firewall:** Sie können Piper und andere Teile von DCS-ATC oder den SRS-Ton über UDP blockieren, während SRS weiter „verbunden“ zeigt. Bleibt die Stimme aus, trage Ausnahmen für den DCS-ATC-Ordner und `C:\Program Files\DCS-SimpleRadio-Standalone` ein, auch in der Firewall.
-- **„Spectators audio disabled“ im SRS-Server:** Der Server verwirft dann alles, was ein Zuschauer sendet, und im Einzelspieler ist dein SRS-Client oft Zuschauer (Koalition 0), auch im Flugzeug. Dann hört dich niemand, auch DCS-ATC nicht. Schalte die Einstellung aus; das DCS-ATC-Fenster weist darauf hin, wenn es das sieht.
-- **VoiceAttack, VAICOM, WhisperAttack:** DCS-ATC braucht sie nicht, nur SRS und deine SRS-Sprechtaste. Kommst du nicht durch, schalte sie aus und teste nur mit SRS.
-- **Kein F10 → DCS-ATC und falsches Rufzeichen?** DCS-ATC hat keine Missionsdaten, `MissionScripting.lua` ist also nicht angepasst. Siehe „Nach einem DCS-Update“ unten.
+- **Text im Spiel, aber keine Stimme?** Zeigt das DCS-Theatre-Control-Fenster „(SRS-Server nicht erreichbar)“, läuft der SRS-Server nicht lokal oder auf einem anderen Port. Dein SRS-Client muss mit dem SRS-Server auf dem DCS-Theatre-Control-PC verbunden sein (`127.0.0.1`), nicht mit einem anderen Server, sonst geht in keine Richtung Ton. Beides erscheint auch einmal als Text im Spiel.
+- **Virenscanner oder Firewall:** Sie können Piper und andere Teile von DCS Theatre Control oder den SRS-Ton über UDP blockieren, während SRS weiter „verbunden“ zeigt. Bleibt die Stimme aus, trage Ausnahmen für den DCS-Theatre-Control-Ordner und `C:\Program Files\DCS-SimpleRadio-Standalone` ein, auch in der Firewall.
+- **„Spectators audio disabled“ im SRS-Server:** Der Server verwirft dann alles, was ein Zuschauer sendet, und im Einzelspieler ist dein SRS-Client oft Zuschauer (Koalition 0), auch im Flugzeug. Dann hört dich niemand, auch DCS Theatre Control nicht. Schalte die Einstellung aus; das DCS-Theatre-Control-Fenster weist darauf hin, wenn es das sieht.
+- **VoiceAttack, VAICOM, WhisperAttack:** DCS Theatre Control braucht sie nicht, nur SRS und deine SRS-Sprechtaste. Kommst du nicht durch, schalte sie aus und teste nur mit SRS.
+- **Kein F10 → DCS Theatre Control und falsches Rufzeichen?** DCS Theatre Control hat keine Missionsdaten, `MissionScripting.lua` ist also nicht angepasst. Siehe „Nach einem DCS-Update“ unten.
 
 **Falsche Frequenz**
 - **Platzanfrage auf einer Stationsfrequenz.** Fragst du auf der AWACS-, Tanker-, Range- oder Trägerfrequenz nach Rollen oder Landen, kommt ein Texthinweis statt einer Antwort, etwa „Du funkst auf AWACS 251.5. Kutaisi Ground: 263.0 / 134.0“.
 - **Frequenz eines anderen Platzes.** Ein Ruf auf der Frequenz eines anderen Platzes geht an diesen Platz.
 - **Einen Platz rufen, bei dem du nicht bist.** Funkrad → Allgemein → Platz wählen.
-- **Frequenzkonflikt in deiner Config.** Ist eine Stationsfrequenz in `config.jsonc` gleich einer Platzfrequenz, warnt das DCS-ATC-Fenster beim Start („⚠ config.jsonc: … – Frequenz ändern“). Frequenz ändern, sonst gehen Rufe an den Platz.
+- **Frequenzkonflikt in deiner Config.** Ist eine Stationsfrequenz in `config.jsonc` gleich einer Platzfrequenz, warnt das DCS-Theatre-Control-Fenster beim Start („⚠ config.jsonc: … – Frequenz ändern“). Frequenz ändern, sonst gehen Rufe an den Platz.
 - **Eigene Platzfrequenzen wirken nicht.** In `atc-log.txt` nach Zeilen mit `frequencies.jsonc` suchen (ignorierte Einträge, ungültiges JSON, Frequenz an zwei Plätzen).
 
 **Easy Communication**
-- Der Funk von DCS-ATC hängt nicht von der DCS-Option Easy Communication ab.
-- Die Option zählt für das DCS-Funkmenü, das DCS-ATC für dich drückt (Bahnbefeuerung, Korb bzw. Boom am Tanker). Mit Easy Communication aus sendet DCS einen Menüspruch nur, wenn du das Menü mit der Menütaste deines Funkgeräts öffnest. Die allgemeine Taste für das Kommunikationsmenü öffnet es auf dem Bordfunk (Intercom), dann geht nichts raus.
-- Mit Easy Communication aus drückt DCS-ATC deshalb nichts (Grund steht im Log, am Tanker sagt es dir ein Text im Spiel). Licht sowie *Intent to refuel* und *Ready pre-contact* forderst du dann selbst mit der Menütaste deines Funkgeräts an (oder VAICOM). Die DCS-ATC-Lotsen führen dich wie gewohnt.
+- Der Funk von DCS Theatre Control hängt nicht von der DCS-Option Easy Communication ab.
+- Die Option zählt für das DCS-Funkmenü, das DCS Theatre Control für dich drückt (Bahnbefeuerung, Korb bzw. Boom am Tanker). Mit Easy Communication aus sendet DCS einen Menüspruch nur, wenn du das Menü mit der Menütaste deines Funkgeräts öffnest. Die allgemeine Taste für das Kommunikationsmenü öffnet es auf dem Bordfunk (Intercom), dann geht nichts raus.
+- Mit Easy Communication aus drückt DCS Theatre Control deshalb nichts (Grund steht im Log, am Tanker sagt es dir ein Text im Spiel). Licht sowie *Intent to refuel* und *Ready pre-contact* forderst du dann selbst mit der Menütaste deines Funkgeräts an (oder VAICOM). Die DCS-Theatre-Control-Lotsen führen dich wie gewohnt.
 - Geht das Licht nie an, prüfen, ob `CommsKey` deiner DCS-Taste für das Kommunikationsmenü entspricht.
 
 **SRS nicht gefunden**
@@ -3430,14 +3434,14 @@ Den Moment markieren: Geht im Flug etwas schief, wähle im Funkrad oder in F10 *
 
 **Nach einem DCS-Update**
 - **Warum es nicht mehr geht.** DCS-Updates setzen `Scripts\MissionScripting.lua` zurück.
-- **Automatische Reparatur.** DCS-ATC prüft die Datei im Betrieb und fragt einmal nach Adminrechten („DCS-Update hat die DCS-ATC-Zeile in MissionScripting.lua entfernt -> Admin-Abfrage (UAC). Mission danach neu starten.“).
-- **DCS Retribution / DCS Liberation.** Solange ihr Programm offen ist, ersetzen sie `MissionScripting.lua` durch eine eigene Fassung (`resources\scripts\MissionScripting.lua` in ihrem Ordner) und spielen beim Schließen das Original zurück. DCS-ATC trägt seine Zeile auch in diese Fassung ein, auch wenn Retribution oder Liberation als Administrator läuft. Beim ersten Mal kommt trotzdem einmal die Admin-Abfrage (sie repariert auch deren Fassung, falls DCS-ATC dort nicht schreiben darf); danach die Mission neu starten. Retribution oder Liberation dabei offen lassen. Danach keine Abfrage mehr, bis du eine neue Retribution-Version installierst.
-- **Von Hand.** Startmenü → DCS-ATC → **Nach DCS-Update reparieren**. Das Fenster zeigt, welche Dateien angepasst wurden.
+- **Automatische Reparatur.** DCS Theatre Control prüft die Datei im Betrieb und fragt einmal nach Adminrechten („DCS-Update hat die DCS-Theatre-Control-Zeile in MissionScripting.lua entfernt -> Admin-Abfrage (UAC). Mission danach neu starten.“).
+- **DCS Retribution / DCS Liberation.** Solange ihr Programm offen ist, ersetzen sie `MissionScripting.lua` durch eine eigene Fassung (`resources\scripts\MissionScripting.lua` in ihrem Ordner) und spielen beim Schließen das Original zurück. DCS Theatre Control trägt seine Zeile auch in diese Fassung ein, auch wenn Retribution oder Liberation als Administrator läuft. Beim ersten Mal kommt trotzdem einmal die Admin-Abfrage (sie repariert auch deren Fassung, falls DCS Theatre Control dort nicht schreiben darf); danach die Mission neu starten. Retribution oder Liberation dabei offen lassen. Danach keine Abfrage mehr, bis du eine neue Retribution-Version installierst.
+- **Von Hand.** Startmenü → DCS Theatre Control → **Nach DCS-Update reparieren**. Das Fenster zeigt, welche Dateien angepasst wurden.
 - **Datei selbst ändern.** `<DCS-Ordner>\Scripts\MissionScripting.lua` als Administrator öffnen (Dedicated Server: Installationsordner des Servers). Direkt über `local function sanitizeModule` diese Zeile einfügen:
   ```lua
-  pcall(function() local f = lfs.writedir() .. 'Scripts/DcsAtc/DcsAtcMission.lua' if lfs.attributes(f) then dofile(f) end end)   -- DCS-ATC (Mod)
+  pcall(function() local f = lfs.writedir() .. 'Scripts/DcsTheatreControl/DcsTheatreControlMission.lua' if lfs.attributes(f) then dofile(f) end end)   -- DCS Theatre Control (Mod)
   ```
-  Das Missionsskript muss in `Saved Games\<DCS-Ordner>\Scripts\DcsAtc\DcsAtcMission.lua` liegen (Dedicated Server: Saved-Games-Ordner des Servers, Setup-Option „Dedicated Server“).
+  Das Missionsskript muss in `Saved Games\<DCS-Ordner>\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua` liegen (Dedicated Server: Saved-Games-Ordner des Servers, Setup-Option „Dedicated Server“).
 - **Dann die Mission neu starten.**
 
 **Funkrad öffnet nicht**
@@ -3447,6 +3451,6 @@ Den Moment markieren: Geht im Flug etwas schief, wähle im Funkrad oder in F10 *
 
 **Antworten kommen langsam**
 - Die Spracherkennung läuft auf der CPU und braucht ein paar Sekunden pro Spruch. Das Funkrad ist sofort da.
-- Das Sprachmodell wird beim Start von DCS-ATC geladen, nicht erst bei deinem ersten Funkspruch.
+- Das Sprachmodell wird beim Start von DCS Theatre Control geladen, nicht erst bei deinem ersten Funkspruch.
 - Mehrere Sprüche gleichzeitig werden nacheinander erkannt, nicht alle auf einmal. `atc-debug.txt` zeigt die Wartezeit je Spruch (`WHISPER … ms (davon … ms gewartet)`).
 - Auf einem Server ohne Grafikkarte schickt `AsrApiUrl` die Erkennung an einen Dienst oder an einen Whisper-Server auf einem anderen PC (siehe Einstellungstabelle).

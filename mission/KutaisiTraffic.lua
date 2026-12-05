@@ -82,7 +82,7 @@ world.addEventHandler({ onEvent = function(_, e)
       local q = u:getPoint()
       if not u:inAir() and (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 < 40 ^ 2 then
         env.info("KutaisiTraffic: " .. name .. " stand auf Spielerplatz – entfernt.")
-        g:destroy(); TRF.flights[name] = nil; if DCSATC then DCSATC.ai[name] = nil end
+        g:destroy(); TRF.flights[name] = nil; if DCSTC then DCSTC.ai[name] = nil end
         break
       end
     end
@@ -117,7 +117,7 @@ function TRF.spawnDeparture(forceType)
 
   local sp = SPAWN:NewWithAlias(tpl, tpl:gsub("AI_TPL_", "") .. " DEP")
   sp:InitRandomizeCallsign()
-  if FC_KUTAISI or DCSATC then sp:InitUnControlled(true) end
+  if FC_KUTAISI or DCSTC then sp:InitUnControlled(true) end
   local grp = sp:SpawnAtAirbase(KUT, SPAWN.Takeoff.Cold)
   if not grp then
     env.info("KutaisiTraffic: kein freier Parkplatz für " .. tpl)
@@ -144,12 +144,12 @@ function TRF.spawnDeparture(forceType)
   -- Some time on the apron, then the crew reports ready for departure
   fg:SetReadyForTakeoff(true, math.random(60, 300))
 
-  -- DCS-ATC app releases the start (START) when the runway is free; if the app is not running: after 10 min by itself
-  if DCSATC then
+  -- DCS Theatre Control app releases the start (START) when the runway is free; if the app is not running: after 10 min by itself
+  if DCSTC then
     local name = grp:GetName()
-    DCSATC.ai[name] = "dep"
+    DCSTC.ai[name] = "dep"
     timer.scheduleFunction(function()
-      if DCSATC.ai[name] == "dep" and fg:IsAlive() then fg:StartUncontrolled(); DCSATC.ai[name] = "dep-go" end
+      if DCSTC.ai[name] == "dep" and fg:IsAlive() then fg:StartUncontrolled(); DCSTC.ai[name] = "dep-go" end
     end, nil, timer.getTime() + 600)
   end
 
@@ -176,7 +176,7 @@ function TRF.spawnArrival(forceType)
   fg:SetDestinationbase(KUT)
   despawnWhenArrived(fg)
   fg:__RTB(3, KUT)
-  if DCSATC then DCSATC.ai[grp:GetName()] = "arr" end   -- DCS-ATC app may send into the holding (WAIT/RESUME)
+  if DCSTC then DCSTC.ai[grp:GetName()] = "arr" end   -- DCS Theatre Control app may send into the holding (WAIT/RESUME)
 
   TRF.flights[grp:GetName()] = fg
   return fg
@@ -228,11 +228,11 @@ timer.scheduleFunction(function()
       for _, x in ipairs(g:getUnits()) do if x:getLife() < x:getLife0() then damaged = true end end
       local p, s = u:getPoint(), stuck[name]
       if s and (p.x - s.x) ^ 2 + (p.z - s.z) ^ 2 < 25 then s.n = s.n + 1 else stuck[name] = { x = p.x, z = p.z, n = 0 } end
-      local waiting = fg:IsUncontrolled() or (DCSATC and DCSATC.ai[name] == "dep")   -- legitimately waits for START
+      local waiting = fg:IsUncontrolled() or (DCSTC and DCSTC.ai[name] == "dep")   -- legitimately waits for START
       if damaged or (not waiting and stuck[name].n >= 10) then
         env.info("KutaisiTraffic: " .. name .. (damaged and " beschädigt" or " sitzt fest") .. " – entfernt.")
         g:destroy(); TRF.flights[name] = nil; stuck[name] = nil
-        if DCSATC then DCSATC.ai[name] = nil end
+        if DCSTC then DCSTC.ai[name] = nil end
       end
     end
   end
@@ -251,7 +251,7 @@ local spots = {}
 for _, s in ipairs(Airbase.getByName("Kutaisi"):getParking() or {}) do spots[#spots + 1] = s.vTerminalPos end
 
 local function d2(a, b) return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 end
-local function evt(line) if DCSATC and DCSATC.evt then DCSATC.evt(line) end end
+local function evt(line) if DCSTC and DCSTC.evt then DCSTC.evt(line) end end
 
 -- Point relative to the aircraft: f forward, r right (m)
 local function rel(pos, f, r)

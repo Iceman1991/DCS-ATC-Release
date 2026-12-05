@@ -1,9 +1,9 @@
 # dist\manifest.json: version and the big files the update setup leaves out (path below the app folder, size, SHA-256).
-# The list is the block "#ifndef Small" in [Files] of DcsAtc.iss, so both setups and the manifest cannot drift apart.
+# The list is the block "#ifndef Small" in [Files] of DcsTheatreControl.iss, so both setups and the manifest cannot drift apart.
 # The app (Update.cs) takes the small download only if all of these files are already installed unchanged.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
-$iss = Get-Content "$PSScriptRoot\DcsAtc.iss" -Encoding UTF8
+$iss = Get-Content "$PSScriptRoot\DcsTheatreControl.iss" -Encoding UTF8
 $ver = ($iss | Select-String '#define AppVer "(.+)"').Matches[0].Groups[1].Value
 $files = @()
 $in = $false

@@ -1,6 +1,6 @@
-// Charts by boatmpls (DCS-ATC-WWII addon, GPL-3.0), shipped with DCS-ATC's Warbirds mode.
-// DCS-ATC WWII Warbirds Charts (1944 USAAF Edition — Normandy 2.0 & The Channel)
-// Validated against DcsAtc.Airfield.ApplyChart()
+// Charts by boatmpls (DCS-ATC-WWII addon, GPL-3.0), shipped with DCS Theatre Control's Warbirds mode.
+// DCS Theatre Control WWII Warbirds Charts (1944 USAAF Edition — Normandy 2.0 & The Channel)
+// Validated against DcsTheatreControl.Airfield.ApplyChart()
 // - Pattern altitude: 1,000 ft AGL (converted to MSL per airfield elevation)
 // - Initial Point (IP): 3.0 NM for all runway ends (WWII fighter overhead break)
 // - Tactical Position Reports: 29 major geographic boundaries spaced 15-25+ NM apart

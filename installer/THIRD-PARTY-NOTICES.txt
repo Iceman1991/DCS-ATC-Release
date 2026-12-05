@@ -1,15 +1,15 @@
-DCS-ATC – mitgelieferte Fremdsoftware und Lizenzen
+DCS Theatre Control – mitgelieferte Fremdsoftware und Lizenzen
 ==================================================
 
-DCS-ATC ist ein inoffizielles Fan-Projekt und nicht mit Eagle Dynamics (DCS World) oder dem
+DCS Theatre Control ist ein inoffizielles Fan-Projekt und nicht mit Eagle Dynamics (DCS World) oder dem
 SRS-Projekt (DCS-SimpleRadio-Standalone) verbunden. Alle Marken gehören ihren Inhabern.
 
-DCS-ATC selbst steht unter der GNU GPL 3.0 (LICENSE.txt), Quellcode: https://github.com/Iceman1991/DCS-ATC-Release
+DCS Theatre Control selbst steht unter der GNU GPL 3.0 (LICENSE.txt), Quellcode: https://github.com/Iceman1991/DCS-ATC-Release
 
 Die folgenden Programme, Bibliotheken und Modelle werden unverändert mitgeliefert.
 Lizenztexte und Quelltext unter den genannten Adressen.
 
-Programm-Laufzeit (in DcsAtc.exe)
+Programm-Laufzeit (in DcsTheatreControl.exe)
   .NET 8 Runtime ................ MIT ............ https://github.com/dotnet/runtime
   NAudio / NAudio.WinMM 2.2.1 ... MIT ............ https://github.com/naudio/NAudio
 
@@ -30,7 +30,7 @@ Sprachausgabe (tools\piper)
 Stimmen (models, Piper-Stimmen von https://huggingface.co/rhasspy/piper-voices)
   en_US-ryan-medium ............. CC BY-NC-SA 4.0 (Datensatz RyanSpeech,
                                   https://www.kaggle.com/datasets/roholazandie/ryanspeech)
-                                  -> nur nicht-kommerziell: DCS-ATC darf deshalb nicht verkauft werden.
+                                  -> nur nicht-kommerziell: DCS Theatre Control darf deshalb nicht verkauft werden.
                                   Audiodateien mit dieser Stimme (Sprachdatei erstellen): nicht kommerziell, Namensnennung
                                   "RyanSpeech", unter derselben Lizenz (CC BY-NC-SA 4.0) weitergeben.
   en_US-joe-medium .............. CC0
@@ -51,5 +51,5 @@ Warbirds-Modus (WWII)
                                   Code, Charts (charts\charts-warbirds.jsonc), Handbuch (docs\warbirds), Kneeboard-Seiten
                                   (kneeboard\warbirds) und Bilder von boatmpls unter GPL-3.0, mit seiner Zustimmung übernommen.
 
-GPL-Komponenten (espeak-ng, FFmpeg) sind eigenständige Programme bzw. Bibliotheken, die DCS-ATC als
+GPL-Komponenten (espeak-ng, FFmpeg) sind eigenständige Programme bzw. Bibliotheken, die DCS Theatre Control als
 separate Prozesse aufruft. Lizenztext GPL 3.0: https://www.gnu.org/licenses/gpl-3.0.html

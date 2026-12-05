@@ -1,10 +1,10 @@
 name: Bug report
-description: Something in DCS-ATC does not work as it should
+description: Something in DCS Theatre Control does not work as it should
 body:
   - type: input
     id: version
     attributes:
-      label: DCS-ATC version
+      label: DCS Theatre Control version
       description: Shown in the settings window title, or in the first line of atc-log.txt.
       placeholder: e.g. 0.23.6-alpha
     validations:
@@ -49,7 +49,7 @@ body:
     id: what-happened
     attributes:
       label: What happened
-      description: What you did, and what DCS-ATC did instead.
+      description: What you did, and what DCS Theatre Control did instead.
     validations:
       required: true
 

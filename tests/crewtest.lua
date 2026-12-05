@@ -10,7 +10,7 @@ AI = { Option = { Ground = { id = { ROE = 0 }, val = { ROE = { WEAPON_HOLD = 4 }
 AIRBASE = { FindByName = function() return { GetID = function() return 26 end, SetParkingSpotBlacklist = function() end } end }
 Airbase = { getByName = function() return { getPoint = function() return vec(0, 0) end,
   getParking = function() return { { vTerminalPos = vec(0, 0) }, { vTerminalPos = vec(0, 50) }, { vTerminalPos = vec(0, 200) } } end } end }
-DCSATC = { ai = {}, evt = function(l) events[#events + 1] = l end }
+DCSTC = { ai = {}, evt = function(l) events[#events + 1] = l end }
 
 local planes = {}
 local function plane(name, x, z, player)
