@@ -1,4 +1,4 @@
-DCS Theatre Control 0.93.0 BETA – talking air traffic control for DCS World (all maps, tested on Caucasus)
+DCS Theatre Control 0.93.1 BETA – talking air traffic control for DCS World (all maps, tested on Caucasus)
 ========================================================================
 (formerly DCS-ATC)
 
