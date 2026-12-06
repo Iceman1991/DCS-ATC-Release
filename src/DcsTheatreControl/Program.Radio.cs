@@ -1188,7 +1188,13 @@ static partial class Program
                 Log(L("[F10] Kontrollzonen, Meldepunkte und Routen auf der F10-Karte gezeichnet", "[F10] control zones, reporting points and routes drawn on the F10 map"));
             }
             if (MissionFields && File.GetLastWriteTime(StandFile) is var ss && ss != standStamp)
-                try { Airfield.LoadStands(Fields, StandFile); standStamp = ss; Trace("PLATZ", $"DCS-Standnamen: {Fields.Sum(f => f.Stands.Count)}"); }
+                try
+                {
+                    bool filled = Airfield.LoadStands(Fields, StandFile);
+                    standStamp = ss;
+                    Trace("PLATZ", $"DCS-Standnamen: {Fields.Sum(f => f.Stands.Count)}");
+                    if (filled && !TestRun) { WriteFreqFile(FreqPath); if (!Dedicated) WriteKneeboard(); }   // UHF from DCS: example lines and kneeboard page ATC-3 were written without it
+                }
                 catch (IOException) { }   // hook is still writing: next second
             FormFlights(ActivePilots());
             var pilots = ActivePilots().Where(p => p.Lead == null).ToList();   // wingmen in formation run via the lead

@@ -146,14 +146,27 @@ public class Airfield
     public Ramp? RampAt(double x, double z) => Ramps.OrderBy(r => (r.X - x) * (r.X - x) + (r.Z - z) * (r.Z - z)).FirstOrDefault();
     public Dictionary<int, string> Stands = new();   // DCS stand name by Term_Index ("F125" as in the ME/kneeboard), from the hook
     /// DcsTheatreControl-Stands.txt (DcsTheatreControlHook.lua): "M;theatre", then "S;airdrome id;Term_Index;name". Other map = stale file, ignored.
-    public static void LoadStands(IEnumerable<Airfield> fields, string file)
+    /// Also "R;airdrome id;Hz;Hz;..." (all frequencies of the airfield as DCS lists them): fills UHF (225-400 MHz) and VHF (116-156 MHz) that Radio.lua does not have
+    /// (Gulf: VHF only there). Returns true if a frequency was filled in.
+    public static bool LoadStands(IEnumerable<Airfield> fields, string file)
     {
         var lines = File.Exists(file) ? File.ReadAllLines(file) : Array.Empty<string>();
-        if (lines.FirstOrDefault() != "M;" + Theatre) return;
+        if (lines.FirstOrDefault() != "M;" + Theatre) return false;
         var byId = fields.Where(f => f.Id > 0).ToLookup(f => f.Id);
+        bool filled = false;
         foreach (var p in lines.Select(l => l.Split(';')))
             if (p.Length >= 4 && p[0] == "S" && int.TryParse(p[1], out var id) && int.TryParse(p[2], out var ix))
                 foreach (var f in byId[id]) f.Stands[ix] = p[3];
+            else if (p.Length >= 3 && p[0] == "R" && int.TryParse(p[1], out var rid))
+            {
+                var mhz = p.Skip(2).Select(h => long.TryParse(h, out var hz) ? Math.Round(hz / 1e6, 3) : 0).ToList();
+                foreach (var f in byId[rid])
+                {
+                    if (f.Uhf == 0 && mhz.FirstOrDefault(m => m is >= 225 and <= 400) is > 0 and var u) (f.Uhf, filled) = (u, true);
+                    if (f.Vhf == 0 && mhz.FirstOrDefault(m => m is >= 116 and <= 156) is > 0 and var v) (f.Vhf, filled) = (v, true);
+                }
+            }
+        return filled;
     }
     /// Debug log (TEL on the ground, forum Sinai): runway with the smallest lateral offset in the direction of travel, along from its center, heading difference, nearest DCS runway spawn point
     public string RwyDiag(double x, double z, double hdg) =>

@@ -779,7 +779,7 @@ DCS Theatre Control stellt an jedem Platz der Karte ATIS, Ground, Tower, Approac
 
 **Frequenzen**
 
-- **Jeder Platz hat seine eigene Frequenz.** DCS Theatre Control liest UHF und VHF jedes Platzes von der DCS-Karte. Ground, Tower und Approach teilen sich diese Frequenzen, wie in DCS. Plätze, die in DCS nur eine VHF-Frequenz haben (fast die ganze Karte Persischer Golf, etwa Abu Dhabi Intl 119.2), nutzen diese. Plätze ganz ohne DCS-Frequenz nutzen die Lotsenfrequenzen aus `config.jsonc` (siehe unten).
+- **Jeder Platz hat seine eigene Frequenz.** DCS Theatre Control liest UHF und VHF jedes Platzes von der DCS-Karte. Ground, Tower und Approach teilen sich diese Frequenzen, wie in DCS. Geben die Kartendateien einem Platz nur eine VHF-Frequenz (fast die ganze Karte Persischer Golf), kommt die UHF-Frequenz dazu, die DCS in F10-Karte und Briefing zeigt; so erreichen auch Flugzeuge nur mit UHF wie F-5E und F-4E den Platz. Plätze ganz ohne DCS-Frequenz nutzen die Lotsenfrequenzen aus `config.jsonc` (siehe unten).
   - Weil sie sich die Frequenz teilen, nennt eine Übergabe keine neue Frequenz: „contact Kutaisi Tower“.
   - Rufst du den falschen Lotsen, antwortet der richtige auf derselben Frequenz.
 - **ATIS** sendet auf eigener Frequenz, Standard 263.5 (siehe [ATIS](#atis)).
@@ -2770,7 +2770,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
   ```
 
   Für eigene Frequenzen die `//` vor einer Platzzeile entfernen und die Zahlen ändern, wie oben bei Nellis. Den Kommentar `// id …` am Zeilenende stehen lassen; daran erkennt DCS Theatre Control den Platz, wenn es neue ergänzt.
-- **Plätze mit nur einer VHF-Frequenz** in DCS (fast die ganze Karte Persischer Golf) stehen mit einer Liste aus einem Wert da, etwa `"Tower": [119.2]`. Plätze ganz ohne DCS-Frequenz zeigen die Frequenzen aus `config.jsonc` (Standard `"Ground": 264.5, "Tower": 265.0, "Departure": 266.5, "Approach": 266.5`).
+- **Plätze mit einer UHF-Frequenz, die nicht in den Kartendateien steht** (fast die ganze Karte Persischer Golf), bekommen sie von DCS selbst, denselben UHF-Wert wie F10-Karte und Briefing, sobald eine Mission läuft. Zeilen für sie, die danach in die Datei kommen, zeigen beide Werte, etwa `"Tower": [251.1, 126.5]`; Zeilen, die schon in der Datei stehen, bleiben wie sie sind. Nur Plätze, die in DCS wirklich keine Frequenz haben, zeigen einen einzelnen Wert. Plätze ganz ohne DCS-Frequenz zeigen die Frequenzen aus `config.jsonc` (Standard `"Ground": 264.5, "Tower": 265.0, "Departure": 266.5, "Approach": 266.5`).
 - **Neue Karten und Plätze** werden als auskommentierte Zeilen ergänzt. Deine eigenen Zeilen bleiben unverändert.
 - **Beispiele oben** in der Datei zeigen einen Eintrag `"Carrier"` mit Red Crown und eine Liste `"CenterSectors"` mit Center und GCI. `//` entfernen und die Werte ändern. Ältere Dateien bekommen die Beispiele ergänzt.
 

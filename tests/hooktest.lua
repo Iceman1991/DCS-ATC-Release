@@ -145,3 +145,23 @@ reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.23.18-alpha
 cb.onChatMessage('This server runs DCS-ATC 0.23.10-alpha. Talk to its controllers over SRS. If you have DCS-ATC installed, use the same version.', 1)
 check(sent[1] == 'ATC>~version 0.23.18-alpha' and #shown == 1 and shown[1]:find('0.23.10%-alpha'), 'alter Servertext (DCS-ATC): Meldung, gleicher Abgleich (' .. #sent .. ' gesendet)')
 print('OK   Mehrspieler-Versionsabgleich: Server nennt Version, Client Hinweis aelter/neuer + Meldung')
+
+-- Airfield frequencies (#69): R;<airdrome id>;<Hz>;... from DCS.getATCradiosData (as BriefingDialog.lua), S lines unchanged, without the function no R line
+local standFile = tmp .. '\\DcsTheatreControl-Stands.txt'
+local function stands(withRadio)
+  package.loaded.terrain = { GetTerrainConfig = function() return { [4] = { radio = { 'airfield4_0' }, roadnet = 'x' } } end,
+    getStandList = function() return { { crossroad_index = 3, name = 'F 3' } } end }
+  DCS.getATCradiosData = withRadio and function(id) return id == 'airfield4_0' and { { 126500000, 0 }, { 251100000, 0 }, { 38900000, 1 }, { 4300000, 0 } } or nil end or nil
+  os.remove(standFile)
+  cb.onSimulationStart()
+  local f = io.open(standFile)
+  local t = f and f:read('*a') or ''
+  if f then f:close() end
+  return (t:gsub('\n', '|'))
+end
+DCS.getCurrentMission = function() return { mission = { theatre = 'PersianGulf' } } end
+DCS.isMultiplayer = function() return false end
+local withR, withoutR = stands(true), stands(false)
+check(withR == 'M;PersianGulf|S;4;3;F 3|R;4;126500000;251100000;38900000;4300000|', 'R-Zeile mit allen Frequenzen, S-Zeilen wie bisher: ' .. withR)
+check(withoutR == 'M;PersianGulf|S;4;3;F 3|', 'ohne getATCradiosData keine R-Zeile, S-Zeilen da: ' .. withoutR)
+print('OK   Hook Platzfrequenzen: R-Zeile je Platz aus DCS.getATCradiosData, ohne die Funktion nur S-Zeilen')

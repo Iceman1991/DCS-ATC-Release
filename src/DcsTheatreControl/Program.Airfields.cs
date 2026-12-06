@@ -393,6 +393,9 @@ static partial class Program
             foreach (var d in DcsDirs().Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!.Trim()).Where(d => Directory.Exists(Path.Combine(d, "Mods", "terrains"))))
                 foreach (var m in Directory.GetDirectories(Path.Combine(d, "Mods", "terrains")).Select(x => Path.GetFileName(x)))
                     if (!maps.ContainsKey(m) && Airfield.RadioTable(d, m) is { Count: > 0 } t) maps[m] = t;
+            if (maps.TryGetValue(Path.GetFileName(Airfield.TerrainDir(DcsDir(), Airfield.Theatre)), out var cur))   // running map: also what DCS added (UHF missing in Radio.lua)
+                foreach (var f in Fields.Where(f => f.Id > 0 && f.HasFreq).GroupBy(f => f.Id).Select(g => g.First()))
+                    cur[f.Id] = (f.Uhf, f.Vhf, cur.TryGetValue(f.Id, out var r) ? r.Cs : "", cur.TryGetValue(f.Id, out r) ? r.Name : f.Name);
             var old = File.Exists(path) ? File.ReadAllText(path) : null;
             var text = FreqFile(old, maps, Path.GetFileName(Airfield.TerrainDir(DcsDir(), Airfield.Theatre)), Fields.Where(f => f.Id > 0).GroupBy(f => f.Id).ToDictionary(g => g.Key, g => g.First().Name));
             if (text != old) File.WriteAllText(path, text);

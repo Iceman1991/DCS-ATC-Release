@@ -777,7 +777,7 @@ DCS Theatre Control provides ATIS, Ground, Tower, Approach and Departure at ever
 
 **Frequencies**
 
-- **Each airfield has its own frequency.** DCS Theatre Control reads the UHF and VHF frequencies of every airfield from the DCS map. Ground, Tower and Approach all share these frequencies, as they do in DCS. Airfields that have only a VHF frequency in DCS (most of the Persian Gulf map, for example Abu Dhabi Intl 119.2) use that one. Airfields without any DCS frequency use the controller frequencies from `config.jsonc` (see below).
+- **Each airfield has its own frequency.** DCS Theatre Control reads the UHF and VHF frequencies of every airfield from the DCS map. Ground, Tower and Approach all share these frequencies, as they do in DCS. If the map files give an airfield only a VHF frequency (most of the Persian Gulf map), the UHF frequency DCS shows in the F10 map and briefing is added, so UHF-only aircraft such as the F-5E and F-4E can call it too. Airfields without any DCS frequency use the controller frequencies from `config.jsonc` (see below).
   - Because they share a frequency, a handoff names no new frequency: "contact Kutaisi Tower".
   - If you call the wrong controller, the right one answers on the same frequency.
 - **ATIS** runs on its own frequency, 263.5 by default (see [ATIS](#atis)).
@@ -2768,7 +2768,7 @@ By default each airfield uses the frequency that DCS gives it on the map, the on
   ```
 
   To set your own frequencies, remove the `//` in front of an airfield line and change the numbers, as for Nellis above. The `// id …` comment at the end of a line is how DCS Theatre Control recognises the airfield when it adds new ones; leave it in place.
-- **Airfields with only a VHF frequency** in DCS (most of the Persian Gulf map) show a list with one value, for example `"Tower": [119.2]`. Airfields without any DCS frequency show the `config.jsonc` frequencies (`"Ground": 264.5, "Tower": 265.0, "Departure": 266.5, "Approach": 266.5` by default).
+- **Airfields with a UHF frequency that is not in the map files** (most of the Persian Gulf map) get it from DCS itself, the same UHF value the F10 map and the briefing show, once a mission is running. Lines for them added to the file after that show both values, for example `"Tower": [251.1, 126.5]`; lines already in the file keep what they say. Only airfields that really have no frequency in DCS show a single value. Airfields without any DCS frequency show the `config.jsonc` frequencies (`"Ground": 264.5, "Tower": 265.0, "Departure": 266.5, "Approach": 266.5` by default).
 - **New maps and airfields** are added as commented lines when they appear. Your own lines are never changed.
 - **Examples at the top** of the file show a `"Carrier"` entry with Red Crown and a `"CenterSectors"` list with a Center and a GCI. Remove the `//` and change the values. Older files get the examples added.
 

@@ -90,6 +90,13 @@ function cb.onSimulationStart()
       for _, s in pairs(a.roadnet and T.getStandList(a.roadnet, {"SHELTER","FOR_HELICOPTERS","FOR_AIRPLANES","WIDTH","LENGTH","HEIGHT"}) or {}) do
         l[#l + 1] = 'S;' .. tostring(id) .. ';' .. tostring(s.crossroad_index) .. ';' .. tostring(s.name):gsub('[;\r\n]', ' ')
       end
+      local hz = {}   -- frequencies as the briefing lists them (BriefingDialog.lua): airdromeInfo.frequency, otherwise every radio of airdromeInfo.radio
+      for _, r in pairs(a.frequency and {} or a.radio or {}) do
+        local ok, d = pcall(DCS.getATCradiosData, r)
+        for _, e in pairs(ok and d or {}) do hz[#hz + 1] = string.format('%d', e[1]) end
+      end
+      for _, v in pairs(type(a.frequency) == 'table' and a.frequency or { a.frequency }) do hz[#hz + 1] = string.format('%d', v) end
+      if #hz > 0 then l[#l + 1] = 'R;' .. tostring(id) .. ';' .. table.concat(hz, ';') end
     end
     local f = io.open(tmp .. '\\DcsTheatreControl-Stands.txt', 'w')
     if f then f:write(table.concat(l, '\n') .. '\n') f:close() end

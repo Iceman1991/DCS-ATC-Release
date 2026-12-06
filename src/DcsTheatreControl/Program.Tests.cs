@@ -873,6 +873,26 @@ static partial class Program
         }
         if (!string.Equals(ExePath(Environment.ProcessId), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) throw new Exception($"ExePath: {ExePath(Environment.ProcessId)}");
         Console.WriteLine("OK   Retribution/Liberation-Vorlage: DCS-Theatre-Control-Zeile am Ende, kein zweites Mal; Exe-Pfad über die eingeschränkte Abfrage");
+        {   // #69: UHF/VHF missing in Radio.lua come from the R lines of the stands file (DCS.getATCradiosData); Radio.lua wins, other map = stale
+            var rf = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-RTest.txt");
+            var th0 = Airfield.Theatre;
+            try
+            {
+                Airfield.Theatre = "PersianGulf";
+                File.WriteAllText(rf, "M;PersianGulf\nS;4;3;F 3\nR;4;126500000;251100000;38900000;4300000\nR;5;119200000;243000000\nR;6;30000000\n");
+                var (a, b, c) = (new Airfield { Name = "A", Id = 4, Vhf = 126.5 }, new Airfield { Name = "B", Id = 5, Uhf = 250.0, Vhf = 119.2 }, new Airfield { Name = "C", Id = 6 });
+                bool ch = Airfield.LoadStands(new[] { a, b, c }, rf);
+                if (a.Uhf != 251.1 || a.Vhf != 126.5 || b.Uhf != 250.0 || b.Vhf != 119.2 || c.HasFreq || !ch || a.Stands[3] != "F 3")
+                    throw new Exception($"R-Zeilen: A {a.Uhf}/{a.Vhf}, B {b.Uhf}/{b.Vhf}, C {c.Uhf}/{c.Vhf}");
+                var d = new Airfield { Name = "D", Id = 4 };   // not in Radio.lua: both from the file
+                Airfield.LoadStands(new[] { d }, rf);
+                Airfield.Theatre = "Caucasus";
+                var e2 = new Airfield { Name = "E", Id = 4 };
+                if (d.Uhf != 251.1 || d.Vhf != 126.5 || Airfield.LoadStands(new[] { e2 }, rf) || e2.HasFreq) throw new Exception($"R-Zeilen: D {d.Uhf}/{d.Vhf}, andere Karte E {e2.Uhf}/{e2.Vhf}");
+            }
+            finally { Airfield.Theatre = th0; File.Delete(rf); }
+            Console.WriteLine("OK   Platzfrequenzen aus den R-Zeilen: fehlendes UHF/VHF ergänzt, Radio.lua-Werte bleiben, Platz ohne Radio.lua bekommt beide, Datei einer anderen Karte ändert nichts");
+        }
         var kut = new Airfield { Name = "Kutaisi", Id = 25 };
         Airfield.LoadRadio(new[] { kut }, DcsDir());
         if (!File.Exists(Path.Combine(DcsDir(), "Mods", "terrains", "Caucasus", "Radio.lua"))) { Console.WriteLine("--   Radio.lua: DCS nicht gefunden"); return; }
