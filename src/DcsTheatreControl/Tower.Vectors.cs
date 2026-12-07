@@ -436,7 +436,7 @@ public partial class Tower
     {
         (@"^(UH-|Mi-|Ka-|AH-|CH-|OH|SA342|AS532|Yak-52|Christen)", new[] { 0, 0, 0 }),           // Helicopters, Yak-52, Christen Eagle II
         (@"^(P-51|TF-51|P-47|F4U|Bf-109|FW-190|Spitfire|I-16|Mosquito|C-47)", new[] { 200, 170, 140 }),   // Propeller/warbirds
-        (@"^(A-10|L-39|C-101)", new[] { 250, 200, 160 }),                                         // slow jets/ground attack
+        (@"^(A-10|L-39|C-101|T-45|MB-339|Hawk)", new[] { 250, 200, 160 }),                        // slow jets/ground attack/trainers (issue #86: T-45 stays at 250 with overhead_kt)
     };
 
     /// Remaining waypoints to turn-in and flight path (m) to the threshold.

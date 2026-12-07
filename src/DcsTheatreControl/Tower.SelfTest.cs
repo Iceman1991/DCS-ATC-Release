@@ -1074,8 +1074,8 @@ public partial class Tower
         {   // Issue #86 (LtJaeger): chart overhead_kt replaces the 250 kt cap for a jet vectored to the initial below 10,000 ft; without the key 250, final and slow types unchanged
             var kOh = Airfield.Kutaisi(); var below = west with { AltMsl = 5000 * Ft };
             int Kt3(int ohKt, bool fin, string type) { kOh.OverheadKt = ohKt; var o = new Tower(kOh, "Enfield 1-1") { AcType = type }; (o.vrw, o.vecFinal, o.vecFt, o.altFree, o.spdFree) = ("25", fin, 5000, false, false); o.Runway = "25"; return o.VecKt(below); }
-            Check(Kt3(300, false, "F-4E-45MC") == 300 && Kt3(0, false, "F-4E-45MC") == 250 && Kt3(300, true, "F-4E-45MC") == 250 && Kt3(300, false, "A-10C_2") == 250,
-                  $"#86 overhead_kt: {Kt3(300, false, "F-4E-45MC")} / ohne {Kt3(0, false, "F-4E-45MC")} / final {Kt3(300, true, "F-4E-45MC")} / A-10 {Kt3(300, false, "A-10C_2")}");
+            Check(Kt3(300, false, "F-4E-45MC") == 300 && Kt3(0, false, "F-4E-45MC") == 250 && Kt3(300, true, "F-4E-45MC") == 250 && Kt3(300, false, "A-10C_2") == 250 && Kt3(300, false, "T-45") == 250,
+                  $"#86 overhead_kt: {Kt3(300, false, "F-4E-45MC")} / ohne {Kt3(0, false, "F-4E-45MC")} / final {Kt3(300, true, "F-4E-45MC")} / A-10 {Kt3(300, false, "A-10C_2")} / T-45 {Kt3(300, false, "T-45")}");
         }
         var tw3 = new Tower("Enfield 1-1");
         tw3.Tick(west, none, 0);
