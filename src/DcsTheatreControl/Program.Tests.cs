@@ -253,6 +253,29 @@ static partial class Program
         Console.WriteLine("OK   Kindprozesse: ExternalAudio mit Normal (nicht High), whisper/piper/ffmpeg unter Normal");
     }
 
+    /// Self-test (issue #85, rmac7664): synthesis order and age. A reply to a player is synthesized before AWACS picture/AI radio that was queued earlier (the order of one
+    /// station and FIFO among equals stay), a call already older than its MaxAge is not synthesized at all.
+    static void SpeakOrderTest()
+    {
+        var pic = new Tx("Picture, two groups.", "AWACS", "Overlord", 0, Freqs: new[] { 251.0 }, Prio: 2);
+        var ai = new Tx("Colt 1, fox two.", "Flight", "Colt", 0, true, Prio: 2);
+        var twr = new Tx("Enfield one one, cleared to land.", "Tower", "Kutaisi Tower", 5);
+        var twr2 = new Tx("Enfield one one, continue.", "Tower", "Kutaisi Tower", 5);
+        var awr = new Tx("Enfield one one, bogey dope 270.", "AWACS", "Overlord", 5);
+        var q = new List<Tx> { pic, ai, pic with { Text = "Picture 2." }, twr, twr2, awr };
+        var order = new List<string>();
+        while (q.Count > 0) { var t = PickNext(q); q.Remove(t); order.Add(t.Station + ":" + t.Text.Split(' ')[0]); }
+        var want = "Kutaisi Tower:Enfield | Kutaisi Tower:Enfield | Overlord:Picture, | Colt:Colt | Overlord:Picture | Overlord:Enfield";   // AWACS answer stays behind the picture of the same station
+        if (string.Join(" | ", order) != want) throw new Exception("Synthese-Reihenfolge: " + string.Join(" | ", order));
+        var l = new List<Tx> { pic, ai };
+        if (PickNext(l) != pic) throw new Exception("Synthese-Reihenfolge ohne Antwort: FIFO");
+        long now = 1_000_000;
+        var (old, young, slow) = (pic with { Enq = now - 30_000 }, pic with { Enq = now - 5_000 }, twr with { Enq = now - 30_000 });
+        if (!StaleBeforeSynth(old, now) || StaleBeforeSynth(young, now) || StaleBeforeSynth(slow, now) || !StaleBeforeSynth(slow with { Enq = now - 50_000 }, now) || StaleBeforeSynth(old with { MaxAge = 60 }, now))
+            throw new Exception($"Veraltet vor der Synthese: {StaleBeforeSynth(old, now)} {StaleBeforeSynth(young, now)} {StaleBeforeSynth(slow, now)}");
+        Console.WriteLine("OK   Sprachausgabe: Antworten an Spieler vor AWACS-Bild/KI-Funk (Reihenfolge eines Lotsen bleibt), zu alte Rufe vor der Synthese verworfen");
+    }
+
     /// Self-test: radio effect graph: narrow two-stage band, presence boost, compressor ratio from the config, bad band -> default, ffmpeg accepts it.
     static void RadioGraphTest()
     {

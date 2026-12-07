@@ -17,6 +17,7 @@ static partial class Program
     internal static (string Role, string Ask)? Ask(string text, string role)
     {
         var ms = AskRe.Matches(text);
+        if (ms.Count == 0 && role == "Range" && Regex.IsMatch(text, @"^[^,]+, pass [2-9]\d*\b")) return ("Range", "report in hot or checking out");   // issue #80: pass 2+ has no tail, the next call is still "in hot"
         if ((ms.FirstOrDefault(x => x.Value.EndsWith("confirm")) ?? ms.LastOrDefault()) is not { } m) return null;   // Reporting obligation #7: first confirm "going around", "report base" afterwards comes from the procedure
         if (Regex.Matches(text[..m.Index], @"\b[Cc]ontact (?:[\w'-]+ )*?(Tower|Ground|Approach|Departure)\b").LastOrDefault() is { } c) role = c.Groups[1].Value;
         var a = m.Value.ToLowerInvariant();
@@ -235,7 +236,7 @@ static partial class Program
         if (early != "-") mp.Add("vor EAT: " + early);
         var (rg0, ome) = (Ops.Range, new Ops.Me("Colt 3-2", p.Tel, "FA-18C_hornet", 2));
         Ops.Range = (0, 0, 5000);
-        foreach (var tx in new[] { "Colt three two, Range Alpha, report off.", "Colt three two, Range Alpha, range is cold. Report IP.", "Colt three two, continue, report in inside 10 miles." })   // #21, R235, R284
+        foreach (var tx in new[] { "Colt three two, Range Alpha, report off.", "Colt three two, Range Alpha, range is cold. Report IP.", "Colt three two, continue, report in inside 10 miles.", "Colt three two, pass 2, 72 gun hits." })   // #21, R235, R284, issue #80
         {
             var s = H(tx, "Range");
             var a = new Ops().OnTranscript("Range", s[7..], ome, new List<Traffic>(), new List<Airfield>(), 0).FirstOrDefault()?.Text ?? "";
@@ -250,7 +251,7 @@ static partial class Program
         var mpAll = string.Join(" | ", mp);
         if (mpAll != "Departure: airborne, climbing | Tower: going around | Tower: base, gear down | Tower: base, gear down | Tower: final, gear down | Tower: overhead | Approach: C R P north | Tower: high key | Tower: low key, gear down | " +
                      "Tower: four mile final, gear down | Approach: leaving the control zone / Approach: clear of the zone | Carrier: commencing, angels 1, state 5.4 | Carrier: see you at ten | Carrier: see you at angels 1 | Carrier: state 5.4 | Carrier: Hornet ball, 5.4 | " +
-                     "Range: off | Range: IP inbound | Range: in hot | Tanker: visual | Tanker: complete")
+                     "Range: off | Range: IP inbound | Range: in hot | Range: in hot | Tanker: visual | Tanker: complete")
             throw new Exception("Funkrad-Vorschlag Meldepflicht: " + mpAll);
         (p.Active, flow) = (null, ("Approach", "inbound for landing"));
         Expect(p, "Approach", "say airspeed", -1);

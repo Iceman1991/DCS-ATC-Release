@@ -254,7 +254,8 @@ partial class Ops
         {
             if (hung != null) return new() { R($"{c}, {Ended(post: ", ")}copy {hung}, check switches safe, no further hot passes, report checking out.") };   // R290 (AFI 11-214)
             if (!isHot) { Cold(); return new() { R($"{c}, {OneOf("roger", "copy")}, range is cold.") }; }   // Cold: no longer waits for "cleared hot" (R236); also end of an "in dry"
-            return new() { R($"{c}, {EndPass()}. Report in hot or checking out.") };
+            var ep = EndPass();   // issue #80: the "Report in hot or checking out." tail only after the first pass of the visit
+            return new() { R($"{c}, {ep}.{(passes == 1 ? " Report in hot or checking out." : "")}") };
         }
         if (Has(n, "dry"))   // N36: "in dry" = dry pass without weapons; R285: checked like "in hot", occupies the range until "off", without scoring
             { dryReq = true; return new() { R(InHot(me, z, now)) }; }
@@ -2392,7 +2393,7 @@ partial class Ops
         var i234 = new[] { RgI("Range Alpha, Enfield 1-1, IP inbound"), RgI("Range Alpha, Enfield 1-1, checking in"), RgI("in hot", 1), RgI("off", 2), RgI("Range Alpha, Enfield 1-1, IP inbound", 3), RgI("Enfield 1-1, in", 4) };
         rgI.OnImpact(rgMe, 1.0, 12, 5);
         var s237 = new[] { string.Join(" | ", rgI.Tick(rgMe, air, 9, false).Select(x => x.Text)), RgI("off", 10), RgI("checking out", 11) };
-        check(i234[0].Contains("not checked in") && i234[4] == "Enfield one one, continue." && i234[5] == "Enfield one one, cleared hot." && s237[0] == "Enfield one one, shack." && s237[1] == "Enfield one one, pass 2, shack. Report in hot or checking out."
+        check(i234[0].Contains("not checked in") && i234[4] == "Enfield one one, continue." && i234[5] == "Enfield one one, cleared hot." && s237[0] == "Enfield one one, shack." && s237[1] == "Enfield one one, pass 2, shack."
               && s237[2].Contains("2 passes, best impact shack. Cleared off") && rgI.Debrief[^1] == "Range Alpha Anflug 2: shack", "R234/R237: " + string.Join(" | ", i234.Concat(s237)));
         // A72/R58: salvo = one call with best value; without clearance one "check fire" and one violation line per drop; shot only with clearance, once per pass
         var mr = me with { Tel = me.Tel! with { X = 5 * NM } };   // in the range

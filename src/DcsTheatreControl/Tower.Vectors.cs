@@ -418,7 +418,7 @@ public partial class Tower
         int tier = !vecFinal || Path(t).R > 20 * NM ? 0 : Path(t).R > 10 * NM ? 1 : 2;
         if (fromHold) tier = Math.Max(tier, 1);   // R319: from holding do not accelerate to 300 kt (FAA JO 7110.65 5-7-1)
         int kt = (Slow ?? new[] { 300, 250, 200 })[tier];
-        if (Math.Min(IndFt(t), vecFt) < 10000) kt = Math.Min(kt, 250);   // YouTube (Saguanay): 14 CFR 91.117(a) / SERA.6001: at most 250 KIAS below 10,000 ft MSL (current or assigned altitude, so no 300 first and 250 a minute later)
+        if (Math.Min(IndFt(t), vecFt) < 10000) kt = F.OverheadKt > 0 && !vecFinal && Slow == null ? F.OverheadKt : Math.Min(kt, 250);   // issue #86: chart overhead_kt for the visual overhead/initial instead of the cap; YouTube (Saguanay): 14 CFR 91.117(a) / SERA.6001: at most 250 KIAS below 10,000 ft MSL (current or assigned altitude, so no 300 first and 250 a minute later)
         return Tight(t) ? (int)Math.Round(kt * 0.85 / 10) * 10 : kt;   // R46: too close behind the preceding traffic: 15 % slower (200 -> 170 kt)
     }
     int[]? Slow => SlowTypes.FirstOrDefault(s => Regex.IsMatch(AcType, s.Rx)).Kts;

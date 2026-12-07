@@ -2849,6 +2849,7 @@ Beispiel: Kutaisi mit Platzrunde 1500 ft und nur zwei CRPs.
 {
   "Kutaisi": {
     "pattern_ft": 1500, "arrdep_max_ft": 2200, "ctr_top_ft": 2700,
+    // "overhead_kt": 300,   // optional: Fahrt für Vektoren zum Overhead/Initial unter 10.000 ft
     "crp": {
       "north": "42°15.924'N 042°30.086'E",
       "south": "42°06.277'N 042°31.824'E"
@@ -2891,6 +2892,7 @@ Neben `charts.jsonc` liest DCS Theatre Control jede Datei im selben Ordner, dere
 | `pattern_ft` | Platzrundenhöhe, Fuß über Meer | Platzkarte; sonst Platzhöhe plus 1000 bis 1500 ft |
 | `arrdep_max_ft` | Größte Höhe für An- und Abflug nach Sicht in der Zone („not above“) | Platzkarte |
 | `ctr_top_ft` | Obergrenze der Kontrollzone, Fuß über Meer | Platzkarte |
+| `overhead_kt` | Optional. Fahrt, die Approach für Vektoren zum Initial oder Overhead unter 10.000 ft nennt, statt der 250-kt-Grenze. Nur schnelle Jets; langsame Typen behalten ihre eigenen Fahrten, der Endanflug bleibt wie er ist | Platzkarte; zum Beispiel `300` |
 | `crp` | Meldepunkte: Name und Position | Verfahrens-Editor; gedruckte Koordinaten einer Karte; die F10-Karte zeigt die Position unter dem Mauszeiger (LAlt+Y wechselt das Format) |
 | `rwy` → `"03L"` | Ein Block je Bahnrichtung, benannt wie in DCS | Verfahrens-Editor |
 | `hand` | Richtung der Platzrunde: `"left"` oder `"right"` | Platzkarte |

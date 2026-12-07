@@ -228,6 +228,8 @@ public class Airfield
     }
     public string LandRwy = "", DepRwy = "";
     public double? TailwindKt;
+    /// Chart "overhead_kt" (issue #86): speed for vectors to the initial/overhead below 10,000 ft instead of the 250 kt cap, 0 = not set (not for slow types).
+    public int OverheadKt;
     /// DCS main runway = named direction from Airbase:getRunways (correct at all test airfields). Program corrects it
     /// when an AI takes off/lands differently in light wind.
     public string Main = "";
@@ -380,6 +382,7 @@ public class Airfield
             if (a.TryGetProperty(key, out var pr))
                 set(Ends.Count == 0 || Ends.Any(e => e.Name == pr.GetString()) ? pr.GetString()! : throw new FormatException($"{Name}: \"{key}\": \"{pr.GetString()}\" ({string.Join(", ", Ends.Select(e => e.Name))})"));
         if (a.TryGetProperty("tailwind_kt", out var twk)) TailwindKt = twk.GetDouble();
+        if (a.TryGetProperty("overhead_kt", out var ohk)) OverheadKt = ohk.GetInt32();
         if (a.TryGetProperty("rwy", out var rwy))
             foreach (var r in rwy.EnumerateObject())
             {

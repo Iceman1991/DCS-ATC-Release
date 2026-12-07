@@ -419,7 +419,7 @@ public partial class Tower
 
             case "clearance":   // V14: route clearance; destination = named airfield, otherwise out of the control zone
             {
-                var df = ClrDest(n);
+                var df = ClrDest(n, ground);
                 bool vfr = ground && Has(n, "vfr");   // #73 (LtJaeger): "request VFR clearance / departure to Three Lakes Range via FYTTR": no IFR lock, radar service up to the last point of the departure
                 if (vfr && Ifr && !stayPattern) return Neg(VfrUnable(hdr));
                 if (Hostile(df)) return Neg($"{c}, unable clearance to {df!.Name.Replace('-', ' ')}, say alternate destination.");   // N1: hostile target
@@ -1078,7 +1078,12 @@ public partial class Tower
 
     internal string IntentOf(string text, Telemetry? t) => Intent(Normalize(text), t == null || OnGround(t));   // Debug log (Program)
     /// Destination of the route clearance after "clearance"/"ifr", not the station called; most name words (Krasnodar Center/Pashkovsky)
-    Airfield? ClrDest(string n) => Named(Regex.Match(n, @"\b(?:clearance|ifr|vfr departure)\b.*").Value);
+    /// own = the own field counts when it is named after "to" ("request IFR to Nellis"), not as the addressee ("Nellis Ground, ...", which stands before "ifr"); only on the ground (issue #81, rmac7664).
+    Airfield? ClrDest(string n, bool own = false)
+    {
+        var s = Regex.Match(n, @"\b(?:clearance|ifr|vfr departure)\b.*").Value;
+        return Named(s) ?? (own && Regex.Match(s, @"\bto\b.*").Value is { Length: > 0 } to ? Named(to, true) : null);
+    }
     /// #61: range as clearance limit ("request clearance to Three Lakes Range via ..."): full zone name or its call sign directly before "range", longest name wins.
     Ops.Zone? ClrRange(string n)
     {
@@ -1273,7 +1278,7 @@ public partial class Tower
     bool SameFreq(string r) => (F.HasFreq || F.Own.Count > 0) && Math.Abs(FreqOf(F, Dep(r)) - FreqOf(F, Dep(role))) < 0.005;
 
     /// Other airfield named in the transmission (most name words), null = none.
-    Airfield? Named(string n) => ByName(All.Where(f => f.Name != F.Name), w => Regex.IsMatch(n, $@"\b{w}\b")) ?? All.FirstOrDefault(f => f.Name != F.Name && IcaoRx(f.Icao) is { } rx && Regex.IsMatch(n, rx));
+    Airfield? Named(string n, bool own = false) => ByName(All.Where(f => own ? f.Name == F.Name : f.Name != F.Name), w => Regex.IsMatch(n, $@"\b{w}\b")) ?? All.FirstOrDefault(f => (own ? f.Name == F.Name : f.Name != F.Name) && IcaoRx(f.Icao) is { } rx && Regex.IsMatch(n, rx));
     /// #32: ICAO code spoken in the alphabet ("echo tango mike november"), spelled ("e t m n") or as one word ("etmn"); null = airfield without code.
     static string? IcaoRx(string icao) => icao.Length != 4 || !icao.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c)) ? null   // "UG5X": digits as Normalize writes them
         : @"\b" + string.Join(@"[ .-]*", icao.Select(ch => char.IsAsciiDigit(ch) ? ch.ToString() : $"(?:{Spell[ch - 'A']}|{char.ToLowerInvariant(ch)})")) + @"\b";

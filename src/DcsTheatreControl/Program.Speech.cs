@@ -432,7 +432,12 @@ static partial class Program
     static void SpeakLoop()
     {
         int n = 0;
-        foreach (var tx in SayQueue.GetConsumingEnumerable())
+        var pend = new List<Tx>();
+        while (true)
+        {
+        if (pend.Count == 0) { if (!SayQueue.TryTake(out var first, Timeout.Infinite)) break; pend.Add(first); }   // blocks; false = completed (--say) and empty
+        while (SayQueue.TryTake(out var more)) pend.Add(more);   // issue #85: take what is already waiting, answers to players before AI radio
+        var tx = PickNext(pend); pend.Remove(tx);
         try
         {
             if (tx.Role == "AWACS" && !tx.Pilot && GciVoice(tx) ? !On("gci") : !RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) continue;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
@@ -442,6 +447,7 @@ static partial class Program
             if (busy && tx.Pilot) Say(tx.Standby!);   // Menu/wheel: after the own call, before the reply
         }
         catch (Exception e) { Log($"[Sprache] {tx.Station}: {e}"); }   // one failed sentence must not end the radio
+        }
 
         void Say(Tx tx)
         {
@@ -478,6 +484,12 @@ static partial class Program
             if (info || freq == 0) { Show(); return; }   // Crew without SRS unit ID: text only
             if (tx.Role == "Flight") Log($"[KI-FUNK] {RadioLabel(tx.Station, freq)}{tx.Text}");
             if ((tx.Prio == 2 || tx.Role == "Flight") && freq != Flights.Guard && !ShowTo(tx.Gid, freq, freq2).Any()) { Trace("TTS", $"{tx.Station} {freq:0.0##}: niemand gerastet, nicht gesprochen: {tx.Text}"); return; }   // nobody tuned: no Piper (KF14)
+            if (StaleBeforeSynth(tx, Environment.TickCount64))   // issue #85: too old already, no Piper run; like a stale call after synthesis: text only (not LSO calls, not aspect updates)
+            {
+                Trace("SENDEN", FormattableString.Invariant($"{tx.Role}{tx.Station} {freq:0.0##} prio {PrioOf(tx)} nach {(Environment.TickCount64 - tx.Enq) / 1000.0:0.0} s vor der Synthese -> verworfen, älter als {MaxAgeOf(tx):0} s") + (PrioOf(tx) == 0 && tx.Station == "Paddles" || AspectKey(tx) != null ? "" : " (nur Text)"));
+                if (!(PrioOf(tx) == 0 && tx.Station == "Paddles" || AspectKey(tx) != null)) Show();
+                return;
+            }
             var mp3 = Path.Combine(Root, "tmp", $"say{++n}.mp3");   // unambiguous: do not overwrite waiting calls
             double sec;
             var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : StationTx(tx) ? GciVoice(tx.Station) : VoiceFor(tx.Role, tx.Station));            if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
@@ -488,7 +500,7 @@ static partial class Program
             Trace("TTS", FormattableString.Invariant($"{Path.GetFileName(mp3)} {tx.Role}{tx.Station} {freq:0.0##}{(freq2 > 0 ? $"/{freq2:0.0##}" : "")} gid {tx.Gid} prio {PrioOf(tx)} Seite {tx.Side} Stimme {voice} Tempo {(tx.Pilot ? 1.0 : Cfg.SpeechRate) * (tx.Stress ? 0.85 : 1) * PaceOf(tx):0.00} {sec:0.0} s, Synth {sw.ElapsedMilliseconds} ms, Rückstau {Backlog(freq):0} s: {tx.Text}"));
             if (!Sendable(mp3, sec)) { Trace("FEHLER", $"{Path.GetFileName(mp3)}: keine Sprachdatei, nur Text"); Show(); return; }
             if (SayQueue.IsAddingCompleted) { Show(); Transmit(mp3, freq, tx.Station, freq2, tx.Side, mod); }   // --say: wait until sent
-            else Play(mp3, freq, tx.Station, Show, freq2, PrioOf(tx), sec, tx.MaxAge > 0 ? tx.MaxAge : tx.Prio == 2 || tx.Role == "AWACS" ? 20 : 45, tx.Side, RankOf(tx),   // AI radio, picture: becomes outdated quickly
+            else Play(mp3, freq, tx.Station, Show, freq2, PrioOf(tx), sec, MaxAgeOf(tx), tx.Side, RankOf(tx),   // AI radio, picture: becomes outdated quickly
                       tx.Live == null ? null : () => tx.Live() is { } t2 && t2 != text ? airSec = Synth(text = t2, voice, mp3, tx.Pilot, tx.Stress, PaceOf(tx), wbPilot) : -1, mod, AspectKey(tx));   // LD4: re-spoken if the BRAA has changed
         }
     }
@@ -499,6 +511,14 @@ static partial class Program
 
     static string? TypeOf(Tx tx) { lock (TowerLock) return (tx.Gid > 0 ? Pilots.Values.FirstOrDefault(p => p.Gid == tx.Gid) : Host())?.Type; }
 
+    /// Seconds after which a call is outdated and only shown as text (AI radio, picture: quickly).
+    internal static double MaxAgeOf(Tx tx) => tx.MaxAge > 0 ? tx.MaxAge : tx.Prio == 2 || tx.Role == "AWACS" ? 20 : 45;
+    /// Issue #85: already older than its MaxAge before the synthesis (it waited behind others): no Piper run.
+    internal static bool StaleBeforeSynth(Tx tx, long nowMs) => (nowMs - tx.Enq) / 1000.0 > MaxAgeOf(tx);
+    /// Issue #85: next call to synthesize from the waiting ones: the first that is not AI radio/AWACS picture (answers to players, ATC), unless an earlier call of the same station
+    /// is waiting (order of one controller stays); otherwise the first one. FIFO among equals.
+    internal static Tx PickNext(List<Tx> q) =>
+        q.Where((x, i) => !(x.Prio == 2 || x.Role == "Flight" || x.Role == "AWACS" && x.Gid <= 0) && !q.Take(i).Any(y => y.Station == x.Station)).FirstOrDefault() ?? q[0];
     static int PrioOf(Tx tx) => tx.Prio == 1 && (tx.Station == "Paddles" || Urgent.IsMatch(tx.Text)) ? 0 : tx.Prio;   // A19: LSO calls (not AI radio, prio 2) before everything else, without "stand by"
 
     /// LK16: rank on a frequency, only for the queue order (prio remains for stand by, backlog, LSO): 0 emergency, defending, LSO, safety warning;

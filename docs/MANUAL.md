@@ -2847,6 +2847,7 @@ Example: Kutaisi with a 1500 ft pattern and only two CRPs.
 {
   "Kutaisi": {
     "pattern_ft": 1500, "arrdep_max_ft": 2200, "ctr_top_ft": 2700,
+    // "overhead_kt": 300,   // optional: speed for vectors to the overhead/initial below 10,000 ft
     "crp": {
       "north": "42°15.924'N 042°30.086'E",
       "south": "42°06.277'N 042°31.824'E"
@@ -2889,6 +2890,7 @@ Besides `charts.jsonc` DCS Theatre Control reads every file in the same folder w
 | `pattern_ft` | Pattern altitude, feet MSL | Airfield chart; otherwise field elevation plus 1000 to 1500 ft |
 | `arrdep_max_ft` | Highest altitude for visual arrivals and departures in the zone ("not above") | Airfield chart |
 | `ctr_top_ft` | Top of the control zone, feet MSL | Airfield chart |
+| `overhead_kt` | Optional. Speed Approach gives for vectors to the initial or overhead below 10,000 ft, instead of the 250 kt limit. Fast jets only; slow types keep their own speeds and the final approach stays as is | Airfield chart; for example `300` |
 | `crp` | Reporting points: name and position | Chart editor; printed coordinates from a chart; the F10 map shows the position under the cursor (LAlt+Y changes the format) |
 | `rwy` → `"03L"` | One block per runway end, named as in DCS | Chart editor |
 | `hand` | Pattern direction: `"left"` or `"right"` | Airfield chart |

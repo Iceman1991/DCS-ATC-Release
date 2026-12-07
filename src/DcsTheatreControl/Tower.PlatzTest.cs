@@ -424,6 +424,24 @@ public partial class Tower
                 Chk(!near.Any(m => m.Text.Contains("fly heading")) && far.Any(m => m.Text.Contains("fly heading") && m.Text.Contains("to Bravo")) && !far.Any(m => m.Text.Contains("Arc")),
                     "#57 Kurskorrektur erst ab 4 NM neben der Route: " + J(near) + " / " + J(far));
             }
+            {   // #73 (LtJaeger, Nellis): an IFR chart departure keeps the radar service past 15 NM up to its last fix (no "resume own navigation" at 15 NM), then one sign-off
+                var (lastFix, beyond) = (e.At(-e.Len - 25 * NM, 0), e.At(-e.Len - 28 * NM, 0));
+                k.Departures["ROMEO"] = new("ROMEO", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0), ("TANGO", lastFix.X, lastFix.Z, 0.0, "", 0.0) });
+                var wr = Hold();
+                var cr = wr.OnTranscript("Kutaisi Ground, Enfield 11, request IFR clearance, romeo departure", G0(), none, 10);
+                wr.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 12);
+                bool clrR = wr.depClr;
+                var ar = Air(e.At(-e.Len, 0), e.Hdg); wr.Tick(ar, none, 15); wr.OnTranscript("Kutaisi Approach, Enfield 11, airborne", ar, none, 17);
+                var (before, after) = (new List<Msg>(), new List<Msg>()); double rs = 20;
+                foreach (var (from, to, list) in new[] { (e.At(-e.Len, 0), e.At(-e.Len - 22 * NM, 0), before), (e.At(-e.Len - 22 * NM, 0), beyond, after) })   // the route ends 1.5 NM before the last fix
+                {
+                    double len = Dist(from.X, from.Z, to.X, to.Z), hd = Bearing(from.X, from.Z, to.X, to.Z);
+                    for (double q = 0; q <= len; q += 772) list.AddRange(wr.Tick(new Telemetry(k.Elev + 3000, 3000, 300 * Kt, hd * Math.PI / 180, from.X + (to.X - from.X) * q / len, from.Z + (to.Z - from.Z) * q / len, 0, 0, 760), none, rs += 5));
+                }
+                bool Bye(Msg m) => m.Text.Contains("resume own navigation") || m.Text.Contains("radar service terminated") || m.Text.Contains("frequency change approved") || m.Text.Contains("contact ");
+                Chk(clrR && cr.Any(m => m.Text.Contains("cleared to")) && !before.Any(Bye) && after.Count(Bye) == 1 && !after.Any(m => m.Text.Contains("proceed direct")),
+                    $"#73 IFR-Abflug: Radardienst bis zum letzten Punkt, ein Ende danach ({clrR}): " + J(cr) + " / " + J(before) + " // " + J(after));
+            }
             {   // #73 (LtJaeger): heading legs ("fly runway heading until 5800, turn left heading 200 until 12 miles, then direct Bravo"): read in the clearance, done at the altitude / distance from the field
                 int hm = (int)Math.Round(e.Hdg - k.MagVar);
                 var (f1p, f2p, ap) = (e.At(-e.Len - 30 * NM, 0), e.At(-e.Len - 30 * NM, 10 * NM), e.At(-e.Len - 5 * NM, 0));

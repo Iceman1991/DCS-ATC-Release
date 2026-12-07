@@ -414,6 +414,13 @@ public partial class Tower
             bool no = !Regex.IsMatch("to uniform golf sierra charlie", rx) && !Regex.IsMatch("to ugsbx", rx) && Regex.IsMatch("to uniform golf 5 x-ray", IcaoRx("UG5X")!);
             Check(ic.All(t => t.Contains("cleared to Batumi airport via")) && no, "#32 Ziel per ICAO-Code: " + string.Join(" | ", ic) + $" / {no}");
         }
+        {   // Issue #81 (rmac7664): the own field named as the destination ("to Nellis") is the clearance limit, as addressee ("Kutaisi Ground, ...") it is not
+            K.Icao = "UGKO";
+            var ownDst = new[] { "request IFR clearance to Kutaisi", "request IFR to UGKO", "request IFR to Kutaisi" }
+                .Select(s => new Tower("Enfield 1-1").OnTranscript($"Kutaisi Ground, Enfield 11, {s}", parked, none, 1)[0].Text).ToList();
+            K.Icao = "";
+            Check(ownDst.All(t => t.Contains("cleared to Kutaisi airport via")), "#81 Ziel = eigener Platz: " + string.Join(" | ", ownDst));
+        }
         // R113: pop-up IFR in the air = route clearance to the destination (squawk, heading, altitude), no landing here
         var twPop = new Tower("Enfield 1-1");
         var w30 = At(CX - 30 * NM, CZ, 3000, 90, 150);
@@ -1064,6 +1071,12 @@ public partial class Tower
 
         // --- Approach from the west with runway 25 -> not via west (only for 07)
         var west = At(-291000, 660000, 600, 70, 120);
+        {   // Issue #86 (LtJaeger): chart overhead_kt replaces the 250 kt cap for a jet vectored to the initial below 10,000 ft; without the key 250, final and slow types unchanged
+            var kOh = Airfield.Kutaisi(); var below = west with { AltMsl = 5000 * Ft };
+            int Kt3(int ohKt, bool fin, string type) { kOh.OverheadKt = ohKt; var o = new Tower(kOh, "Enfield 1-1") { AcType = type }; (o.vrw, o.vecFinal, o.vecFt, o.altFree, o.spdFree) = ("25", fin, 5000, false, false); o.Runway = "25"; return o.VecKt(below); }
+            Check(Kt3(300, false, "F-4E-45MC") == 300 && Kt3(0, false, "F-4E-45MC") == 250 && Kt3(300, true, "F-4E-45MC") == 250 && Kt3(300, false, "A-10C_2") == 250,
+                  $"#86 overhead_kt: {Kt3(300, false, "F-4E-45MC")} / ohne {Kt3(0, false, "F-4E-45MC")} / final {Kt3(300, true, "F-4E-45MC")} / A-10 {Kt3(300, false, "A-10C_2")}");
+        }
         var tw3 = new Tower("Enfield 1-1");
         tw3.Tick(west, none, 0);
         r = tw3.OnTranscript("Kutaisi Approach Enfield one one inbound for landing", west, none, 1);
