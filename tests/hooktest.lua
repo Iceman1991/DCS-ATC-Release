@@ -91,6 +91,32 @@ local w1, w2, w5 = codes[1] and codes[1][2] or '', codes[2] and codes[2][2] or '
 check(#codes == 3 and w1:find('for i = 2, 2 do', 1, true) and w1:find('event = Message.wMsgLeaderGoTrail', 1, true) and w1:find('Unit.getByName("U7")', 1, true)
   and w2:find('for i = 2, 4 do', 1, true) and w2:find('Message.wMsgLeaderEngageBandits', 1, true) and w5:find('event = Message.wMsgLeaderStopRefueling', 1, true) and w5:find('Group.getByName("Aerial-1")', 1, true),
   'Wingman nativ: Empfaenger, Namen; unbekannter Name/Empfaenger verworfen (' .. #codes .. ')')
+-- Skydogs 2026-12-07: first "Intent to refuel" unanswered (no wcTanker::onEvent:0 in dcs.log) -> sent once more after 6 s; Ready pre-contact waits until then
+os.execute('mkdir "' .. tmp .. '\\Logs" 2>nul')
+local dlog = tmp .. '\\Logs\\dcs.log'
+local function dl(s, mode) local h = assert(io.open(dlog, mode or 'a')) h:write(s .. '\n') h:close() end
+dl('2026-12-07 13:15:00.000 INFO    APP (Main): wcTanker::onEvent:0', 'w')   -- older answer before the intent: does not count
+codes, logs = {}, {}
+nat('i1.nat', 'U7|Aerial-1|4125') nat('i2.nat', 'U7|Aerial-1|4127') files = { 'i1.nat', 'i2.nat' } clock = clock + 10
+cb.onSimulationFrame()
+local h2 = io.open(mdir .. '\\i2.nat') local held = #codes == 1 and h2 ~= nil if h2 then h2:close() end   -- Windows: an open handle keeps the hook from deleting the file
+dl('2026-12-07 13:20:50.226 INFO    APP (Main): wcTanker::onEvent:0')
+files = { 'i2.nat' } clock = clock + 1
+cb.onSimulationFrame()
+local answered = #codes == 2 and (codes[2][2]):find('event = 4127', 1, true) and not io.open(mdir .. '\\i2.nat') and #logs == 0
+codes = {}
+nat('i3.nat', 'U7|Aerial-1|4125') files = { 'i3.nat' } clock = clock + 10
+cb.onSimulationFrame()
+files = {} clock = clock + 2 cb.onSimulationFrame()
+local early = #codes == 1
+clock = clock + 6 cb.onSimulationFrame()
+local again = #codes == 2 and (codes[2][2]):find('event = 4125', 1, true) and logs[#logs]:find('neu gesendet', 1, true)
+clock = clock + 7 cb.onSimulationFrame()
+clock = clock + 7 cb.onSimulationFrame()
+local gaveUp = #codes == 2 and logs[#logs]:find('zweite', 1, true)
+os.remove(dlog)
+check(held and answered and early and again and gaveUp, 'Tanker Intent ohne Antwort: 4127 wartet ' .. tostring(held) .. ', Antwort ' .. tostring(answered) .. ', nicht vor 6 s ' .. tostring(early) .. ', neu gesendet ' .. tostring(again) .. ', einmal ' .. tostring(gaveUp) .. ' (' .. #codes .. ')')
+print('OK   Hook Tanker: Intent to refuel ohne wcTanker::onEvent:0 nach 6 s einmal neu gesendet, Ready pre-contact wartet bis dahin')
 lfs.attributes = function() return nil end lfs.dir = function() return function() end end
 print('OK   Hook Wingman-Befehle: .nat -> Server-Umgebung mit Empfaengern aus der Gruppe, nur Namen der Liste, Tanker abort/stop')
 print('OK   Hook Tankerbefehl: .nat -> net.dostring_in("server") mit sendMessage/tonumber/Event/Namen, Datei weg, Fehler im Log')

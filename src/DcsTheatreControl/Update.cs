@@ -62,12 +62,64 @@ static class Update
         try
         {
             var p = Path.Combine(root, f.Path);
-            if (!File.Exists(p) || new FileInfo(p).Length != f.Size) return false;
-            using var s = File.OpenRead(p);
-            return Hex(SHA256.HashData(s)) == f.Sha256;
+            return File.Exists(p) && new FileInfo(p).Length == f.Size && FileSha(p) == f.Sha256;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
     });
+
+    /// F7 (review no. 15): SHA-256 of a big file, cached by full path, size and change time (file in %TEMP%), so a pending update does not hash
+    /// every model at each start. Hashed counts real hash runs (test).
+    internal static int Hashed;
+    static readonly string HashCacheFile = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Hashes.txt");
+    static Dictionary<string, string>? hashCache;
+    static readonly object hashLock = new();
+    static string FileSha(string path)
+    {
+        var fi = new FileInfo(path);
+        var key = $"{fi.FullName}|{fi.Length}|{fi.LastWriteTimeUtc.Ticks}";
+        lock (hashLock)
+        {
+            if (hashCache == null)
+            {
+                hashCache = new();
+                try { foreach (var l in File.ReadLines(HashCacheFile)) if (l.Split('\t') is [var k, var v]) hashCache[k] = v; }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            if (hashCache.TryGetValue(key, out var known)) return known;
+        }
+        string sha;
+        using (var s = File.OpenRead(path)) sha = Hex(SHA256.HashData(s));
+        lock (hashLock)
+        {
+            Hashed++;
+            foreach (var old in hashCache!.Keys.Where(k => k.StartsWith(fi.FullName + "|")).ToList()) hashCache.Remove(old);
+            hashCache[key] = sha;
+            try { File.WriteAllLines(HashCacheFile, hashCache.Select(kv => kv.Key + "\t" + kv.Value)); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return sha;
+    }
+
+    /// F7 (review no. 15): Has hashed every big file (models, hundreds of MB) at each start while an update was pending.
+    internal static void HashCacheTest()
+    {
+        var d = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "dcstc-f7-hash-" + Environment.ProcessId)).FullName;
+        try
+        {
+            var f = Path.Combine(d, "m.onnx");
+            File.WriteAllBytes(f, new byte[] { 1, 2, 3 });
+            var big = new[] { ("m.onnx", 3L, Hex(SHA256.HashData(new byte[] { 1, 2, 3 }))) };
+            var h0 = Hashed;
+            bool a = Has(d, big), b = Has(d, big);
+            var once = Hashed - h0;
+            File.WriteAllBytes(f, new byte[] { 9, 9, 9 }); File.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddMinutes(1));   // same size, changed: hashed again, not the old result
+            bool c = Has(d, big);
+            if (!a || !b || once != 1 || c || Hashed - h0 != 2)
+                throw new Exception($"Update-Hash-Cache: {a} {b} {c}, {once} Mal gehasht, gesamt {Hashed - h0}");
+        }
+        finally { Directory.Delete(d, true); }
+        Console.WriteLine("OK   F7 Update: große Dateien nur einmal gehasht (Cache nach Größe und Änderungszeit), geänderte Datei neu");
+    }
 
     /// What to download: the small zip (app without models and tools) if the release has it with a manifest and every big file is already here, else the full zip.
     /// load fetches the manifest. A current or older release returns null. No usable manifest or small zip: full zip.

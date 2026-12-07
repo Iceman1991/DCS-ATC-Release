@@ -240,6 +240,15 @@ sealed class Wheel : Form
         var back1 = (w.title, w.mark);
         w.Back();
         check(back1 == (gen, 0) && w.items == Top, $"Funkrad: zurück aus Platz wählen -> {back1}, dann {w.title}");
+        // F7 (review no. 13): hat up/down on an empty list divided by zero (the app restarted)
+        {
+            var it13 = w.items; string err13 = "";
+            w.items = Array.Empty<Item>();
+            try { w.Hat(0); w.Hat(18000); } catch (Exception e) { err13 = e.GetType().Name; }
+            var mark13 = w.mark;
+            w.items = it13; w.mark = 0;
+            check(err13 == "" && mark13 == 0, $"F7 Funkrad: Hut hoch/runter bei leerer Liste -> {err13} {mark13}");
+        }
         // R8: Ground -> IFR clearance: destinations without carrier and own airfield (first without destination), back to Ground
         var (near0, fld0, all0) = (Near, Field, Tower.All);
         (Near, Field, Tower.All) = (() => new[] { "Kutaisi", "CVN-73", "Batumi" }, "Kutaisi", new List<Airfield> { new() { Name = "Kutaisi" }, new() { Name = "Batumi" } });
@@ -819,16 +828,20 @@ sealed class Wheel : Form
             Program.Trace("RAD", $"Joystick {cfg.WheelJoystick} Knopf {cfg.WheelButton}: {(Visible ? "zu" : "auf")}");
             if (Visible) Close2(); else if (DcsInFront()) Open();
         }
-        if (Visible && pov != lastPov && pov != 65535)
-        {
-            switch (pov)
-            {
-                case 0: mark = (mark + items.Length - 1) % items.Length; Render(); break;   // up
-                case 18000: mark = (mark + 1) % items.Length; Render(); break;            // down
-                case 9000: Choose(mark); break;                                                // right = select
-                case 27000: Back(); break;                                                     // left = back
-            }
-        }
+        if (Visible && pov != lastPov && pov != 65535) Hat(pov);
         lastPov = pov;
+    }
+
+    /// Hat switch on the open wheel: up/down move the mark, right selects, left goes back.
+    void Hat(int pov)
+    {
+        if (items.Length == 0 && pov is 0 or 18000) return;   // F7 (review no. 13): empty list, nothing to move to (was a division by zero)
+        switch (pov)
+        {
+            case 0: mark = (mark + items.Length - 1) % items.Length; Render(); break;   // up
+            case 18000: mark = (mark + 1) % items.Length; Render(); break;            // down
+            case 9000: Choose(mark); break;                                                // right = select
+            case 27000: Back(); break;                                                     // left = back
+        }
     }
 }

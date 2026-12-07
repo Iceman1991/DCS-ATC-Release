@@ -253,6 +253,93 @@ static partial class Program
         Console.WriteLine("OK   Kindprozesse: ExternalAudio mit Normal (nicht High), whisper/piper/ffmpeg unter Normal");
     }
 
+    /// F1 (#84): the debug line says whether a "say again" came from recognition (confidence) or from the logic (reason), next to the transcript.
+    static void ReasonTest()
+    {
+        var sa = new[] { new Msg("Tower", "Enfield one one, Kutaisi Tower, say again.") };
+        var low = ReasonLine("Enfield 1-1", 0.40, "request taxi", null, sa);
+        var logic = ReasonLine("Enfield 1-1", 0.90, "blue banana", ("nicht verstanden (Phase Parked, am Boden): blue banana", null), new[] { new Msg("Tower", "Enfield one one, say again.") });
+        var none = ReasonLine("Enfield 1-1", 0.90, "request taxi", null, new[] { new Msg("Ground", "Enfield one one, taxi to ...") });
+        if (low?.Contains("Erkennung unsicher (0.40") != true || logic != "Enfield 1-1: nicht verstanden (Phase Parked, am Boden): blue banana" || none != null)
+            throw new Exception($"F1 Grund-Zeile: {low} / {logic} / {none}");
+        Console.WriteLine("OK   F1 Grund im Debug-Log: Erkennung unsicher oder Grund der Logik, sonst nichts");
+    }
+
+    /// F7 (found during review fixes): a mission restart (run time jumps back) kept AI traffic, carrier AI, hold, carrier turn, JTAC and flare state of the old mission
+    /// (same group names, new units: stale holds and queues, "ball" already called, a JTAC not announced again, flares refused).
+    static void MissionResetTest()
+    {
+        aiSent["x"] = Clock; lastAiStart["Kutaisi"] = Clock; AiCallsign["G"] = "Dodge11"; aiStage["G"] = "final"; AiGid["G"] = 5;
+        ArrQueue["Kutaisi"] = new() { "ai:G" }; AiFuel["G"] = 0.5; Holds["ai:G"] = (1, 2, 3000); boatInWind["CVN"] = Clock; boatTurnAt["CVN"] = Clock; JtacSeen.Add("J1");
+        Carrier.SeedAiState(); Tower.SeedFlare();
+        var ms0 = missionSec;
+        MissionGap(500); MissionGap(10);   // run time jumps back
+        missionSec = ms0;
+        var left = new (string, int)[] { ("aiSent", aiSent.Count), ("lastAiStart", lastAiStart.Count), ("AiCallsign", AiCallsign.Count), ("aiStage", aiStage.Count), ("AiGid", AiGid.Count),
+            ("ArrQueue", ArrQueue.Count), ("AiFuel", AiFuel.Count), ("Holds", Holds.Count), ("boatInWind", boatInWind.Count + boatTurnAt.Count), ("JtacSeen", JtacSeen.Count),
+            ("Carrier KI", Carrier.AiStateCount), ("flareAt", Tower.FlareCount) }.Where(x => x.Item2 > 0).ToList();
+        if (left.Count > 0) throw new Exception("Missions-Neustart, Zustand bleibt: " + string.Join(", ", left));
+        Console.WriteLine("OK   F7 Missions-Neustart: KI-Verkehr, Holding, Warteschlangen, Träger-KI, Trägerkurs, JTAC-Meldung und Leuchtkugeln neu");
+    }
+
+    /// F7 (found during review fixes): TelemetryLoop without try around the socket: port taken or a socket error ended the app (thread exception = crash).
+    static void TelemetryLoopTest()
+    {
+        using var busy = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var port0 = Cfg.TelemetryPort;
+        Cfg.TelemetryPort = ((IPEndPoint)busy.Client.LocalEndPoint!).Port;
+        Exception? err = null; bool done = false;
+        var sim = SimLog; SimLog = new();
+        var th = new Thread(() => { try { TelemetryLoop(); done = true; } catch (Exception e) { err = e; } }) { IsBackground = true };
+        th.Start();
+        bool ended = th.Join(5000);
+        var said = string.Join(" | ", SimLog);
+        (Cfg.TelemetryPort, SimLog) = (port0, sim);
+        if (err != null || !ended || !done || !said.Contains("TelemetryPort")) throw new Exception($"TelemetryLoop bei belegtem Port: {err?.GetType().Name} {err?.Message} (beendet {ended}) {said}");
+        Console.WriteLine("OK   F7 Telemetrie: belegter Port beendet nur die Telemetrie (Meldung), nicht die App");
+    }
+
+    /// F7 (review no. 14): tmp\say{n}.mp3/.wav were never deleted (n counts up over the whole session), atc-log.txt and crash-log.txt grew without end.
+    static void TmpCleanTest()
+    {
+        var d = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "dcstc-f7-tmp-" + Environment.ProcessId)).FullName;
+        try
+        {
+            foreach (var f in new[] { "say1.mp3", "say1.wav", "say4711.mp3", "cache0.mp3", "srs3.wav" }) File.WriteAllText(Path.Combine(d, f), "x");
+            CleanTmp(d);
+            var left = string.Join(",", Directory.GetFiles(d).Select(Path.GetFileName).Order());
+            var log = Path.Combine(d, "atc-log.txt");
+            File.WriteAllText(log, new string('x', 2000));
+            RotateLog(log, 1000);
+            bool rotated = !File.Exists(log) && new FileInfo(Path.ChangeExtension(log, ".old.txt")).Length == 2000;
+            File.WriteAllText(log, "small");
+            RotateLog(log, 1000);
+            bool kept = File.ReadAllText(log) == "small";
+            var slots = Enumerable.Range(1, 1000).Select(SayFile).Distinct().Count();
+            if (left != "cache0.mp3,srs3.wav" || !rotated || !kept || slots > SaySlots)
+                throw new Exception($"tmp/Logs aufräumen: übrig {left}, rotiert {rotated}, klein behalten {kept}, {slots} say-Dateien");
+        }
+        finally { Directory.Delete(d, true); }
+        Console.WriteLine("OK   F7 Aufräumen: alte say*.mp3/.wav beim Start gelöscht, say-Dateien im Ring, atc-log/crash-log über der Grenze nach .old.txt");
+    }
+
+    /// F7 (review no. 8): RunErr waited without a limit; a hanging ffmpeg/piper/whisper/ExternalAudio blocked speech output or recognition for good.
+    static void RunTimeoutTest()
+    {
+        var old = RunTimeoutMs; RunTimeoutMs = 1500;
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            var (o, exit, _) = OperatingSystem.IsWindows() ? RunErr("cmd.exe", null, "/c", "ping -n 30 127.0.0.1 >nul") : RunErr("sleep", null, "30");
+            var ms = sw.ElapsedMilliseconds;
+            var (o2, exit2, _) = OperatingSystem.IsWindows() ? RunErr("cmd.exe", null, "/c", "echo ok") : RunErr("echo", null, "ok");
+            if (ms > 8000 || exit != -1 || o2.Trim() != "ok" || exit2 != 0)
+                throw new Exception($"RunErr-Zeitlimit: {ms} ms, Exit {exit}, danach '{o2.Trim()}' Exit {exit2}");
+        }
+        finally { RunTimeoutMs = old; }
+        Console.WriteLine("OK   F7 Kindprozess-Zeitlimit: hängender Prozess wird nach RunTimeoutMs beendet (Exit -1), der nächste läuft normal");
+    }
+
     /// Self-test (issue #85, rmac7664): synthesis order and age. A reply to a player is synthesized before AWACS picture/AI radio that was queued earlier (the order of one
     /// station and FIFO among equals stay), a call already older than its MaxAge is not synthesized at all.
     static void SpeakOrderTest()
@@ -1103,6 +1190,41 @@ static partial class Program
             Console.WriteLine("OK   charts.jsonc #77: doppelter Abflugname behält beide Blöcke, \"after\"-Fehler nennt den Abflug");
         }
         // Forum 0.20 (Lt_Jaeger): charts.jsonc on another map, lat/lon over the fitted projection; the built-in Caucasus data stay off there
+        {   // F7 (review no. 9), without DCS maps
+            var af = ownF + ".f7.txt";
+            var th9 = Airfield.Theatre;
+            try
+            {
+                // F7 (review no. 9): a Kutaisi entry with a wrong runway stopped the start (Kutaisi is built outside the try in Load); a wrong coordinate came
+                // without airfield and line; a runway name that does not exist ("7L" for "07L") was ignored silently
+                File.WriteAllText(ownF, """{ "Kutaisi": { "land_rwy": "99" } }""");
+                Airfield.OwnChart = OwnChart(ownF);
+                File.WriteAllText(af, "M;Caucasus\nA;Kutaisi;-284889.06;683853.75;45\nR;07;0;-284889.06;683853.75;2500\n");
+                List<Airfield>? lk = null; string kerr = "";
+                try { lk = Airfield.Load(af); } catch (Exception e) { kerr = e.Message; }
+                var kFault = Airfield.ChartFaults.Any(x => x.Name == "Kutaisi");
+                var kPattern = lk?[0].PatternFt;   // without chart data: default pattern, not the 2000 ft of caucasus.jsonc
+                var sim = SimLog; SimLog = new();
+                try
+                {
+                    File.WriteAllText(ownF, "{\n  \"Banias\": {\n    \"crp\": { \"TEST\": \"33x12'N 35x40'E\" }\n  }\n}");
+                    var bad = OwnChart(ownF);
+                    var msg = string.Join(" | ", SimLog);
+                    SimLog.Clear();
+                    File.WriteAllText(ownF, """{ "Banias": { "rwy": { "9": { "hand": "left" }, "09": { "hand": "right" } } } }""");
+                    Airfield.OwnChart = OwnChart(ownF);
+                    File.WriteAllText(af, "M;Syria\nA;Banias;22735.7;5935.4;8\nR;09;0;22735.7;5935.4;2000\n");
+                    var lb = Airfield.Load(af);
+                    var cnotes = string.Join(" | ", Airfield.ChartNotes);
+                    if (lk == null || kerr != "" || !kFault || lk[0].Name != "Kutaisi" || kPattern == 2000 || bad != null || !msg.Contains("\"Banias\"") || !msg.Contains("TEST") || !msg.Contains("3")
+                        || !cnotes.Contains("Banias") || !cnotes.Contains("\"9\"") || cnotes.Contains("\"09\"") || lb.First(x => x.Name == "Banias").Hand("09") != "right hand")
+                        throw new Exception($"F7 Karten: Kutaisi falsche Bahn ({kerr}, {kFault}, {kPattern}) / Koordinate: {msg} / Bahnname: {cnotes}");
+                }
+                finally { SimLog = sim; File.Delete(af); }
+                Console.WriteLine("OK   F7 charts.jsonc: Kutaisi mit falscher Bahn startet ohne Verfahren, falsche Koordinate mit Platz/Schlüssel/Zeile, unbekannter Bahnname gemeldet");
+            }
+            finally { (Airfield.OwnChart, Airfield.Theatre) = (null, th9); File.Delete(ownF); }
+        }
         var th = Airfield.Theatre;
         try
         {
@@ -1235,10 +1357,21 @@ static partial class Program
             || AwacsRow("Enfield one one, Overlord, north group merged.") is not { Fresh: true } || AwacsRow("Overlord, furball, bullseye three five four, 20.") is not { Fresh: true })
             throw new Exception("LK16 Rang: " + string.Join(",", rk));
         Item Ld3(int r) => new("", "", () => { }, Clock, 0, 1, 1, 45, 0, r);   // LD3: after fox/defending rank 3/4 wait, urgent (≤ 2) does not
-        HotUntil = Clock.AddSeconds(5);
-        bool hot3 = Hot(new[] { Ld3(3), Ld3(4) }), hot2 = Hot(new[] { Ld3(4), Ld3(2) });
-        HotUntil = default;
-        if (!hot3 || hot2) throw new Exception($"LD3 Funkpause: {hot3} {hot2}");
+        HotUntil.Clear(); HotOn(251.5);   // earlier tests (player fox) may have left a window open
+        bool hot3 = Hot(251.5, new[] { Ld3(3), Ld3(4) }), hot2 = Hot(251.5, new[] { Ld3(4), Ld3(2) }), hotTw = Hot(265, new[] { Ld3(3) });   // F3: fox on the AWACS frequency does not hold up the tower
+        HotOn(0); bool hotAll = Hot(265, new[] { Ld3(3) });   // frequency unknown (menu): all frequencies
+        HotUntil.Clear();
+        if (!hot3 || hot2 || hotTw || !hotAll || Hot(251.5, new[] { Ld3(3) })) throw new Exception($"LD3/F3 Funkpause je Frequenz: {hot3} {hot2} {hotTw} {hotAll}");
+        // F3 (#85): several synth workers, per frequency one at a time; a tower reply does not wait for a running AWACS synthesis
+        Tx Fq(string st, string role, double f, int pr = 1) => new($"{st} call", role, st, 0, Prio: pr, Freqs: new[] { f });
+        var awP = Fq("Overlord", "AWACS", 251.5, 2); var awP2 = Fq("Overlord", "AWACS", 251.5, 2); var twR = Fq("Kutaisi Tower", "Tower", 265); var twR2 = Fq("Kutaisi Tower", "Tower", 265);
+        var pf1 = PickFree(new() { awP2, twR }, new HashSet<double> { 251.5 });   // worker 1 synthesizes the picture: worker 2 takes the tower
+        var pf2 = PickFree(new() { twR2, awP }, new HashSet<double> { 265 });     // tower busy: its next call waits (order), the picture goes
+        var pf3 = PickFree(new() { twR2, awP }, new HashSet<double> { 265, 251.5 });
+        var pf4 = PickFree(new() { Fq("Kutaisi Tower", "Tower", 265), Fq("Kutaisi Tower", "Ground", 264), awP }, new HashSet<double> { 265 });   // same station waits behind its busy call
+        var pf5 = PickFree(new() { awP, awP2, twR }, new HashSet<double>());   // nothing busy: the reply first, as with one worker
+        if (pf1 != twR || pf2 != awP || pf3 != null || pf4 != awP || pf5 != twR || SynthKey(twR) != 265)
+            throw new Exception($"F3 Synth-Worker: {pf1?.Station} {pf2?.Station} {pf3?.Station} {pf4?.Station}/{pf4?.Role} {pf5?.Station}");
         // A19: LSO calls to players prio 0 (no "stand by"), valid 2 s or wave off/bolter 4 s; AI radio from Paddles stays prio 2, Marshal normal
         var lsoP = new Pilot { Unit = "LSO1", Gid = 7 };
         Tx Lx(string st, string text) => OpsTx(lsoP, new Ops.Call("Carrier", st, text, 127.5));
@@ -1369,6 +1502,37 @@ static partial class Program
         if (!File.Exists(m2) || new FileInfo(m2).Length != new FileInfo(m1).Length || s1 != s2 || t2 > 100) throw new Exception($"Synth-Cache {t1}/{t2} ms");
         Console.WriteLine($"OK   Synth-Cache: \"Roger ball.\" {t1} ms, danach {t2} ms");
         File.Delete(wav);
+    }
+
+    /// F2 (#81): call not understood -> LLM picks a wheel entry, the reply is that of the entry; no pick / off -> "say again" as before.
+    static void LlmRequestTest()
+    {
+        var (fs0, log0, all0, on0, ask0, sync0) = (Fields, SimLog, Tower.All, Cfg.LlmFallback, LlmFallback.Asker, LlmFallback.Sync);
+        var kut = Airfield.Kutaisi();
+        List<Tx> Take() { var l = new List<Tx>(); while (SayQueue.TryTake(out var t)) l.Add(t); return l; }
+        int asked = 0; string? answer = null; string sys = "";
+        try
+        {
+            (SimLog, Fields) = (new(), new() { kut });
+            Tower.All = Fields;
+            Take();
+            (LlmFallback.Sync, LlmFallback.Asker) = (true, (s, u) => { asked++; sys = s; var m = Regex.Match(s, @"(\d+)\. request startup \(Ground\)"); return answer == null ? null : answer.Replace("N", m.Groups[1].Value); });
+            Pilot P(string unit) => new() { Unit = unit, Callsign = "Enfield 1-1", Gid = 3, Coalition = 2, Tel = new Telemetry(kut.Elev, 0, 0, 0, kut.X + 300, kut.Z + 300, 0, 0, 0) };
+            const string call = "Kutaisi Ground, Enfield 1-1, flibber wobble bogidobe";
+            Cfg.LlmFallback = false;
+            var p0 = P("L0"); Request(p0, call, "T", false); var off = Take().Where(t => t.Role != "Info").ToList();
+            Cfg.LlmFallback = true; answer = "{\"entry\": N, \"confidence\": 0.9}";
+            var p1 = P("L1"); Request(p1, call, "T", false); var hit = Take().Where(t => t.Role != "Info").ToList();
+            answer = null;
+            var p2 = P("L2"); Request(p2, call, "T", false); var none = Take().Where(t => t.Role != "Info").ToList();
+            Request(P("L3"), "Kutaisi Ground, Enfield 1-1, request startup", "T", false); Take();   // understood: not asked
+            var w = new Pilot { Unit = "L4" }; Request(w, "Ground: request startup", "RAD", true); Take();   // wheel: never asked
+            bool SayAgain(List<Tx> l) => l.Count == 1 && l[0].Text.EndsWith(", say again.");
+            if (!SayAgain(off) || hit.Count == 0 || hit.Any(t => t.Pilot || t.Text.EndsWith("say again.")) || hit[0].Role != "Ground" || !SayAgain(none) || asked != 2 || !sys.Contains("request startup (Ground)") || sys.Contains("(Range)"))
+                throw new Exception($"F2 LLM im Ablauf: aus {string.Join(" | ", off.Select(t => t.Text))} / Treffer {string.Join(" | ", hit.Select(t => $"{t.Role} {t.Pilot}: {t.Text}"))} / keine {string.Join(" | ", none.Select(t => t.Text))} / gefragt {asked}");
+            Console.WriteLine($"OK   F2 LLM-Fallback im Ablauf: aus = say again, Zuordnung -> Antwort wie vom Funkrad ohne Pilotenstimme ({hit[0].Text}), keine Zuordnung = say again, verstandener Ruf und Funkrad fragen nicht");
+        }
+        finally { (Fields, SimLog, Tower.All, Cfg.LlmFallback, LlmFallback.Asker, LlmFallback.Sync) = (fs0, log0, all0, on0, ask0, sync0); }
     }
 
     /// Self-test N1/A133: hostile airfield without air traffic control (select airfield, pick, switch, call, clearance, all red, capture via W line), controllers transmit with the side of the airfield.

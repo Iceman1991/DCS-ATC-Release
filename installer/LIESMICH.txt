@@ -1,4 +1,4 @@
-DCS Theatre Control 0.93.1 BETA – sprechende Flugsicherung für DCS World (alle Karten, getestet im Kaukasus)
+DCS Theatre Control 0.94.0 BETA – sprechende Flugsicherung für DCS World (alle Karten, getestet im Kaukasus)
 =====================================================================
 (früher DCS-ATC)
 

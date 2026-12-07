@@ -75,9 +75,13 @@ public partial class Tower
                     or "rolling" or "intersection" or "practice" or "radar" or "vectors" or "runway" or "pattern" or "overhead" or "initial" or "taxi" or "and" or "for" or "our" or "any") return null;
         return $"{Cap(name)} {(m.Groups["k"].Value == "departure" ? "departure" : "recovery")}";
     }
+    /// F1 (#84): why the last call got "say again" or could not be done (Why, for atc-debug.txt next to the transcript) and, where a controller would not say it, a text for the pilot (Hint); null = handled.
+    public (string Why, string? Hint)? Reason;
+
     List<Msg> Heard(string text, Telemetry? t, IReadOnlyList<Traffic> traffic, double now, bool fromMenu)
     {
         callAt = heardAt = now;   // LA19: pilot transmission
+        Reason = null;
         if (t != null) Seen(t, now);
         var n = Normalize(text);
         if (n.Length == 0) return new();
@@ -1039,8 +1043,39 @@ public partial class Tower
                 lastIntent = "";
                 if (addressed == null && Chatter(n)) return new();   // A140: flight radio does not go to the station
                 if (Emergency) return Say($"{c}, {OneOf("roger", "copy")}.");   // A30: reply to "say souls on board and fuel remaining" or nature of the emergency
-                return new() { new Msg(Dep(role), ExtractCallsign(n) != null ? $"{c}, say again." : $"Station calling {Station}, say again your callsign.") };
+                if (WhyNot(n, ground) is { } wn) return wn;   // F1 (#84): understood, but not valid now
+                var heard = Regex.Replace(text.Trim(), @"^(?:Ground|Tower|Approach|Departure|Center): ", "");
+                if (ExtractCallsign(n) == null)
+                {
+                    Reason = ("kein Rufzeichen erkannt: " + heard, L($"Rufzeichen nicht erkannt, gehört: \"{heard}\"", $"Callsign not recognized, heard: \"{heard}\""));
+                    return new() { new Msg(Dep(role), $"Station calling {Station}, say again your callsign.") };
+                }
+                Reason = ($"nicht verstanden (Phase {Phase}, {(ground ? "am Boden" : "in der Luft")}): {heard}", null);
+                return new() { new Msg(Dep(role), $"{c}, say again.") };
         }
+    }
+
+    /// F1 (#84): a call that was understood but is not valid in this state gets the reason a controller would give, instead of "say again".
+    /// Readback of a clearance that was not given ("cleared to land" without landing clearance); a call that only exists on the ground while airborne or the other way round.
+    /// null = really not understood.
+    List<Msg>? WhyNot(string n, bool ground)
+    {
+        var c = Cs();
+        var clr = Regex.Match(n, @"\bcleared (?:to land|for (?:the )?(?:take ?off|departure|option|touch and go|low approach))\b");
+        if (clr.Success)
+        {
+            Reason = ($"Freigabe \"{clr.Value}\" zurückgelesen, aber nicht erteilt (Phase {Phase})", null);
+            if (ground) return Neg($"{c}, negative, you are on the ground, say request.");
+            if (clr.Value.Contains("land"))
+                return Neg(Phase is Phase.Inbound or Phase.Entering or Phase.Initial or Phase.Pattern ? $"{c}, negative, you are not cleared to land yet, continue approach." : $"{c}, negative, you are not cleared to land, say intentions.");
+            return Neg($"{c}, negative, you are airborne, say intentions.");
+        }
+        if (Intent(n, !ground) is var other && other is not ("unknown" or "" or "ground_say" or "air_ground" or "airborne_ready" or "bye" or "unable" or "weather"))
+        {
+            Reason = ($"verstanden als \"{other}\", gilt nur {(ground ? "in der Luft" : "am Boden")} (Phase {Phase})", null);
+            return Neg(ground ? $"{c}, you are on the ground, say request." : $"{c}, you are airborne, say intentions.");
+        }
+        return null;
     }
 
     /// Readback of the controller's last transmission: the same instruction with the same digits behind it ("hold short", "contact …", "squawk 7171", "QNH 1019"),

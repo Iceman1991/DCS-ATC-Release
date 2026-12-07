@@ -190,15 +190,45 @@ for n in ([[FulfilTheTaskAndJoinUp FulfilTheTaskAndReturnToBase EngageMyTarget M
 LineAbreast GoTrail Wedge EchelonLeft EchelonRight FingerFour SpreadFour CloseFormation OpenFormation ReturnToBase FlyRoute AnchorHere GoRefueling RadarOn RadarOff
 DisturberOn DisturberOff SmokeOn SmokeOff JettisonWeapons PincerLeft PincerRight PincerHigh PincerLow FlightCheckIn]]):gmatch('%a+') do WING['wMsgLeader' .. n] = true end
 TANKER.wMsgLeaderAbortRefueling, TANKER.wMsgLeaderStopRefueling = true, true   -- Speech\common_events.lua lines 149 and 151
-local function nativePoll()
+-- Skydogs 2026-12-07 (dedicated server): the first "Intent to refuel" can stay unanswered (dcs.log without "wcTanker::onEvent:0", the tanker stays dark),
+-- a second one works. After 4125 the hook watches dcs.log for 6 s; without onEvent:0 it sends 4125 once more. Ready pre-contact (4127) waits until then.
+-- dcs.log not readable: no watching, no repeat (as before).
+local DCSLOG = lfs.writedir() .. 'Logs\\dcs.log'
+local intent   -- { code, at, pos, again } while an intent is being watched
+local function logSize() local h = io.open(DCSLOG, 'r') if not h then return nil end local n = h:seek('end') h:close() return n end
+local function intentHeard(pos)   -- true / false / nil (log gone or shorter: unknown)
+  local h = io.open(DCSLOG, 'r')
+  if not h then return nil end
+  if h:seek('end') < pos then h:close() return nil end
+  h:seek('set', pos)
+  local t = h:read('*a') or ''
+  h:close()
+  return t:find('wcTanker::onEvent:0', 1, true) ~= nil
+end
+local function watchIntent(now)
+  if not intent then return end
+  local heard = intentHeard(intent.pos)
+  if heard ~= false then intent = nil return end
+  if now - intent.at < 6 then return end
+  if intent.again then net.log('DcsTheatreControlHook: Tanker: auch das zweite Intent to refuel ohne Antwort') intent = nil return end
+  net.log('DcsTheatreControlHook: Tanker: Intent to refuel ohne Antwort (kein wcTanker::onEvent:0 in 6 s), neu gesendet')
+  intent.pos, intent.at, intent.again = logSize() or intent.pos, now, true
+  local ok, res, good = pcall(net.dostring_in, 'server', intent.code)
+  if not ok or good == false then net.log('DcsTheatreControlHook: Funkbefehl: ' .. tostring(res)) intent = nil end
+end
+local function nativePoll(now)
+  now = now or os.clock()
+  watchIntent(now)
   if not lfs.attributes(inDir) then return end
   for f in lfs.dir(inDir) do
     if f:sub(-4) == '.nat' then
       local path = inDir .. '\\' .. f
       local h = io.open(path, 'r')
       local text = h and h:read('*a')
-      if h then h:close() os.remove(path) end
       local u, g, ev = (text or ''):match('^([^|]+)|([^|]+)|(%w+)$')
+      local wait = intent and ev == '4127'   -- Ready pre-contact only after the intent was answered or repeated
+      if h then h:close() if not wait then os.remove(path) end end
+      if wait then u = nil end
       local code
       if u and (ev == '4125' or ev == '4127') then code = string.format(NATIVE, u, g, ev)
       elseif u and TANKER[ev] then code = string.format(NATIVE, u, g, 'Message.' .. ev)
@@ -207,8 +237,10 @@ local function nativePoll()
         code = string.format(NATIVEW, u, par == 5 and 2 or par + 1, par == 5 and 4 or par + 1, ev)
       end
       if code then
+        local pos = ev == '4125' and logSize()   -- before sending: the answer comes after this point
         local ok, res, good = pcall(net.dostring_in, 'server', code)
-        if not ok or good == false then net.log('DcsTheatreControlHook: Funkbefehl: ' .. tostring(res)) end
+        if not ok or good == false then net.log('DcsTheatreControlHook: Funkbefehl: ' .. tostring(res))
+        elseif pos then intent = { code = code, at = now, pos = pos } end
       end
     end
   end
@@ -219,7 +251,7 @@ function cb.onSimulationFrame()
   if now >= wheel.next then wheel.next = now + 0.05; wheelPoll() end
   if now < nextPoll then return end
   nextPoll = now + 0.3
-  nativePoll()
+  nativePoll(now)
   if Sim.isServer() or not lfs.attributes(outDir) then return end
   for f in lfs.dir(outDir) do
     if f:sub(-4) == '.txt' then

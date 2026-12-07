@@ -183,6 +183,8 @@ partial class Ops
         if (res.Any(c => HandoffRe.IsMatch(c.Text))) byeAt = now;
         return res;
     }
+    /// F1 (#84): why the last call got "say again" (Program writes it to atc-debug.txt next to the transcript); Program clears it before each call.
+    public string? Reason;
     readonly Dictionary<string, List<Call>> lastRole = new();   // R393: last reply per role ("say again")
     double byeAt = -999;   // LA08: last handover/sign-off to this player (AWACS, tanker, range)
     /// Acknowledgement only: own call sign plus roger/copy/thanks (digits of a readback allowed). With the station name in front only once in contact
@@ -286,6 +288,7 @@ partial class Ops
             var busy = hot.Any(o => o.rg == rg) ? ", one aircraft in" : ", range is cold";
             return new() { R($"{c}, {Z.Name}{qnh}{wind}{busy}.{where} {runIn}, minimum altitude 1500 feet AGL. Report IP.") };
         }
+        Reason = $"Range: nicht verstanden ({(checkedIn ? "eingecheckt" : "nicht eingecheckt")}{(isHot ? ", hot" : "")}): {n}";   // F1 (#84)
         return new() { R($"{c}, {Z.Name}, say again. Report check in, in hot, off, or checking out.") };
     }
 
@@ -852,6 +855,7 @@ partial class Ops
         (awacsIn, radarContact) = (wasIn, wasRc);   // "say again" is not a check-in
         var keep = last;   // Issue #49 (oz555 log 2026-11-21): his own "say again" is not the call to repeat (a later "say again" would repeat "say again")
         var sa = A($"{c}, {awName}, say again.");
+        Reason = $"AWACS: nicht verstanden ({(wasIn ? "eingecheckt" : "nicht eingecheckt")}): {n}";   // F1 (#84)
         last = keep;
         return new() { sa };
     }
@@ -1340,7 +1344,10 @@ partial class Ops
         if (tank == 2 && Has(n, "join", "rejoin")) return Join("");   // Issue #45 (Guardian log): "request rejoin" after the join clearance repeats it (with the position hint), no "say again"
         // Only a real request starts the rendezvous; chatter with the tanker (fuel state etc.) does not reset contact
         if (tank >= 2 || !Has(n, "join", "rejoin", "rendezvous", "refuel", "fuel", "tank", "gas", "check in", "checking in", "aar", "a a r", "texaco", "shell", "arco"))
+        {
+            Reason = tank >= 2 ? $"Tanker: Anfrage passt nicht, schon am Tanker (Stufe {tank}): {n}" : $"Tanker: keine Anfrage erkannt: {n}";   // F1 (#84)
             return new() { new("Tanker", tk.Name, $"{c}, {tk.Name}, say again.") };
+        }
         if (tank == 1 && was == tk.A.Group) return T($"{c}, {tk.Name}, continue, {brg}report visual.");   // TP1: repeated request during the rendezvous: no restart, no radio menu
         tank = 1; offload = 0; afterFull = false;
         if (!l.Contains(this)) l.Add(this);
@@ -1374,6 +1381,19 @@ partial class Ops
     void OffLine() { foreach (var l in line.Values) l.Remove(this); }
     int Pos(List<Ops> l) => l.TakeWhile(o => o != this).Count(o => o.tank >= 2) + 1;
 
+    // F7 (review no. 7): tanker gone from the traffic list for 30 s (despawned, shot down, RTB) or the pilot on the ground: the tanker state ends,
+    // otherwise tank >= 2 stayed and every new request got "say again". A short gap in the list keeps the spot.
+    double tkGoneAt = double.NaN;
+    void TankerGone(Me me, IReadOnlyList<Traffic> air, double now)
+    {
+        if (tank == 0) { tkGoneAt = double.NaN; return; }
+        bool landed = me.Tel is { } t && OnGround(t);
+        if (!landed && air.Any(a => a.InAir && a.Group == tanker)) { tkGoneAt = double.NaN; return; }
+        if (double.IsNaN(tkGoneAt)) tkGoneAt = now;
+        if (!landed && now - tkGoneAt < 30) return;
+        tank = 0; afterFull = disc = false; tkGoneAt = double.NaN; OffLine();
+    }
+
     const double Lb = 2.20462;   // kg -> lb; DCS tank fill 0–1 refers to the internal tank (mission's fuelMassMax, A124)
 
     // ======================================================================= every second: contact at the tanker, threats
@@ -1382,6 +1402,7 @@ partial class Ops
         HotEdge(now);
         var res = Flush(me, now);   // A72: completed drop (3 s without impact) as one call, also on the ground
         if (tank == 4 && fullAt > -1e8 && now - fullAt >= 5) res.AddRange(Full(me, air));   // pending "full" (see fullAt)
+        TankerGone(me, air, now);   // F7 (review no. 7)
         if (TankerBlock(me, air, now, lead) is { } tb) res.Add(tb);   // N44
         res.AddRange(TickLive(me, air, now, awacs));
         if (lead == null) res.AddRange(JtacTick(me, now));   // J9/J10 (wingmen: lead only)
@@ -2222,6 +2243,22 @@ partial class Ops
                   && qp2.Contains("bearing") && !qp2.Contains("contact") && string.Join(",", tkq.Select(x => x[..2].Trim())) == "0,1,1,1,2M,2,2,2"
                   && j.Count == 1 && j[0].Text.EndsWith("roger, report visual.") && jv == 0 && oj.tank == 1,
                   $"Tanker TP1/TP2/TP5: Abfragen, zweiter Request, Join von vorn, judy -> {string.Join(" / ", tkq)} / {jv}");
+            line.Clear();
+        }
+        {   // F7 (review no. 7): tank >= 2 stays when the tanker disappears or the pilot lands -> every further request "say again"
+            var tg7 = "Texaco (KC-135MPRS Korb)";
+            var noTk = air.Where(a => a.Group != tg7).ToList();
+            var g7 = new Ops { tank = 2, tanker = tg7 }; Line(tg7).Add(g7);
+            for (int s = 0; s <= 31; s++) g7.Tick(me, noTk, 100 + s, false);
+            var gone7 = g7.tank; var inLine7 = Line(tg7).Contains(g7);
+            var again7 = string.Join(" | ", g7.OnTranscript("Tanker", "Texaco, Enfield 1-1, request refueling", me, air, f, 140).Select(x => x.Text));
+            var short7 = new Ops { tank = 2, tanker = tg7 };
+            for (int s = 0; s <= 10; s++) short7.Tick(me, noTk, 100 + s, false);   // a short gap in the traffic list keeps the spot
+            var l7 = new Ops { tank = 3, tanker = tg7 }; Line(tg7).Add(l7);
+            var meGnd = me with { Tel = me.Tel! with { AltMsl = 60, Agl = 0, Ias = 0 } };
+            l7.Tick(meGnd, air, 200, false);
+            check(gone7 == 0 && !inLine7 && !again7.Contains("say again") && again7.Contains("report visual") && short7.tank == 2 && l7.tank == 0 && !Line(tg7).Contains(l7),
+                  $"F7 Tanker: Tanker weg 30 s / gelandet setzt den Tankstatus zurück ({gone7}, {inLine7}, {short7.tank}, {l7.tank}) -> {again7}");
             line.Clear();
         }
         var atc = new Traffic(7, "KC135MPRS", 0, 30 * NM, 6700, 0, 140, "ATC Texaco #3", "", true, 2);

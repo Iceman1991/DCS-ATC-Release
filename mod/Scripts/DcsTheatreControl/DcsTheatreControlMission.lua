@@ -66,6 +66,7 @@ end, nil, timer.getTime() + 0.1)
 
 local function start()
   local A = DCSTC
+  A._heart = { t = -1e9, ok = true, dirLog = 0 }   -- F7: app heartbeat check (evt), lfs.dir error line
   local TMP = os.getenv("TMP") or os.getenv("TEMP")
   local dir = TMP .. "\\DcsTheatreControl-Menu"
   lfs.mkdir(dir)
@@ -137,7 +138,17 @@ local function start()
     h:close()
     os.rename(f .. ".tmp", f .. ext)
   end
-  local function evt(line) drop(line, ".evt") end
+  -- F7 (review no. 10): without a running app (heartbeat "alive" older than 2 min) no file per event; SESSION/CFG still go out (the app reads them when it starts)
+  local function evt(line)
+    local h = A._heart   -- { t = last check, ok = app alive, dirLog = next lfs.dir error line }; a table, the chunk is at the 200-locals limit
+    local t = timer.getTime()
+    if t - h.t >= 1 then
+      h.t = t
+      local ok, a = pcall(lfs.attributes, dir .. "\\alive")
+      h.ok = ok and a ~= nil and os.time() - a.modification <= 120
+    end
+    if h.ok or line:sub(1, 8) == "SESSION;" or line:sub(1, 4) == "CFG;" then drop(line, ".evt") end
+  end
   -- For mission builders: DCSTC.say{ text, freq [, from, voice, side, group, fx] } -> one SAY line, the app speaks it over SRS on freq (B1).
   -- Input comes from mission authors: anything odd is dropped (log line), never half-sent. voice = installed model or its short name ("bryce"); side 1 red / 2 blue / nil all; group name or id; fx radio | intercom | none
   function A.say(t)
@@ -2287,9 +2298,15 @@ local function start()
       end
     end
     local files = {}
-    for f in lfs.dir(dir) do
-      local ext = f:sub(-4)
-      if ext == ".out" or ext == ".cmd" then files[#files + 1] = f end
+    local okDir, errDir = pcall(function()   -- F7 (review no. 10): TEMP folder gone -> error in lfs.dir; the timer keeps running (F10 menu, state file)
+      for f in lfs.dir(dir) do
+        local ext = f:sub(-4)
+        if ext == ".out" or ext == ".cmd" then files[#files + 1] = f end
+      end
+    end)
+    if not okDir then
+      if t >= A._heart.dirLog then env.error("DCS Theatre Control menu dir: " .. tostring(errDir)) A._heart.dirLog = t + 60 end
+      pcall(lfs.mkdir, dir)
     end
     table.sort(files)
     for _, f in ipairs(files) do

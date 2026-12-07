@@ -35,6 +35,30 @@ public partial class Tower
         Check(r.Count == 0, "Rücklesen -> keine Antwort");
         r = tw.OnTranscript("Springfield one two ready for departure", parked, none, 3.5);
         Check(r[0].Contains("negative, you are not at the holding point"), r[0]);
+        {   // F1 (#84): understood but not valid now -> the reason instead of "say again"; really not understood -> say again with the reason in Reason (log), callsign missing -> text hint with what was heard
+            var air1 = At(CX + 10 * 1852, CZ, 900, 180, 120);
+            string F1(Telemetry t1, string say, out (string Why, string? Hint)? why, Phase? ph = null)
+            {
+                var tf = new Tower("Enfield 1-1"); tf.Tick(t1, none, 0);
+                if (ph is { } p1) tf.Phase = p1;
+                var rr = string.Join(" | ", tf.OnTranscript(say, t1, none, 1).Select(m => m.Text)); why = tf.Reason; return rr;
+            }
+            var hs = F1(air1, "Kutaisi Tower, Enfield 1-1, holding short runway 25", out var whs);
+            var cl = F1(air1, "Kutaisi Tower, Enfield 1-1, cleared to land runway 25", out var wcl, Phase.Inbound);
+            var clg = F1(parked, "Kutaisi Tower, Enfield 1-1, cleared to land runway 25", out _);
+            var ct = F1(parked, "Kutaisi Tower, Enfield 1-1, cleared for takeoff runway 25", out _, Phase.TaxiOut);
+            var bb = F1(parked, "Kutaisi Tower, Enfield 1-1, blue banana", out var wbb);
+            var nc = F1(parked, "Kutaisi Tower, blue banana", out var wnc);
+            var ok1 = F1(parked, "Kutaisi Ground, Enfield 1-1, request startup", out var wok);
+            Check(hs == "Enfield one one, you are airborne, say intentions." && whs?.Why.Contains("ready") == true
+                  && cl == "Enfield one one, negative, you are not cleared to land yet, continue approach." && wcl != null
+                  && clg == "Enfield one one, negative, you are on the ground, say request."
+                  && ct.StartsWith("Enfield one one, negative, you are not at the holding point.")   // already a reason before F1
+                  && bb == "Enfield one one, say again." && wbb?.Why.Contains("blue banana") == true && wbb?.Hint == null
+                  && nc == "Station calling Kutaisi Tower, say again your callsign." && wnc?.Hint?.Contains("blue banana") == true
+                  && wok == null,
+                  $"F1 Grund statt say again: {hs} ({whs}) / {cl} / {clg} / {ct} / {bb} ({wbb}) / {nc} ({wnc}) / {wok}");
+        }
         {   // R349: "ready for departure" only at the holding point (250 m), 500 m before it -> continue taxi
             var tw349 = new Tower("Enfield 1-1");
             tw349.Tick(parked, none, 0);

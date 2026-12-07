@@ -8,7 +8,11 @@ public partial class Tower
 {
     /// FLARE commands for the mission script (Program drains them after Tick and OnTranscript): FLARE;colour;x;z;delay;count;dx;dz[;orange]
     public readonly List<string> Cmds = new();
-    static readonly Dictionary<(string, string), double> flareAt = new();   // (call sign|field, colour or "mayday") -> time of the last request
+    static readonly Dictionary<(string, string), double> flareAt = new();
+    internal static void SeedFlare() => flareAt[("x", "red")] = 1;   // MissionResetTest
+    internal static int FlareCount => flareAt.Count;
+    /// F7: new mission (run time jumped back): flare requests of the old mission do not block.
+    internal static void NewMission() => flareAt.Clear();   // (call sign|field, colour or "mayday") -> time of the last request
     public Airfield? WbDivert;   // part 4: field named by the last mayday; Program sets it as the pilot's Ch B (arrival) and clears it
     bool wbMenu, wbLand, wbVac, wbFinal;   // call came from the wheel / landing clearance wanted at any distance / runway clear call / short final flare done
     static readonly Regex WbIn = new(@"\b(?:inbound|returning to base|returning home|coming home)\b");

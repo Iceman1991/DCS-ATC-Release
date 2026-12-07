@@ -62,7 +62,7 @@ static partial class Program
                 Airfield.OwnChart = own;
                 foreach (var a in own.EnumerateObject())   // checks every entry once
                     try { new Airfield { Name = a.Name }.ApplyChart(); }
-                    catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException) { throw new FormatException(ChartWhere(text, own, a, e)); }
+                    catch (Exception e) when (e is InvalidOperationException or KeyNotFoundException or FormatException) { throw new FormatException(ChartWhere(text, own, a, e)); }   // F7 (review no. 9): FormatException (coordinate, "via") also with airfield and line
                 foreach (var a in own.EnumerateObject()) all.TryAdd(a.Name, a.Value.GetRawText());
                 Log(L($"[Karten] eigene Verfahren aus {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}", $"[Charts] own procedures from {name}: {string.Join(", ", own.EnumerateObject().Select(a => a.Name))}"));
             }
@@ -85,14 +85,15 @@ static partial class Program
             {
                 Airfield.OwnChart = JsonDocument.Parse($"{{{JsonSerializer.Serialize(entry.Name)}:{{{JsonSerializer.Serialize(k.Name)}:{k.Value.GetRawText()}}}}}").RootElement;
                 try { new Airfield { Name = entry.Name }.ApplyChart(); }
-                catch (Exception x) when (x is InvalidOperationException or KeyNotFoundException) { key = k.Name; break; }
+                catch (Exception x) when (x is InvalidOperationException or KeyNotFoundException or FormatException) { key = k.Name; break; }
             }
         Airfield.OwnChart = own;
         int at = Math.Max(0, text.IndexOf($"\"{entry.Name}\"", StringComparison.Ordinal));
         if (key != "" && text.IndexOf($"\"{key}\"", at, StringComparison.Ordinal) is >= 0 and var kp) at = kp;
         int line = text.Take(at).Count(c => c == '\n') + 1;
-        return L($"Eintrag \"{entry.Name}\"{(key == "" ? "" : $", Schlüssel \"{key}\"")} (Zeile {line}): Wert hat den falschen Typ (z. B. Text statt Objekt {{ }}): {e.Message}",
-                 $"entry \"{entry.Name}\"{(key == "" ? "" : $", key \"{key}\"")} (line {line}): value has the wrong type (e.g. text where an object {{ }} is expected): {e.Message}");
+        bool fmt = e is FormatException;   // F7: coordinate, "via", "hand" with a wrong value (not a wrong type)
+        return L($"Eintrag \"{entry.Name}\"{(key == "" ? "" : $", Schlüssel \"{key}\"")} (Zeile {line}): {(fmt ? "Wert fehlerhaft" : "Wert hat den falschen Typ (z. B. Text statt Objekt { })")}: {e.Message}",
+                 $"entry \"{entry.Name}\"{(key == "" ? "" : $", key \"{key}\"")} (line {line}): {(fmt ? "faulty value" : "value has the wrong type (e.g. text where an object { } is expected)")}: {e.Message}");
     }
 
     /// Forum 0.15: kneeboard pages into Saved Games\DCS\Kneeboard (shown in every aircraft) on a new mission, with its frequencies, for every map and in
@@ -159,6 +160,7 @@ static partial class Program
             var msg = m0.StartsWith(n + ": ") ? m0[(n.Length + 2)..] : m0;   // ApplyChart's own messages start with the airfield name
             Log(L($"[Karten] {n}: Eintrag fehlerhaft, wird nicht benutzt: {msg}", $"[Charts] {n}: chart entry is faulty and not used: {msg}"));
         }
+        foreach (var n in Airfield.ChartNotes) Log(L("[Karten] ", "[Charts] ") + n);   // F7 (review no. 9)
         standStamp = default;   // new airfield objects: stand names again (TickAll)
         Tower.All = Fields;
         Ops.MagVar = MapMagVar(Fields);

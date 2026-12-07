@@ -606,7 +606,7 @@ static partial class Program
             if (Regex.IsMatch(spoken, @"\bcheck ?ride\b|\bcheck flight\b", RegexOptions.IgnoreCase)) { if (!Off("checkride", text)) SayQueue.Add(CheckrideReq(p, spoken)); return; }
             if (to == "CSAR" && Off("csar", text)) return;
             if (On("csar") && CsarReq(p, to, spoken) is { } cr) { foreach (var x in cr) SayQueue.Add(x); return; }
-            if (Regex.IsMatch(spoken, @"\b(?:fox (?:one|two|three)|defensive|defending)\b", RegexOptions.IgnoreCase)) HotUntil = Clock.AddSeconds(5);   // LD3: radio pause for picture/replies
+            if (Regex.IsMatch(spoken, @"\b(?:fox (?:one|two|three)|defensive|defending)\b", RegexOptions.IgnoreCase)) HotOn(fromMenu ? 0 : p.CalledOn);   // LD3: radio pause for picture/replies; F3: on the frequency of the call (menu/unknown: all)
             bool fw = fromMenu && to == "Flight";   // Warbirds wheel "Flight / Wingman": the same order as spoken ("Flight: rejoin" = "flight, rejoin")
             if (fw && Off("wingman", text)) return;
             if ((!fromMenu || fw) && p != Host() && MissionData && WingNative(p, spoken, fw)) return;   // every other player: the DCS hook sends the order from the server (no keys on this PC)
@@ -667,7 +667,7 @@ static partial class Program
                 if (fromMenu && Regex.Match(spoken, @"^(marshal|strike|red crown), checking (in|out)$", RegexOptions.IgnoreCase) is { Success: true } km && (km.Groups[2].Value == "in" ? CheckIn(p) : "checking out") is { } ci) (spoken, text) = (ci, $"Carrier: {km.Groups[1].Value}, {ci}");   // Strike / Red Crown: position, angels, state as at Marshal (check-in); checking out without figures
                 if (fromMenu && Regex.Match(spoken, @"^(ball|clara)$", RegexOptions.IgnoreCase) is { Success: true } bm) (spoken, text) = (BallCall(p, bm.Value), "Carrier: " + BallCall(p, bm.Value));   // R28
                 var bc = p.Boat.OnTranscript(text, MeOf(p), Now(), conf < MinConf);   // uncertain recognition: ask back (R16)
-                if (fromMenu && Cfg.PilotVoice != "" && bc.Count > 0 && bc[0].Role != "Info")   // R134: hint without station (zip lip) is not a radio call
+                if (fromMenu && PilotSays(src) && bc.Count > 0 && bc[0].Role != "Info")   // R134: hint without station (zip lip) is not a radio call
                     outq.Add(new Tx(CarrierCall(bc[0].Station, p.Callsign, spoken), "Carrier", p.Callsign, p.Gid, true, PilotVoiceFor(p.Unit), Freqs: OpsTx(p, bc[0]).Freqs, Prio: 0, Side: p.Coalition));
                 outq.AddRange(bc.Select(c => OpsTx(p, c)));
                 Send(p, outq);
@@ -679,6 +679,7 @@ static partial class Program
             if (opsRole != null && Off(opsRole.ToLowerInvariant(), text)) return;
             if (opsRole != null)
             {
+                p.Ops.Reason = null;
                 var calls = p.Ops.OnTranscript(opsRole, text, MeOf(p) with { Freq = src == "SRS" ? p.CalledOn : 0 }, TrafficFor(p), Fields.Where(f => !f.Off).ToList(), Now(), conf < MinConf && !(conf >= ExpConf && (opsRole == "AWACS" && Ops.AwacsReport(Tower.Normalize(spoken)) || opsRole == "JTAC" && p.Ops.CasExpects(Tower.Normalize(spoken), MeOf(p)))), Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5), FieldWxOf);
                 if (p.Ops.Menu is { } mn && Cfg.CommsKey != 0 && MissionData && p == Host())   // basket/boom only via the DCS menu: "Intent to refuel" (mission looks it up in the list) or "Ready pre-contact"
                     TankerMenu(p, mn.Step, mn.Group);
@@ -691,8 +692,9 @@ static partial class Program
                 if (p != Host() && MissionData && TankerRelease(p, opsRole, spoken) is { } rel) AiCmd(rel, true, ".nat");   // no keys for this player: release the DCS tanker from the server
                 foreach (var cm in p.Ops.Cmds.ToList()) AiCmd(cm);   // J4/J6: MARK / LASE / LASEOFF
                 p.Ops.Cmds.Clear();
-                if (fromMenu && Cfg.PilotVoice != "" && calls.Count > 0)
+                if (fromMenu && PilotSays(src) && calls.Count > 0)
                     outq.Add(new Tx($"{calls[0].Station}, {p.Callsign.Replace('-', ' ')}, {spoken}.", opsRole, p.Callsign, p.Gid, true, PilotVoiceFor(p.Unit), Freqs: OpsTx(p, calls[0]).Freqs, Prio: 0, Side: p.Coalition));
+                if (p.Ops.Reason is { } owhy) Trace("GRUND", $"{p.Callsign}: {owhy}");   // F1 (#84)
                 foreach (var c in calls) AwacsNote(p, c);
                 outq.AddRange(calls.Select(c => OpsTx(p, c)));
                 if (calls.Count > 0) p.LastOps = (opsRole, Now());
@@ -761,11 +763,13 @@ static partial class Program
                                                                                      : new Msg("Info", L($"Kein ATIS für {tw.F.Name} (keine Wetterdaten aus der Mission).", $"No ATIS for {tw.F.Name} (no weather data from the mission).")) };
                 fromMenu = false;
             }
-            else msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu);   // uncertain recognition: ask back instead of acting
+            else { tw.Reason = null; msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu); }   // uncertain recognition: ask back instead of acting
+            if (ReasonLine(q.Callsign, conf, spoken, tw.Reason, msgs) is { } rl) Trace("GRUND", rl);   // F1 (#84): recognition or logic, next to the transcript
+            if (tw.Reason?.Hint is { } hint && conf >= MinConf) outq.Add(new Tx(hint, "Info", "", p.Gid));   // F1: what a controller would not say, as text
             foreach (var cm in tw.Cmds) AiCmd(cm); tw.Cmds.Clear();   // Warbirds part 3: Very flares at the field
             if (tw.WbDivert is { } wdv) { p.Arrival = wdv.Name; tw.WbDivert = null; }   // Warbirds part 4: mayday names the nearest field, Ch B goes there
             TraceState($"Spruch an {tw.F.Name}, Intent {intent}" + (conf < MinConf ? ", unsicher -> say again" : other != null ? $", anderer Platz {other.Name}" : ""));
-            if (fromMenu && Cfg.PilotVoice != "")
+            if (fromMenu && PilotSays(src))
             {
                 var role = to ?? msgs.FirstOrDefault(m => m.Role != "Info")?.Role ?? "Tower";
                 if (role == "Approach" && (msgs.Any(m => m.Role == "Departure") || tw.Dep(role) == "Departure")) role = "Departure";   // radio wheel "Approach: …" after handover on departure
@@ -774,8 +778,29 @@ static partial class Program
             }
             bool emg = intent == "emergency" && conf >= MinConf && other == null && tw.Emergency;   // R359: reply to an emergency call (also without signal word) goes first, no "stand by"
             outq.AddRange(msgs.Select(m => emg ? ToTx(q, m) with { Prio = 0 } : ToTx(q, m)));
+            if (!fromMenu && Cfg.LlmFallback && conf >= ExpConf && other == null && LlmFallback.Wanted(tw.Reason, msgs, conf < MinConf) && LlmFallback.Entries(WheelFits(p)) is { Count: > 0 } le)   // F2 (#81): not understood -> a model may map it onto a wheel entry that fits now
+            {
+                var (held, lp) = (outq.ToList(), p);
+                var dests = Fields.Where(f => Served(q.Coalition, f) && f != tw.F).Select(f => f.Name).ToList();
+                var role = msgs.FirstOrDefault(m => m.Role != "Info")?.Role ?? "Tower";
+                LlmFallback.Run(q.Callsign, spoken, LlmFallback.System(le, dests), LlmFallback.User(spoken, tw.StationOf(role), tw.Phase.ToString(), q.Tel != null && Tower.OnGround(q.Tel)), le, dests,
+                    pk => { lock (TowerLock) Request(lp, pk.Text, "LLM", true); },   // like from the wheel, without the pilot voice (he has spoken)
+                    () => { lock (TowerLock) Send(lp, held); });   // none, timeout, error: "say again" as before
+                return;
+            }
         }
         Send(p, outq);
+    }
+
+    /// F1 (#84): debug line for a call the airfield controller did not act on: uncertain recognition (Whisper confidence) or the reason from the tower logic; null = nothing to log.
+    /// F2: the pilot voice speaks wheel/menu calls, not a call the model mapped (the player has already spoken it).
+    static bool PilotSays(string src) => Cfg.PilotVoice != "" && src != "LLM";
+
+    internal static string? ReasonLine(string cs, double conf, string spoken, (string Why, string? Hint)? reason, IEnumerable<Msg> msgs)
+    {
+        if (conf < MinConf && msgs.Any(m => m.Text.EndsWith("say again.") || m.Text.EndsWith("say again your callsign.")))
+            return FormattableString.Invariant($"{cs}: Erkennung unsicher ({conf:0.00} unter {MinConf:0.00}), Logik nicht gefragt: {spoken}");
+        return reason is { } r ? $"{cs}: {r.Why}" : null;
     }
 
     /// N1: ATC only at own and neutral airfields (like AWACS, AI targets and the DCS Theatre Control menu).

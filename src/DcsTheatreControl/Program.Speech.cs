@@ -307,9 +307,12 @@ static partial class Program
     record Item(string Mp3, string Name, Action Show, DateTime At, double Freq2, int Prio, double Sec, double MaxAge, int Side = 0, int Rank = 3, Func<double>? Redo = null, string? Mod = null, string? Key = null);   // Key: newer call with the same key replaces a waiting one, stale = dropped without text (AI aspect update, Issue #49); Mod: modulation of the mission leader (JTAC on FM), null = Cfg.Modulation; Rank: order on the frequency (LK16, RankOf)
     sealed class Chan { public readonly List<Item> Q = new(); public DateTime FreeAt; }
     static bool Lso(Item it) => it.Prio == 0 && it.Name == "Paddles";   // LSO call to a player (A19), not AI radio
-    /// LD3: after fox/defending (AI brevity rank 1 or player) 5 s urgent only (rank ≤ 2) – picture, answers and chatter wait. ponytail: global, not per frequency
-    static DateTime HotUntil;
-    static bool Hot(IEnumerable<Item> q) => Clock < HotUntil && !q.Any(x => x.Rank <= 2);
+    /// LD3: after fox/defending (AI brevity rank 1 or player) 5 s urgent only (rank ≤ 2) – picture, answers and chatter wait.
+    /// F3 (#85): per frequency, a fox three on the AWACS frequency no longer holds up a tower reply; key 0 = frequency unknown = every frequency.
+    static readonly ConcurrentDictionary<double, DateTime> HotUntil = new();
+    internal static void HotOn(double freq) => HotUntil[Math.Round(Math.Max(0, freq), 3)] = Clock.AddSeconds(5);
+    static DateTime HotEnd(double freq) => new[] { HotUntil.GetValueOrDefault(Math.Round(freq, 3)), HotUntil.GetValueOrDefault(0) }.Max();
+    static bool Hot(double freq, IEnumerable<Item> q) => Clock < HotEnd(freq) && !q.Any(x => x.Rank <= 2);
     static readonly ConcurrentDictionary<double, Chan> Channels = new();
 
     /// Failed synth = no file; ExternalAudio waits ~10 min on a missing file and blocks the frequency, so text only instead.
@@ -329,7 +332,7 @@ static partial class Program
                     lock (c) while (c.Q.Count == 0) Monitor.Wait(c);
                     var gap = Cfg.ReplyPause - (Clock - lastEnd).TotalSeconds;   // Pause like real radio, not blow by blow
                     long until = Environment.TickCount64 + (long)(Math.Max(0, gap) * (0.8 + Random.Shared.NextDouble() * 0.5) * 1000);
-                    lock (c) for (long ms; ((ms = until - Environment.TickCount64) > 0 || (ms = (long)(HotUntil - Clock).TotalMilliseconds) > 0 && Hot(c.Q)) && !c.Q.Any(Lso);) Monitor.Wait(c, (int)Math.Min(ms, 500));   // A19: Paddles does not wait for a pause, not even in the middle of one
+                    lock (c) for (long ms; ((ms = until - Environment.TickCount64) > 0 || (ms = (long)(HotEnd(f) - Clock).TotalMilliseconds) > 0 && Hot(f, c.Q)) && !c.Q.Any(Lso);) Monitor.Wait(c, (int)Math.Min(ms, 500));   // A19: Paddles does not wait for a pause, not even in the middle of one
                     Item it;
                     lock (c) { it = c.Q.MinBy(x => x.Rank)!; c.Q.Remove(it); c.FreeAt = Clock.AddSeconds(it.Sec); }   // choose only after the pause: urgent calls still overtake
                     try
@@ -338,7 +341,7 @@ static partial class Program
                     bool fresh = (Clock - it.At).TotalSeconds <= it.MaxAge;
                     if (fresh || !Lso(it) && it.Key == null) it.Show();   // A19: outdated LSO call not even as text; Issue #49: nor an outdated aspect update
                     Trace("SENDEN", FormattableString.Invariant($"{Path.GetFileName(it.Mp3)} {it.Name} {f:0.0##} prio {it.Prio} nach {(Clock - it.At).TotalSeconds:0.0} s in der Warteschlange, {it.Sec:0.0} s") + (fresh ? "" : $" -> verworfen, älter als {it.MaxAge:0} s" + (Lso(it) || it.Key != null ? "" : " (nur Text)")));
-                    if (fresh && File.Exists(it.Mp3)) { Transmit(it.Mp3, f, it.Name, it.Freq2, it.Side, it.Mod); lastEnd = Clock; if (it.Rank == 1) HotUntil = Clock.AddSeconds(5); }
+                    if (fresh && File.Exists(it.Mp3)) { Transmit(it.Mp3, f, it.Name, it.Freq2, it.Side, it.Mod); lastEnd = Clock; if (it.Rank == 1) HotOn(f); }
                     }
                     catch (Exception e) { Log($"[Funk] {it.Name} {f:0.0##}: {e}"); }   // one failed item must not end this frequency
                     lock (c) c.FreeAt = Clock;
@@ -429,25 +432,64 @@ static partial class Program
     /// Speaker of an AWACS-role transmission is a ground radar (module gci): station of the mission, GCI sector / Fighter Control, or Magic/Moscow while no AWACS of the side is up.
     internal static bool GciVoice(Tx tx) => Ops.IsStation(tx.Station) || tx.Station == "Fighter Control" || Tower.CenterSectors.Any(s => s.Gci && s.Name == tx.Station)
         || tx.Station is "Magic" or "Moscow" && Ops.AwacsOf(Ai, new Ops.Me("", null, "", tx.Side)) == null;
+    /// F3 (#85): SynthWorkers > 1 = several calls are synthesized at the same time (cloud voices, strong PC); per frequency only one at a time, so a controller's order stays.
+    /// 1 (default) = one after another as before. --say always one.
     static void SpeakLoop()
     {
-        int n = 0;
+        int workers = SayQueue.IsAddingCompleted ? 1 : Math.Clamp(Cfg.SynthWorkers, 1, 8);
+        if (workers > 1)
+        {
+            Log($"[Sprache] {workers} Synthese-Worker");
+            for (int i = 0; i < workers; i++) new Thread(SynthWorker) { IsBackground = true, Name = "Synth" + i }.Start();
+            while (SayQueue.TryTake(out var t, Timeout.Infinite)) lock (SynthPend) { SynthPend.Add(t); Monitor.PulseAll(SynthPend); }
+            return;
+        }
         var pend = new List<Tx>();
         while (true)
         {
-        if (pend.Count == 0) { if (!SayQueue.TryTake(out var first, Timeout.Infinite)) break; pend.Add(first); }   // blocks; false = completed (--say) and empty
-        while (SayQueue.TryTake(out var more)) pend.Add(more);   // issue #85: take what is already waiting, answers to players before AI radio
-        var tx = PickNext(pend); pend.Remove(tx);
+            if (pend.Count == 0) { if (!SayQueue.TryTake(out var first, Timeout.Infinite)) break; pend.Add(first); }   // blocks; false = completed (--say) and empty
+            while (SayQueue.TryTake(out var more)) pend.Add(more);   // issue #85: take what is already waiting, answers to players before AI radio
+            var tx = PickNext(pend); pend.Remove(tx);
+            SpeakOne(tx);
+        }
+    }
+
+    static readonly List<Tx> SynthPend = new();   // F3: waiting for a synth worker (lock SynthPend)
+    static readonly HashSet<double> SynthBusy = new();   // F3: frequencies with a synthesis running
+    static void SynthWorker()
+    {
+        while (true)
+        {
+            Tx tx; double key;
+            lock (SynthPend)
+            {
+                Tx? next;
+                while ((next = PickFree(SynthPend, SynthBusy)) == null) Monitor.Wait(SynthPend);
+                tx = next; SynthPend.Remove(tx); SynthBusy.Add(key = SynthKey(tx));
+            }
+            try { SpeakOne(tx); }
+            finally { lock (SynthPend) { SynthBusy.Remove(key); Monitor.PulseAll(SynthPend); } }
+        }
+    }
+    internal static double SynthKey(Tx tx) => Math.Round(FreqOf(tx), 3);
+    /// F3: next call for a free worker: PickNext among the calls whose frequency is not being synthesized right now (and no earlier call of the same station waits on a busy one); null = none.
+    internal static Tx? PickFree(List<Tx> q, ICollection<double> busy)
+    {
+        var free = q.Where((x, i) => !busy.Contains(SynthKey(x)) && !q.Take(i).Any(y => y.Station == x.Station && busy.Contains(SynthKey(y)))).ToList();
+        return free.Count == 0 ? null : PickNext(free);
+    }
+
+    static void SpeakOne(Tx tx)
+    {
         try
         {
-            if (tx.Role == "AWACS" && !tx.Pilot && GciVoice(tx) ? !On("gci") : !RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) continue;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
+            if (tx.Role == "AWACS" && !tx.Pilot && GciVoice(tx) ? !On("gci") : !RoleOn(tx.Role) && !(tx.Role == "Crew" && tx.Station is "Instructor" or "Crew")) return;   // module switched off (settings): also catches AI pilots on its frequency; FI4/FI6 intercom is not the crew chief
             bool busy = tx.Standby != null && Backlog(FreqOf(tx.Standby)) > StandbySec;   // Controller still has other things to send before the reply: first "stand by", reply afterwards
             if (busy && !tx.Pilot) Say(tx.Standby!);   // Voice request (no own call before): "stand by" before the reply
             Say(tx);
             if (busy && tx.Pilot) Say(tx.Standby!);   // Menu/wheel: after the own call, before the reply
         }
         catch (Exception e) { Log($"[Sprache] {tx.Station}: {e}"); }   // one failed sentence must not end the radio
-        }
 
         void Say(Tx tx)
         {
@@ -490,7 +532,7 @@ static partial class Program
                 if (!(PrioOf(tx) == 0 && tx.Station == "Paddles" || AspectKey(tx) != null)) Show();
                 return;
             }
-            var mp3 = Path.Combine(Root, "tmp", $"say{++n}.mp3");   // unambiguous: do not overwrite waiting calls
+            var mp3 = Path.Combine(Root, "tmp", SayFile(Interlocked.Increment(ref sayNo)));   // unambiguous: do not overwrite waiting calls (ring, F7)
             double sec;
             var voice = tx.Voice ?? (tx.Pilot ? Cfg.PilotVoice : StationTx(tx) ? GciVoice(tx.Station) : VoiceFor(tx.Role, tx.Station));            if (tx.Voice == null && !tx.Pilot && wbPilot && !voice.StartsWith("el:") && Warbirds.Voice(tx.Role, tx.Station, Cfg.Voices, Installed) is { } wv) voice = wv;
             wbPilot |= StationTx(tx) && Ops.Early;   // A6: before 1970 the stations sound like the tube radio (SCR-522 filter)
@@ -708,38 +750,46 @@ static partial class Program
     }
 
     /// Piper warm (V7): one process per voice and pace, model stays loaded (215 instead of 470 ms per call, ~100 MB per process,
-    /// at most 4, the longest unused one goes). If one jams -> false, then individually as before.
+    /// at most 4 (SynthWorkers + 2 with several workers), the longest unused one goes). If one jams -> false, then individually as before.
     static readonly Dictionary<string, (Process P, DateTime Used)> Pipers = new();
+    static readonly ConcurrentDictionary<string, object> PiperLocks = new();   // F3: one lock per warm process, several synth workers use different voices at the same time
     static bool PiperWarm(string model, string scale, string sil, string text, string wav)
     {
         var key = model + "|" + scale + "|" + sil;
-        lock (Pipers)   // ponytail: one lock for all voices (synth runs in the SpeakLoop, ATIS rarely), one lock per voice if needed
+        lock (PiperLocks.GetOrAdd(key, _ => new object()))
         {
             try
             {
-                if (!Pipers.TryGetValue(key, out var e) || e.P.HasExited)
+                Process? p;
+                lock (Pipers) p = Pipers.TryGetValue(key, out var e) && !e.P.HasExited ? e.P : null;
+                if (p == null)
                 {
-                    if (Pipers.Count >= 4 && Pipers.MinBy(x => x.Value.Used) is var old) { Stop(old.Value.P); Pipers.Remove(old.Key); }
+                    lock (Pipers)
+                        while (Pipers.Count >= Math.Max(4, Math.Clamp(Cfg.SynthWorkers, 1, 8) + 2) && Pipers.Where(x => x.Key != key).OrderBy(x => x.Value.Used).FirstOrDefault() is { Key: not null } old)
+                        {
+                            if (!Monitor.TryEnter(PiperLocks.GetOrAdd(old.Key, _ => new object()))) break;   // in use by another worker: keep it, one more for a moment
+                            try { Stop(old.Value.P); Pipers.Remove(old.Key); } finally { Monitor.Exit(PiperLocks[old.Key]); }
+                        }
                     var psi = new ProcessStartInfo(Path.Combine(Root, "tools", "piper", "piper.exe"))
                     {
                         UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true,
                         RedirectStandardError = true, StandardInputEncoding = new System.Text.UTF8Encoding(false),
                     };
                     foreach (var a in new[] { "--model", model, "--length_scale", scale, "--sentence_silence", sil, "--json-input", "-q" }) psi.ArgumentList.Add(a);
-                    e.P = Process.Start(psi)!;
-                    Background(e.P);   // onnxruntime takes all cores: DCS frames first
-                    e.P.ErrorDataReceived += (_, _) => { };
-                    e.P.BeginErrorReadLine();
+                    p = Process.Start(psi)!;
+                    Background(p);   // onnxruntime takes all cores: DCS frames first
+                    p.ErrorDataReceived += (_, _) => { };
+                    p.BeginErrorReadLine();
                 }
-                Pipers[key] = (e.P, Clock);
-                e.P.StandardInput.WriteLine(JsonSerializer.Serialize(new { text, output_file = wav }));
-                e.P.StandardInput.Flush();
-                var done = e.P.StandardOutput.ReadLineAsync();   // Piper reports the finished file
+                lock (Pipers) Pipers[key] = (p, Clock);
+                p.StandardInput.WriteLine(JsonSerializer.Serialize(new { text, output_file = wav }));
+                p.StandardInput.Flush();
+                var done = p.StandardOutput.ReadLineAsync();   // Piper reports the finished file
                 if (done.Wait(20000) && done.Result != null) return true;
-                Stop(e.P);
+                Stop(p);
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { Trace("FEHLER", $"Piper warm {Path.GetFileName(model)}: {ex.GetType().Name}: {ex.Message}"); }
-            Pipers.Remove(key);
+            lock (Pipers) Pipers.Remove(key);
             return false;
         }
         static void Stop(Process p) { try { p.Kill(); } catch (Exception) { } }
@@ -849,6 +899,26 @@ static partial class Program
     /// Forum (oz555): ExternalAudio at Normal, not High: its start (0.3 s CPU on 21 threads) ran above DCS and triggered SimShaker's touchdown loop on every call. whisper/piper/ffmpeg: DCS frames first.
     internal static ProcessPriorityClass ChildPriority(string exe) => exe.Contains("ExternalAudio") ? ProcessPriorityClass.Normal : ProcessPriorityClass.BelowNormal;
 
+    /// F7 (review no. 14): say files in a ring of SaySlots (a call older than its MaxAge is never still waiting when its slot comes round again), not one new file per call
+    internal const int SaySlots = 200;
+    static int sayNo;
+    static string SayFile(int n) => $"say{(n - 1) % SaySlots + 1}.mp3";
+    /// F7 (review no. 14): at the start, the say files of earlier runs go (the ring starts at say1 again); other tmp files stay (cache, srs, ptt are reused by name).
+    internal static void CleanTmp(string dir)
+    {
+        try { foreach (var f in Directory.GetFiles(dir, "say*.*")) if (Regex.IsMatch(Path.GetFileName(f), @"^say\d+\.(?:mp3|wav)$", RegexOptions.IgnoreCase)) try { File.Delete(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+    /// F7 (review no. 14): atc-log.txt / crash-log.txt over max bytes move to .old.txt at the start (one generation, like atc-debug.txt).
+    internal static void RotateLog(string path, long max)
+    {
+        try { if (new FileInfo(path) is { Exists: true } fi && fi.Length > max) File.Move(path, Path.ChangeExtension(path, ".old.txt"), true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// F7 (review no. 8): longest run of a child process (ms); a hanging one is killed so speech output and recognition go on.
+    internal static int RunTimeoutMs = 120_000;
+
     /// Run with stderr (GPU1: whisper's device list).
     static (string stdout, int exit, string stderr) RunErr(string exe, string? stdin, params string[] args)
     {
@@ -860,8 +930,16 @@ static partial class Program
             try { p.PriorityClass = ChildPriority(exe); } catch (Exception) { }
             if (stdin != null) { p.StandardInput.WriteLine(stdin); p.StandardInput.Close(); }
             var err = p.StandardError.ReadToEndAsync();
-            var o = p.StandardOutput.ReadToEnd();
-            p.WaitForExit();
+            var outTask = p.StandardOutput.ReadToEndAsync();
+            if (!p.WaitForExit(RunTimeoutMs))   // F7 (review no. 8): hanging child (piper, whisper, ffmpeg, ExternalAudio) no longer blocks the queue for good
+            {
+                try { p.Kill(true); } catch (Exception) { }
+                Console.WriteLine(L($"      {Path.GetFileName(exe)} nach {RunTimeoutMs / 1000} s ohne Ende abgebrochen", $"      {Path.GetFileName(exe)} stopped after {RunTimeoutMs / 1000} s without finishing"));
+                Trace("FEHLER", $"{Path.GetFileName(exe)} nach {RunTimeoutMs} ms abgebrochen (Zeitlimit)");
+                return ("", -1, "");
+            }
+            p.WaitForExit();   // also waits for the redirected streams
+            var o = outTask.Result;
             if (p.ExitCode != 0 && exe == Ffmpeg) Console.WriteLine($"      ffmpeg: {err.Result.Trim()}");
             // LA24 (log: "Could not connect" every 33 s as FEHLER, crash dump of ExternalAudio itself): SRS unreachable once until the next success, own crash as one line
             bool down = o.Contains("Could not connect"), first = down && !srsDown;

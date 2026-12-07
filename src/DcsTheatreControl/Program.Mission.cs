@@ -94,8 +94,15 @@ static partial class Program
     static void MissionGap(double sec)
     {
         if (sec < missionSec && Atis.Count > 0) { Atis.Clear(); Log("[ATIS] neue Mission (Laufzeit zurückgesprungen) -> Kennungen neu"); }
-        if (sec < missionSec) { DropMissionOpts(); Tower.Sky = null; Carrier.NewMission(); Ops.NewMission(); Flights.Reset(); }   // unit ids are reused in the new mission: Flights.Reset also clears Abm; new mission: weather of the old one is gone   // Review l4: R229 "99" state reset per ship
+        if (sec < missionSec) { DropMissionOpts(); Tower.Sky = null; Carrier.NewMission(); Ops.NewMission(); Flights.Reset(); NewMissionState(); Tower.NewMission(); }   // unit ids are reused in the new mission: Flights.Reset also clears Abm; new mission: weather of the old one is gone   // Review l4: R229 "99" state reset per ship
         missionSec = sec;
+    }
+
+    /// F7: state of the old mission that would carry over (same group names, new units): AI traffic, holds and queues, carrier turn, JTAC console line.
+    static void NewMissionState()
+    {
+        aiSent.Clear(); lastAiStart.Clear(); AiCallsign.Clear(); aiStage.Clear(); AiGid.Clear(); ArrQueue.Clear(); AiFuel.Clear(); Holds.Clear();
+        boatInWind.Clear(); boatTurnAt.Clear(); JtacSeen.Clear();
     }
 
     /// J/Q/N lines of the state file (JTAC-PLAN, interface mission-app): J;id;kind;cs;side;x;z;alt;freq;mod;code;alive  Q;id;group;type;count;x;z;alt;moving;flak;mgrs;lat;lon;fx;fz  N;side;name;x;z

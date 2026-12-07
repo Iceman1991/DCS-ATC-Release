@@ -526,6 +526,15 @@ for _ = 1, 40 do T = T + 0.05; fire({ id = world.event.S_EVENT_HIT, initiator = 
 local nHit = 0; for _, x in ipairs(events) do if x:find("^X;hit;Viper;") then nHit = nHit + 1 end end
 assert(nHit >= 1 and nHit <= 3, "Treffer-Drossel (R382): " .. nHit .. " X;hit in 2 s")
 fire({ id = world.event.S_EVENT_KILL, initiator = vip, target = low }); assert(has("X;kill;Viper;Viper;Bandit1;;FA-18C_hornet;1;1"), "X;kill fehlt")
+-- F7 (review no. 10): app not running (no fresh alive heartbeat) -> no event file per event (SESSION/CFG still go out); the main timer survives a failing lfs.dir
+do
+  local attr, n0 = lfs.attributes, #events
+  lfs.attributes = function() return nil end
+  DCSTC._heart.t = -1e9   -- the alive check is cached for 1 s
+  fire({ id = 31, initiator = { getPoint = function() return { x = 1, y = 0, z = 2 } end } })   -- chute down: one plain event line
+  assert(#events == n0, "F7: Ereignis ohne laufende App geschrieben: " .. tostring(events[#events]))
+  lfs.attributes = attr; DCSTC._heart.t = -1e9
+end
 landX = 30000   -- R361: Viper (x 60000) over land, P1 (x 0) over water
 fire({ id = world.event.S_EVENT_EJECTION, initiator = vip }); assert(has("X;eject;Viper;Viper;60000;0;0"), "X;eject fehlt")
 fire({ id = world.event.S_EVENT_PILOT_DEAD, initiator = low }); fire({ id = world.event.S_EVENT_PILOT_DEAD, initiator = vip })
@@ -1030,6 +1039,16 @@ do
   assert(stale(info) == 1, "Eigener Alias warnt nicht")
   DCSATC, DCSATC_OPTIONS, DCSATC_CONFIG, DCSTC_CONFIG = nil, nil, nil, nil
   env.info = realInfo
+end
+-- F7 (review no. 10): the main timer survives a failing lfs.dir (TEMP folder gone); at the end, its extra timer runs would shift the queue order above
+do
+  local dir0 = lfs.dir
+  lfs.dir = function() error("TEMP-Ordner weg") end
+  local ok, err = pcall(run, T + 0.5)
+  lfs.dir = dir0
+  assert(ok, "F7: Hauptzeitgeber wirft bei Fehler in lfs.dir: " .. tostring(err))
+  files["0000000001-0.out"] = "0|5|F7"; run(T + 0.5)
+  assert(not files["0000000001-0.out"], "F7: Hauptzeitgeber nach Fehler in lfs.dir tot")
 end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}

@@ -114,7 +114,7 @@ partial class Ops
         int leg = sternLeg;
         if (stern) SternStep(g.Lead, t);
         bool done = stern && sternLeg == 2 && d < 3 * NM, turnIn = stern && leg == 0 && sternLeg == 1;
-        if (done || d < (stern ? 1 : 3) * NM)
+        if ((done || d < (stern ? 1 : 3) * NM) && Math.Abs(g.Lead.AltMsl - t.AltMsl) < 5000 * Ft)   // F7 (review no. 12): like the AWACS "merged" (R118), not 10,000 ft apart
         {
             TacEnd(done ? "im Heck des Ziels" : "merged", done ? "on the target's tail" : "merged", now);
             if (g.Ids!.Any(id => now - mergeTold.GetValueOrDefault(id, -1e9) < 180)) return null;
@@ -232,6 +232,11 @@ partial class Ops
             }
             var after = Run(o4, tel with { X = x, Z = z }, new[] { Mig(x, z, 90) }, 401, 440);
             check(flown.Count(c => c.Contains("merged")) == 1 && flown.Any(c => c.EndsWith("judy?")) && flown.Any(c => c.EndsWith("call tally.")) && after.Count == 0, $"A3a nach Ansage geflogen -> merged: {string.Join(" | ", flown)} / {string.Join(" | ", after)}");
+            // F7 (review no. 12): tactical control called "merged" inside 1-3 NM without looking at the altitude (the AWACS "merged" call checks 5000 ft, R118)
+            Fresh(); var o12 = new Ops(); Say(o12, "request vectors", tel, cross);
+            var hi12 = Run(o12, tel, new[] { Mig(1 * NM, 0, 90, 200, 6096 + 10000 * Ft) }, 1, 30);
+            var lo12 = Run(o12, tel, new[] { Mig(1 * NM, 0, 90, 200, 6096 + 3000 * Ft) }, 31, 32);
+            check(!hi12.Any(c => c.Contains("merged")) && lo12.Count(c => c.Contains("merged")) == 1, $"F7 A3 merged nur unter 5000 ft Höhenunterschied: {string.Join(" | ", hi12)} / {string.Join(" | ", lo12)}");
             // A3b stern conversion, flown with a 6 deg/s turn (about 3 g): ends inside 3 NM in the rear 60 degree cone of the target; TAS 280 m/s against 180
             var fast = tel with { Ias = 200 };
             (bool Ok, string Say) Stern(string ask, double tx, double tz, double tdeg, double own = 0)

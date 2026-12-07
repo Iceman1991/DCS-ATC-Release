@@ -107,7 +107,7 @@ class Carrier
     static readonly Dictionary<string, int> said = new();   // R229: last case announced via "99", per ship
     static readonly HashSet<string> deckDelta = new();   // R276: ships for which "99, signal Delta" (deck delayed) has been said, until the next Charlie
     /// Review l4: new mission or restart (Program.MissionGap): forget the "99" state per ship.
-    public static void NewMission() { said.Clear(); deckDelta.Clear(); }
+    public static void NewMission() { said.Clear(); deckDelta.Clear(); aiPass.Clear(); aiBall.Clear(); }   // F7: AI passes/ball calls of the old mission
 
     static Ops.Call Say(string station, string text, Boat b) => new("Carrier", station, text, StationFreqs.TryGetValue(station, out var f) ? f : b.Freq);
     /// #13 (issue): own frequency per carrier station from frequencies.jsonc ("Carrier": { "Marshal": 285.0, "Tower": 308.0, ... }), for all carriers; empty = all on the carrier frequency.
@@ -827,6 +827,8 @@ class Carrier
         return res;
     }
 
+    internal static void SeedAiState() { aiPass[1] = (true, 1, false); aiBall[1] = 1; }   // MissionResetTest
+    internal static int AiStateCount => aiPass.Count + aiBall.Count;
     static readonly Dictionary<int, int> aiBall = new();   // AI -> 1 ball reported, 2 bolter reported (once per approach)
     /// Aircraft type -> (name on the radio, tank capacity in lb) for the ball call; ponytail: carrier types only, otherwise without fuel state
     internal static (string Name, double Lb) CvType(string type) =>

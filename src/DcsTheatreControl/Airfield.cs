@@ -334,7 +334,7 @@ public class Airfield
     public bool PatternOk(string rw) => Charted || SideFt(rw, Hand(rw) == "right hand" ? -1 : 1) <= PatternFt - 500;
 
     // ------------------------------------------------------------------ Kutaisi (UGKO), kneeboard charts
-    public static Airfield Kutaisi()
+    public static Airfield Kutaisi(bool chart = true)
     {
         double t07x = -285234.1, t07z = 682655.1, t25x = -284545.3, t25z = 685049.4;
         double len = Math.Sqrt((t25x - t07x) * (t25x - t07x) + (t25z - t07z) * (t25z - t07z));
@@ -344,7 +344,7 @@ public class Airfield
         {
             Name = "Kutaisi", X = cx, Z = cz, Elev = 45, MagVar = 6, Main = "25",   // DCS getRunways: "25"
             Ends = { new("07", t07x, t07z, h07, len, cx, cz), new("25", t25x, t25z, h07 + 180, len, cx, cz) },
-        }.ApplyChart();
+        } is var k && chart ? k.ApplyChart() : k;
     }
 
     // ------------------------------------------------------------------ Kneeboard chart data (charts/caucasus.jsonc, PLATZVERFAHREN-PLAN.md)
@@ -375,7 +375,7 @@ public class Airfield
         if (a.TryGetProperty("pattern_ft", out var p)) PatternFt = p.GetDouble();
         if (a.TryGetProperty("arrdep_max_ft", out var m)) MaxFt = m.GetDouble();
         if (a.TryGetProperty("ctr_top_ft", out var ct)) ctrTopFt = ct.GetDouble();
-        if (a.TryGetProperty("crp", out var crp)) foreach (var c in crp.EnumerateObject()) Crp[c.Name] = Pos(c.Value);
+        if (a.TryGetProperty("crp", out var crp)) foreach (var c in crp.EnumerateObject()) Crp[c.Name] = Pos(c.Value, c.Name);
         if (a.TryGetProperty("exit_only", out var eo)) ExitOnly = eo.EnumerateArray().Select(v => v.GetString()!).ToHashSet();
         if (a.TryGetProperty("notes", out var nt)) Notes = nt.EnumerateArray().Select(v => v.GetString()!).ToList();
         foreach (var (key, set) in new (string, Action<string>)[] { ("land_rwy", v => LandRwy = v), ("dep_rwy", v => DepRwy = v) })
@@ -386,6 +386,9 @@ public class Airfield
         if (a.TryGetProperty("rwy", out var rwy))
             foreach (var r in rwy.EnumerateObject())
             {
+                if (Ends.Count > 0 && Ends.All(e => e.Name != r.Name) && !ChartNotes.Any(n => n.StartsWith($"{Name}: \"rwy\": \"{r.Name}\"")))   // F7 (review no. 9): "7L" for "07L" was ignored silently
+                    ChartNotes.Add($"{Name}: \"rwy\": \"{r.Name}\" " + L($"gibt es auf diesem Platz nicht ({string.Join(", ", Ends.Select(e => e.Name))}), Eintrag wird nicht benutzt",
+                                                                               $"is not a runway of this airfield ({string.Join(", ", Ends.Select(e => e.Name))}), entry not used"));
                 if (r.Value.TryGetProperty("hand", out var h)) HandOf[r.Name] = h.GetString() is "left" or "right" ? h.GetString() + " hand" : throw new FormatException($"{Name} {r.Name}: \"hand\": \"{h.GetString()}\" (left or right)");
                 if (r.Value.TryGetProperty("side", out var sd)) SideOf[r.Name] = sd.GetString()!;
                 if (r.Value.TryGetProperty("initial_nm", out var ini)) InitialNm[r.Name] = ini.GetDouble();
@@ -461,11 +464,11 @@ public class Airfield
     }
 
     /// Point as printed ("42°15.924'N 042°30.086'E") or DCS [x, z].
-    static (double X, double Z) Pos(JsonElement v)
+    static (double X, double Z) Pos(JsonElement v, string what = "")   // what: name of the point for the error message (F7)
     {
         if (v.ValueKind == JsonValueKind.Array) return (v[0].GetDouble(), v[1].GetDouble());
         var m = Regex.Match(v.GetString()!, @"(\d+)°([\d.]+)'([NS])\s+(\d+)°([\d.]+)'([EW])");
-        if (!m.Success) throw new FormatException("Kartenkoordinate: " + v.GetString());
+        if (!m.Success) throw new FormatException((what == "" ? "" : $"\"{what}\": ") + "Kartenkoordinate: " + v.GetString());
         double D(int i) => double.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
         return Ll2Xz((D(1) + D(2) / 60) * (m.Groups[3].Value == "S" ? -1 : 1), (D(4) + D(5) / 60) * (m.Groups[6].Value == "W" ? -1 : 1));
     }
@@ -557,12 +560,17 @@ public class Airfield
 
     /// Chart entries of the last Load that failed with the runways known (airfield, message); those airfields are loaded without chart data.
     public static readonly List<(string Name, string Message)> ChartFaults = new();
+    /// F7 (review no. 9): chart entries that were used but name something this airfield does not have (runway "7L" for "07L"); logged, the rest of the entry counts.
+    public static readonly List<string> ChartNotes = new();
 
     /// File from the mission script: "A;Name;x;z;elev" followed by "R;Name;course;x;z;length". Kutaisi always from the map, Caucasus airfields with chart data get it (ApplyChart).
     public static List<Airfield> Load(string? file)
     {
-        ChartFaults.Clear();
-        var list = new List<Airfield> { Kutaisi() };
+        ChartFaults.Clear(); ChartNotes.Clear();
+        Airfield kut;
+        try { kut = Kutaisi(); }   // F7 (review no. 9): a faulty Kutaisi entry (wrong runway) ended the program at the start
+        catch (Exception e) { ChartFaults.Add(("Kutaisi", e.Message)); kut = Kutaisi(false); }
+        var list = new List<Airfield> { kut };
         if (file == null || !File.Exists(file)) return list;
         string? name = null;
         double ax = 0, az = 0, el = 0;

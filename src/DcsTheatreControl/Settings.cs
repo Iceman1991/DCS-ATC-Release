@@ -773,6 +773,8 @@ static class Settings
         Row(L("API-Schlüssel", "API key"), apiKey);
         var apiModel = Field(cfg.AsrApiModel);
         Row(L("API-Modell", "API model"), apiModel);
+        var llm = Check(L("Nicht verstandene Rufe von einem KI-Modell einem Funkrad-Eintrag zuordnen lassen (statt \"say again\")", "Let an AI model map calls that were not understood onto a radio wheel entry (instead of \"say again\")"), cfg.LlmFallback);   // F2 (#81)
+        Note(L("Das Transkript, Platz, Phase und die passenden Funkrad-Einträge gehen dabei an den Anbieter (LlmApiUrl, Standard OpenAI, Schlüssel wie oben). Modell und Adresse in der config.jsonc.", "The transcript, airfield, phase and the matching radio wheel entries are sent to the provider (LlmApiUrl, default OpenAI, key as above). Model and URL in config.jsonc."));
         Group(L("Lagekarte im Browser *", "Situation map in the browser *"));
         var port = Field(cfg.MapPort.ToString(), 100);
         Row(L("Port (0 = aus)", "Port (0 = off)"), port);
@@ -831,7 +833,7 @@ static class Settings
                 ("KneeboardPages", J(knee.Checked), "DebugLog"), ("F10Drawings", J(f10.Checked), "KneeboardPages"),("AiFlightRadiusNm", D(aiNm.Value), "AiFlightComms"), ("AiOwnWingmen", J(wingmen.Checked), "AiFlightRadiusNm"), ("TankerVectors", J(tvec.Checked), "AiOwnWingmen"),
                 ("AiFollowAwacs", J(follow.Checked), "AiFlightComms"), ("Modulation", J(modu.Text), "AwacsNewGroupNm"), ("Coalition", side.SelectedIndex == 1 ? "1" : "2", "Modulation"),
                 ("WheelSize", D(wsize.Value / 100), "WheelButton"), ("SrsListen", J(listen.Checked), "AiChatter"), ("SrsAutoConnect", J(auto.Checked), "SrsListen"), ("SrsStart", J(srsStart.Checked), "SrsPath"),
-                ("AsrGpu", J(gpu.Checked), "DebugLog"), ("AsrApiUrl", J(apiUrl.Text.Trim()), "AsrGpu"), ("AsrApiKey", J(apiKey.Text.Trim()), "AsrApiUrl"), ("AsrApiModel", J(apiModel.Text.Trim()), "AsrApiKey"),
+                ("AsrGpu", J(gpu.Checked), "DebugLog"), ("AsrApiUrl", J(apiUrl.Text.Trim()), "AsrGpu"), ("AsrApiKey", J(apiKey.Text.Trim()), "AsrApiUrl"), ("AsrApiModel", J(apiModel.Text.Trim()), "AsrApiKey"), ("LlmFallback", J(llm.Checked), "AsrApiModel"),
                 ("ElevenLabsKey", J(elKey.Text.Trim()), "PilotVoice"),
                 ("MapPort", mapPort.ToString(), "DebugLog"), ("MapLan", J(lan.Checked), "MapPort"), ("UpdateCheck", J(updAuto.Checked), "DebugLog"),
             };

@@ -709,6 +709,7 @@ So funktionieren die Werte:
 | `"RadioText"` | `true` | Funksprüche auch als DCS-Text im Bild. Zahlen stehen dort als Ziffern (heading 045, 251.5, Enfield 1-1), die Stimme spricht sie weiter Ziffer für Ziffer. `false` = nur Stimme; Hinweise von DCS Theatre Control kommen weiter als Text. |
 | `"Volume"` | `0.6` | Lautstärke der Lotsen in SRS (0–1). Senken, wenn die Stimmen zu laut sind. |
 | `"ElevenLabsSpeed"` | `1.1` | Standard-Tempo der ElevenLabs-Stimmen ohne eigenes Tempo, unabhängig von `SpeechRate`: 1 = ElevenLabs-Normal, größer = schneller. Nur in der Config; das Tempo je Rolle steht in der Stimmentabelle (0,80 bis 1,50) und wird als `"id@1.3"` in `ElevenVoices` gespeichert. |
+| `"SynthWorkers"` | `1` | Wie viele Funksprüche gleichzeitig erzeugt werden (1 bis 8). `1` = nacheinander wie bisher, richtig für Piper auf einem schwachen PC. Auf vollen Servern oder mit ElevenLabs-Stimmen 3 bis 4: eine Tower-Antwort wartet dann nicht mehr, bis ein langes AWACS-Bild fertig erzeugt ist. Auf einer Frequenz bleibt die Reihenfolge immer erhalten. Nur in der Config, wirkt nach einem Neustart. |
 | `"SpeechRate"` | `0.85` | Sprechtempo: 1 = Piper-Standard, kleiner = schneller, größer = langsamer. Der Regler im Einstellungsfenster geht von 0,70 bis 1,50. Alle Stimmen sind auf dasselbe Tempo abgeglichen. |
 | `"ReplyPause"` | `1.5` | Sekunden Pause zwischen zwei Sprüchen auf einer Frequenz (Pilot → Lotse → Readback). Regler im Einstellungsfenster: 0–5 s. |
 
@@ -3351,6 +3352,12 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `AsrApiUrl` | `""` | Spracherkennung über einen OpenAI-kompatiblen Dienst statt des lokalen Whisper, z. B. `"https://api.openai.com/v1/audio/transcriptions"` oder ein Whisper-Server auf einem anderen PC mit Grafikkarte. `""` = lokal. Fällt der Dienst aus, wird dieser Spruch lokal erkannt; nach drei Fehlern in Folge läuft der Rest der Sitzung lokal. Alles, was auf den abgehörten Frequenzen gesprochen wird, geht an diesen Dienst. |
 | `AsrApiKey` | `""` | Schlüssel für `AsrApiUrl` (als `Bearer`). Leer für einen Server ohne Schlüssel. |
 | `AsrApiModel` | `"whisper-1"` | Modellname bei `AsrApiUrl`, z. B. `"whisper-1"` oder `"gpt-4o-mini-transcribe"`. |
+| `LlmFallback` | `false` | Für Rufe an den Platzlotsen, die DCS Theatre Control nicht versteht: statt „say again“ ordnet ein KI-Modell den Ruf einem Funkrad-Eintrag zu, der gerade passt (dieselbe Liste wie im Funkrad). Über `LlmMinConfidence` läuft der Eintrag genau wie aus dem Funkrad, sonst bleibt es bei „say again“. Das Modell kann keine Freigabe erfinden, es wählt nur aus den vorhandenen Einträgen. Jeder Fall steht als `[LLM]`-Zeile im Log. **Datenschutz:** das Transkript, Platz, Phase und die Einträge gehen an den Anbieter von `LlmApiUrl`. |
+| `LlmApiUrl` | `"https://api.openai.com/v1/chat/completions"` | OpenAI-kompatibler Chat-Endpunkt, auch ein eigener Server. |
+| `LlmApiKey` | `""` | Schlüssel für `LlmApiUrl`. Leer = der `AsrApiKey`. |
+| `LlmModel` | `"gpt-6-luna"` | Modellname. Ein kleines Modell reicht, es läuft nur bei nicht verstandenen Rufen. |
+| `LlmMinConfidence` | `0.6` | Mindest-Sicherheit des Modells (0 bis 1). |
+| `LlmTimeoutMs` | `3000` | Antwortet das Modell nicht in dieser Zeit (Millisekunden), kommt „say again“. |
 | `UpdateCheck` | `true` | Beim Start einmal bei GitHub nach einem neueren Release fragen (nur Hinweis, geladen wird aus dem Einstellungsfenster). `false` für Dedicated Server oder PC ohne Internet. |
 | `KneeboardPages` | `true` | Kneeboard-Seiten bei Missionsstart nach `Saved Games\DCS\Kneeboard` (jede Karte, Sprache der Oberfläche), siehe [Kneeboard-Seiten](#kneeboard-seiten). |
 | `F10Drawings` | `true` | Kontrollzonen, Meldepunkte und benannte Routen bei Missionsstart auf die F10-Karte zeichnen, siehe [Zeichnungen auf der F10-Karte](#zeichnungen-auf-der-f10-karte). |

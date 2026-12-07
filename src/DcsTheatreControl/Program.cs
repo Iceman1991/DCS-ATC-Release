@@ -48,6 +48,7 @@ public class Config
     public Dictionary<string, string> ElevenVoices { get; set; } = new();   // role -> ElevenLabs voice_id ("id1|id2": one per station), "" or missing = Piper voice from Voices; fallback on errors/quota
     public string PilotVoice { get; set; } = "en_US-joe-medium";   // speaks your menu/wheel requests, "" = off
     public double ElevenLabsSpeed { get; set; } = 1.1;   // ElevenLabs speaking rate (own, independent of SpeechRate): 1 = ElevenLabs normal, larger = faster; above 1.2 the rest is done by ffmpeg atempo
+    public int SynthWorkers { get; set; } = 1;   // F3 (#85): calls synthesized at the same time (1-8); 1 = one after another (Piper on a weak PC), 3-4 for ElevenLabs/cloud voices on busy servers; per frequency always one after another
     public bool RadioFx { get; set; } = true;          // Radio sound on/off (style: RadioFxStyle)
     public string RadioFxStyle { get; set; } = "realistic";   // radio sound: classic | realistic | strong | extreme; unknown = realistic
     public double[] RadioFxBand { get; set; } = { 300, 2700 };   // radio effect band in Hz [low cut 100-1000, high cut 1500-5000], two filter stages each; invalid = default
@@ -75,6 +76,12 @@ public class Config
     public string AsrApiUrl { get; set; } = "";        // #11: speech recognition over an OpenAI-compatible endpoint (.../v1/audio/transcriptions: cloud or a whisper server on another PC), "" = local whisper; on errors local
     public string AsrApiKey { get; set; } = "";        // #11: Bearer key for AsrApiUrl ("" = none, e.g. own server)
     public string AsrApiModel { get; set; } = "whisper-1";   // #11: model name at AsrApiUrl
+    public bool LlmFallback { get; set; } = false;    // F2 (#81): call not understood ("say again") -> an OpenAI-compatible model maps it onto a radio wheel entry that fits now; off = as before
+    public string LlmApiUrl { get; set; } = "https://api.openai.com/v1/chat/completions";   // F2: chat completions endpoint (cloud or own server)
+    public string LlmApiKey { get; set; } = "";        // F2: Bearer key, "" = the AsrApiKey
+    public string LlmModel { get; set; } = "gpt-6-luna";   // F2: small model is enough, it only runs for calls that were not understood
+    public double LlmMinConfidence { get; set; } = 0.6;   // F2: below it "say again" as before
+    public int LlmTimeoutMs { get; set; } = 3000;      // F2: slower = "say again"
     public bool UpdateCheck { get; set; } = true;      // ask GitHub at start whether a newer release exists (log line, button in the settings window); nothing is downloaded without the button
     public bool KneeboardPages { get; set; } = true;   // kneeboard pages into Saved Games\DCS\Kneeboard on mission start (every map, interface language)
     public bool F10Drawings { get; set; } = true;      // control zones, reporting points and named routes drawn on the F10 map on mission start (Program.DrawLine)
@@ -207,7 +214,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS Theatre Control erneut starten.", "\nCorrect the file, save it and restart DCS Theatre Control.");
@@ -294,6 +301,8 @@ static partial class Program
 
         StartSrs();
         Directory.CreateDirectory(Path.Combine(Root, "tmp"));
+        CleanTmp(Path.Combine(Root, "tmp"));   // F7 (review no. 14)
+        RotateLog(Path.Combine(Root, "atc-log.txt"), 5_000_000); RotateLog(Path.Combine(Root, "crash-log.txt"), 1_000_000);
         SrsListener.UseOpusFrom(Cfg.SrsPath);
         if (args.Contains("--srs-test"))   // log radio calls via SRS (without DCS)
         {
@@ -471,7 +480,7 @@ static partial class Program
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
     /// Non-empty "AsrApiKey" value in serialized config text -> to ("" in the zip's config.jsonc, "***" in logs); empty stays empty (shows whether a key is set)
-    internal static string MaskKey(string text, string to) => Regex.Replace(text, "(\"(?:AsrApiKey|ElevenLabsKey)\"\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)+\"", m => m.Groups[1].Value + "\"" + to + "\"");
+    internal static string MaskKey(string text, string to) => Regex.Replace(text, "(\"(?:AsrApiKey|ElevenLabsKey|LlmApiKey)\"\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)+\"", m => m.Groups[1].Value + "\"" + to + "\"");
     /// Remove the key from a log file in place (only written if it occurs); never throws
     internal static void ScrubKey(string file, string key)
     {
@@ -849,14 +858,24 @@ static partial class Program
 
     static void TelemetryLoop()
     {
-        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, Cfg.TelemetryPort));
+        UdpClient udp;
+        try { udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, Cfg.TelemetryPort)); }
+        catch (SocketException e)   // F7: port taken (second instance, other tool): no telemetry, but no crash either
+        {
+            Log(L($"[Telemetrie] Port {Cfg.TelemetryPort} nicht verfügbar ({e.SocketErrorCode}), ohne Telemetrie weiter. TelemetryPort in config.jsonc ändern oder das andere Programm schließen.",
+                  $"[Telemetry] port {Cfg.TelemetryPort} not available ({e.SocketErrorCode}), going on without telemetry. Change TelemetryPort in config.jsonc or close the other program."));
+            return;
+        }
+        using var _ = udp;
         var ep = new IPEndPoint(IPAddress.Any, 0);
         bool first = true;
         var prev = new Dictionary<int, (double X, double Z, DateTime T)>();
         double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
         while (true)
         {
-            var msg = System.Text.Encoding.UTF8.GetString(udp.Receive(ref ep));
+            string msg;
+            try { msg = System.Text.Encoding.UTF8.GetString(udp.Receive(ref ep)); }
+            catch (SocketException e) { Trace("FEHLER", $"Telemetrie: {e.SocketErrorCode} {e.Message}"); Thread.Sleep(100); continue; }   // F7: e.g. ConnectionReset after an ICMP message; the loop goes on
             try
             {
                 if (msg.StartsWith("S;"))
