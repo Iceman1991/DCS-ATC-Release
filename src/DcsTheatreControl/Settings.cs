@@ -627,6 +627,15 @@ static class Settings
         Row(L("Bahnbefeuerung (nachts)", "Runway lights (at night)"), light);
         var notam = Check(L("Zufällige NOTAMs (ILS aus, Bahn gesperrt, Vogelschlag)", "Random NOTAMs (ILS out, runway closed, bird activity)"), cfg.RandomNotams);
         var watch = Check(L("Luftraum überwachen (Kontrollzonen, Verstöße, Debriefing)", "Watch airspace (control zones, deviations, debriefing)"), cfg.AirspaceWatch);
+        Group(L("Träger", "Carrier"));
+        string[] cvModes = { "flex", "cyclic" };
+        var cvOps = Combo(new[] { L("Recovery auf Abruf (Träger dreht bei Bedarf in den Wind)", "Recovery on demand (ship turns into the wind when needed)"), L("Feste Recovery-Fenster (Cyclic Ops)", "Fixed recovery windows (cyclic ops)") },
+                          string.Equals(cfg.CarrierOps?.Trim(), "cyclic", StringComparison.OrdinalIgnoreCase) ? 1 : 0);
+        Row(L("Träger-Betrieb", "Carrier operations"), cvOps);
+        var cvCycle = new Slider(30, 180, 15, Math.Clamp(cfg.CarrierCycle, 30, 180), "0' min'");
+        Row(L("Recovery-Fenster alle", "Recovery window every"), cvCycle);
+        var cvLen = new Slider(10, 60, 5, Math.Clamp(cfg.CarrierWindowLength, 10, 60), "0' min'");
+        Row(L("Fensterlänge", "Window length"), cvLen);
 
         Page("AWACS");
         Group(L("Lagebild", "Picture"));
@@ -831,6 +840,7 @@ static class Settings
                 ("AiChatter", J(chat.Checked), "ReplyPause"), ("AwacsBullseye", J(bull.Checked), "Coalition"), ("AwacsNewGroupNm", D(awNm.Value), "AwacsBullseye"), ("Atis", J(atis.Checked), "AiChatter"), ("RunwayLights", J(lights[light.SelectedIndex]), "Atis"), ("AltimeterUnit", J(units[unit.SelectedIndex]), "RunwayLights"), ("AiFlightComms", J(modes[combat.SelectedIndex]), "Volume"), ("IffCheck", J(iffc.Checked), "AirspaceWatch"), ("StationPositions", J(spos.Checked), "IffCheck"), ("RandomNotams", J(notam.Checked), "StationPositions"),("AirspaceWatch", J(watch.Checked), "RunwayLights"), ("DebugLog", J(dbg.Checked), "AirspaceWatch"),
                 ("WheelInGame", J(ingames[ingame.SelectedIndex]), "WheelSize"), ("MicName", J(mic.SelectedIndex == 0 ? "" : mic.SelectedIndex > mics.Length ? cfg.MicName : mics[mic.SelectedIndex - 1]), "WheelSize"), ("SrsPath", J(srs.Text.Trim()), "DebugLog"),
                 ("KneeboardPages", J(knee.Checked), "DebugLog"), ("F10Drawings", J(f10.Checked), "KneeboardPages"),("AiFlightRadiusNm", D(aiNm.Value), "AiFlightComms"), ("AiOwnWingmen", J(wingmen.Checked), "AiFlightRadiusNm"), ("TankerVectors", J(tvec.Checked), "AiOwnWingmen"),
+                ("CarrierOps", J(cvModes[cvOps.SelectedIndex]), "OnSpeedAoa"), ("CarrierCycle", D(Math.Round(cvCycle.Value)), "CarrierOps"), ("CarrierWindowLength", D(Math.Round(cvLen.Value)), "CarrierOps"),
                 ("AiFollowAwacs", J(follow.Checked), "AiFlightComms"), ("Modulation", J(modu.Text), "AwacsNewGroupNm"), ("Coalition", side.SelectedIndex == 1 ? "1" : "2", "Modulation"),
                 ("WheelSize", D(wsize.Value / 100), "WheelButton"), ("SrsListen", J(listen.Checked), "AiChatter"), ("SrsAutoConnect", J(auto.Checked), "SrsListen"), ("SrsStart", J(srsStart.Checked), "SrsPath"),
                 ("AsrGpu", J(gpu.Checked), "DebugLog"), ("AsrApiUrl", J(apiUrl.Text.Trim()), "AsrGpu"), ("AsrApiKey", J(apiKey.Text.Trim()), "AsrApiUrl"), ("AsrApiModel", J(apiModel.Text.Trim()), "AsrApiKey"), ("LlmFallback", J(llm.Checked), "AsrApiModel"),
@@ -864,7 +874,7 @@ static class Settings
             try
             {
                 var dcs = Path.Combine(Program.SavedGamesDcs(), "Scripts", "DcsTheatreControl");
-                var ml = string.Join(",", mods.Where(m => m.Box.Checked).Select(m => m.Id).Append("m2").Append("m3").Append("m4"));   // before config.jsonc: its reload reads modules.txt; m2 = list knows jtac, m3 = center, m4 = gci/csar/checkride/wingman/mission (without m4 they count as on)
+                var ml = string.Join(",", mods.Where(m => m.Box.Checked).Select(m => m.Id).Append("m2").Append("m3").Append("m4").Append("m5"));   // before config.jsonc: its reload reads modules.txt; m2 = list knows jtac, m3 = center, m4 = gci/csar/checkride/wingman/mission (without m4 they count as on)
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "modules.txt"), ml);
                 if (Directory.Exists(dcs)) File.WriteAllText(Path.Combine(dcs, "DcsTheatreControlModules.txt"), ml);
                 if (!active.Checked && Directory.Exists(dcs)) File.WriteAllText(offFile, "DCS Theatre Control aus / off: DCS Theatre Control Einstellungen / settings -> DCS Theatre Control aktiv / active\n");

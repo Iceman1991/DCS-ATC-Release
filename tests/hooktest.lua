@@ -117,6 +117,19 @@ local gaveUp = #codes == 2 and logs[#logs]:find('zweite', 1, true)
 os.remove(dlog)
 check(held and answered and early and again and gaveUp, 'Tanker Intent ohne Antwort: 4127 wartet ' .. tostring(held) .. ', Antwort ' .. tostring(answered) .. ', nicht vor 6 s ' .. tostring(early) .. ', neu gesendet ' .. tostring(again) .. ', einmal ' .. tostring(gaveUp) .. ' (' .. #codes .. ')')
 print('OK   Hook Tanker: Intent to refuel ohne wcTanker::onEvent:0 nach 6 s einmal neu gesendet, Ready pre-contact wartet bis dahin')
+-- #88 (rmac7664): runway lighting "unit|airbase id|wMsgLeaderInbound..." -> communicator of the airfield, one dcs.log line per send (sent or error), no numeric id = dropped
+codes, logs = {}, {}
+net.dostring_in = function(env, code) codes[#codes + 1] = { env, code } return '', true end
+nat('l1.nat', 'U7|26|wMsgLeaderInbound') nat('l2.nat', 'U7|Kutaisi|wMsgLeaderInbound') files = { 'l1.nat', 'l2.nat' } clock = clock + 10
+cb.onSimulationFrame()
+local l1 = codes[1] and codes[1][2] or ''
+local lok = #codes == 1 and codes[1][1] == 'server' and l1:find('== "26"', 1, true) and l1:find('event = Message.wMsgLeaderInbound,', 1, true) and l1:find('a:getCommunicator()', 1, true)
+  and #logs == 1 and logs[1]:find('gesendet', 1, true)
+net.dostring_in = function() return 'attempt to index nil', false end
+nat('l3.nat', 'U7|26|wMsgLeaderRequestEnginesLaunch') files = { 'l3.nat' } clock = clock + 10
+cb.onSimulationFrame()
+check(lok and #logs == 2 and logs[2]:find('wMsgLeaderRequestEnginesLaunch: attempt', 1, true), 'Befeuerung nativ: Platz-Communicator, Logzeile je Senden (' .. #codes .. ': ' .. table.concat(logs, ' / ') .. ')')
+print('OK   Hook Befeuerung #88: .nat mit Platz-ID -> Inbound/Request startup an den Communicator des Platzes, je Senden eine Zeile in dcs.log')
 lfs.attributes = function() return nil end lfs.dir = function() return function() end end
 print('OK   Hook Wingman-Befehle: .nat -> Server-Umgebung mit Empfaengern aus der Gruppe, nur Namen der Liste, Tanker abort/stop')
 print('OK   Hook Tankerbefehl: .nat -> net.dostring_in("server") mit sendMessage/tonumber/Event/Namen, Datei weg, Fehler im Log')

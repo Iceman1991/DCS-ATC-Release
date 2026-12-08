@@ -98,6 +98,11 @@ static partial class Program
             "Carrier: pigeons" => air,
             "Carrier: Strike, checking in" or "Carrier: Strike, checking out" => air && h.Boat.Stage == 0,   // optional, outside the recovery
             "Carrier: Red Crown, checking in" or "Carrier: Red Crown, checking out" => air && h.Boat.Stage == 0 && Carrier.RadarShips.Any(s => s.Coalition == h.Coalition),   // only with an own cruiser in the mission
+            "OCS: checking in, request tasking" or "OCS: say available tasks" => h.Ops.OcsTaskLabel == "",   // #66
+            "OCS: request vector to task area" or "OCS: task complete" or "OCS: unable, abort task" or "OCS: request new tasking" => h.Ops.OcsTaskLabel != "",
+            "OCS: on station" => air && h.Ops.OcsTaskLabel != "",
+            "OCS: winchester, RTB" => air && h.Ops.OcsTaskLabel != "",
+            "OCS: checking out" => h.Ops.OcsIn,
             "CSAR: will pick up" => h.Heli && Csar.Of(h.Unit) == null && Csar.Free(h.Coalition, Now()),   // FI6
             "CSAR: pop smoke" => Csar.Of(h.Unit) is { Aboard: false },
             _ when x.StartsWith("Ground: ") => gnd,   // Progressive taxi, Hot brakes
@@ -493,7 +498,7 @@ static partial class Program
         var (aw, jf, ff) = (Cfg.Frequencies["AWACS"], Cfg.Frequencies["JTAC"], 251.5);
         LoadModules("core,atc,tanker");
         Want(!RoleOn("JTAC") && !RoleOn("FACA") && !TextOn("JTAC: checking in") && !ListenFreqs(new()).Contains(jf) && !Wheel.Mod(Wheel.All).Any(i => i.Label == "JTAC"), "jtac aus: Rolle/Funkrad/Frequenz");
-        LoadModules("jtac,m4");
+        LoadModules("jtac,m4,m5");
         Want(RoleOn("JTAC") && RoleOn("FACA") && TextOn("JTAC: in") && ListenFreqs(new()).Contains(jf) && ListenFreqs(new()).Contains(ff) && string.Join(",", Wheel.Mod(Wheel.All).Select(i => i.Label)) is "JTAC,Allgemein" or "JTAC,General",
              "nur jtac: Rolle/Funkrad/Frequenzen " + string.Join(",", Wheel.Mod(Wheel.All).Select(i => i.Label)));
         LoadModules(null);
@@ -544,7 +549,16 @@ static partial class Program
             OnEvent("SAY;251.000;2;7;radio;;Batumi;hello there");
             Want(SayQueue.TryTake(out _), "mission an: SAY durchgelassen");
         }
-        LoadModules("awacs,m4");
+        // module ocs (#66): a list without the marker m5 keeps it on, with m5 and without "ocs" it is silent
+        var tasks0 = Ops.Tasks;
+        Ops.Tasks = new() { new(0, "CAS", "Alpha", kd.X, kd.Z, 3000, true, 2, 0, "", "", Array.Empty<string>()) };
+        LoadModules("core,atc,awacs,m4");
+        Want(On("ocs") && RoleOn("OCS") && TextOn("OCS: task complete") && Top().Contains("Tasking") && Said("OCS: checking in, request tasking") > 0, "Liste ohne m5: ocs an " + Top());
+        LoadModules("core,atc,awacs,m4,m5");
+        Want(!On("ocs") && !RoleOn("OCS") && !TextOn("OCS: task complete") && !Top().Contains("Tasking") && Said("OCS: checking in, request tasking") == 0, "Liste mit m5: ocs aus " + Top());
+        Ops.Tasks = tasks0;
+        Ops.NewMission();
+        LoadModules("awacs,m4,m5");
         Want(Top() == "AWACS,Allgemein" || Top() == "AWACS,General", "nur awacs: Oberebene " + Top());
         Want(Sub("AWACS") is var a && a.Contains("AWACS: request picture") && !a.Contains("AWACS: vector to tanker"), "nur awacs: kein nearest tanker " + Sub("AWACS"));
         Want(Sub(L("Allgemein", "General")) == "radio check,say again,Debriefing / Log,settings", "nur awacs: Allgemein " + Sub(L("Allgemein", "General")));

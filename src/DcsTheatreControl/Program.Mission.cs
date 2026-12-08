@@ -22,12 +22,13 @@ static partial class Program
     static bool MissionData => (Clock - stateTime).TotalSeconds < 5;
 
     // B3: options of the mission (DCSTC_CONFIG in a trigger -> "CFG;{json}" from DcsTheatreControlMission.lua). Applied on top of config.jsonc for this mission only, never written to disk;
-    // dropped at the next mission start (SESSION line, run time jump back). Whitelist: Frequencies (existing keys), CenterSectors, Notams. Mission authors write it: anything odd is ignored.
+    // dropped at the next mission start (SESSION line, run time jump back). Whitelist: Frequencies (existing keys), CenterSectors, Notams, CarrierOps/CarrierWindowStart/CarrierWindowLength/CarrierCycle. Mission authors write it: anything odd is ignored.
     static string? missionOpts;
     static Dictionary<string, double>? baseFreqs;
     static Dictionary<string, List<string>>? baseNotams;
     static List<CenterSector> missionSectors = new();
     static bool missionNotams;
+    static (string Ops, int Start, int Len, int Every)? baseCarrier;
 
     internal static void DropMissionOpts()
     {
@@ -38,6 +39,8 @@ static partial class Program
         missionNotams = false;
         if (baseNotams != null) Cfg.Notams = baseNotams;
         (baseFreqs, baseNotams) = (null, null);
+        if (baseCarrier is { } bc) (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery) = bc;
+        baseCarrier = null;
         missionSectors = new();
         Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).ToList();
         if (notams) SetNotams();
@@ -55,6 +58,7 @@ static partial class Program
         baseFreqs = new(Cfg.Frequencies);
         baseNotams = Cfg.Notams;
         Cfg.Notams = Cfg.Notams.ToDictionary(x => x.Key, x => x.Value);
+        baseCarrier = (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery);
         bool notamsChanged = false;
         foreach (var (key, v) in root.EnumerateObject().Select(x => (x.Name, x.Value)))
         {
@@ -81,6 +85,12 @@ static partial class Program
                     if (af != null && list.Count > 0) { Cfg.Notams[af.Name] = list; notamsChanged = true; notes.Add($"NOTAM {af.Name} x{list.Count}"); }
                     else notes.Add($"Notams.{f.Name} ignored");
                 }
+            else if (key == "CarrierOps" && v.ValueKind == JsonValueKind.String && v.GetString()!.Trim().ToLowerInvariant() is var ops && ops is "flex" or "cyclic") { Carrier.OpsMode = ops; notes.Add($"CarrierOps={ops}"); }
+            else if (key is "CarrierWindowStart" or "CarrierWindowLength" or "CarrierCycle" && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var min) && min is >= 0 and <= 1440)
+            {
+                if (key == "CarrierWindowStart") Carrier.WinStart = min; else if (key == "CarrierWindowLength") Carrier.WinLen = min; else Carrier.WinEvery = min;
+                notes.Add($"{key}={min}");
+            }
             else notes.Add($"{key} ignored (unknown or wrong type)");
         }
         Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).Concat(missionSectors).ToList();
@@ -148,6 +158,7 @@ static partial class Program
         var stn = new Dictionary<int, List<Ops.Station>>(); var noAlt = new HashSet<int>();   // A1/A2: ground radar stations per side, units only 2D radars see
         var sams = new Dictionary<int, List<Ops.Sam>>();   // A5a: missile zones per side
         var wzs = new List<Ops.Wz>();                      // A5b: weapons status zones
+        var tasks = new List<Ops.OcsTask>();               // #66: task zones of the Operation Command Service
         var boats = new List<Carrier.Boat>();
         var radars = new List<Carrier.RadarShip>();
         var fu = new Dictionary<string, Flights.Unit>();
@@ -180,7 +191,8 @@ static partial class Program
                     case "C" when p.Length >= 12:   // C;unit;group;type;x;z;hdg;speed;side;freq;tacan;icls;wx;wz;pa;noTurn (carrier)
                         boats.Add(new(p[1], p[2], p[3], D(4), D(5), D(6), D(7), int.Parse(p[8]), D(9), p[10], p[11], p.Length > 13 ? D(12) : 0, p.Length > 13 ? D(13) : 0, p.Length > 14 ? D(14) : 0, p.Length > 15 && p[15] == "1"));
                         break;
-                    case "Y" when p.Length >= 2: Carrier.Clock = D(1); Carrier.Skew = Carrier.Clock - Now(); Carrier.Sun = p.Length >= 3 && p[2] != "" ? D(2) : double.NaN; Ops.Year = p.Length >= 4 ? (int)D(3) : 0; break;   // Mission clock[;sun elevation at the carrier]
+                    case "Y" when p.Length >= 2: Carrier.Clock = D(1); Carrier.Skew = Carrier.Clock - Now(); Carrier.Sun = p.Length >= 3 && p[2] != "" ? D(2) : double.NaN; Ops.Year = p.Length >= 4 ? (int)D(3) : 0;
+                        Carrier.Night = p.Length >= 5 && p[4] is "0" or "1" ? p[4] == "1" : null; break;   // Mission clock[;sun elevation at the carrier;year;night = ½ h after sunset to ½ h before sunrise]
                     case "R" when p.Length >= 8: radars.Add(new(p[1], p[2], p[3], D(4), D(5), int.Parse(p[6]), D(7))); break;   // R;unit;group;type;x;z;side;freq (Red Crown ship, Carrier.RadarShips); the GCI line below has two fields
                     case "R" when p.Length >= 2: gci.Add((int)D(1)); break;                    // Side with ground radar (GCI, V19)
                     case "D" when p.Length >= 2:                                                 // D;side[;unit;type known]
@@ -191,6 +203,7 @@ static partial class Program
                     case "E" when p.Length >= 8: { var (es, st) = Ops.StationLine(p); if (!stn.TryGetValue(es, out var el)) stn[es] = el = new(); el.Add(st); break; }   // A1: E;side;group;type;x;z;dim;freq;units seen
                     case "M" when p.Length >= 6: { var (ms, s) = Ops.SamLine(p); if (!sams.TryGetValue(ms, out var sl)) sams[ms] = sl = new(); sl.Add(s); break; }   // A5a/A5d: M;side;group;x;z;reach[;heard x;z;radar type]
                     case "V" when p.Length >= 6: wzs.Add(Ops.WzLine(p)); break;   // A5b: V;side;status;x;z;r;name
+                    case "O" when Ops.TaskLine(p, tasks) is { } tk: tasks.Add(tk); break;   // #66: O;side;type;x;z;r;name;on;red;blue;doneflag;brief[;objective...]
                     case "W" when p.Length >= 6:   // W;name;wx;wz;t;p[;side]
                         wx[p[1]] = (D(2), D(3), D(4), D(5));
                         if (p.Length > 6) FieldSide(p[1], (int)D(6));
@@ -240,7 +253,8 @@ static partial class Program
         Warbirds.Cry = cry;
         Warbirds.Ground = gnd;
         foreach (var (es, el) in stn) Ops.NameStations(el, es, Tower.All);
-        (Ops.Stations, Ops.NoAlt, Ops.Sams, Ops.MissionWz) = (stn, noAlt, sams, wzs);
+        (Ops.Stations, Ops.NoAlt, Ops.Sams, Ops.MissionWz, Ops.Tasks) = (stn, noAlt, sams, wzs, tasks);
+        Ops.OcsFreq = Cfg.Frequencies.GetValueOrDefault("OCS", 258.5);   // #66: also from DCSTC_CONFIG
         WriteGciPage();
         Ops.Detected = det;
         Ops.Gci = gci;

@@ -34,7 +34,7 @@
 
   // Lotsen-Frequenzen (MHz) – alle gleich setzen = alles auf einer Frequenz
   "Frequencies": { "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5,
-                   "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "JTAC": 133.5 },
+                   "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "JTAC": 133.5, "OCS": 258.5 },
   "AwacsBullseye": true,     // AWACS-Picture und Lage-Updates an alle als Bullseye (Mission mit Bullseye); false = alles BRAA vom Spieler
   "AwacsBraaTypes": [],      // Flugzeugtypen (Anfang des DCS-Typnamens, z. B. ["F-4E", "F-5E"]), deren Pilot Picture und Antworten vom AWACS in BRAA statt Bullseye bekommt (z. B. Flugzeuge ohne Bullseye-Anzeige); Lage-Updates an alle bleiben Bullseye
   "AwacsNewGroupNm": 200,   // AWACS meldet neue Gruppen von selbst bis zu dieser Entfernung (40-200 NM), auch Umkreis für "picture clean"
@@ -44,6 +44,7 @@
   "Qra": [],               // Alarmplätze, z. B. [{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]: Spieler dieser Seite am Platz bekommen einen Alarmstart (scramble), wenn ein Feind in RangeNm (optional, Standard 80) kommt; Modul GCI / Bodenradar. Ohne Eintrag: "alert five" per Funk. / EN: alert airfields for scrambles
   "WeaponZones": [],       // Sektoren mit Waffenstatus, z. B. [{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]; Status "free", "tight", "hold"; Lat/Lon oder "X"/"Z" wie CenterSectors; auch als Triggerzone "WEAPONS HOLD Batumi" in der Mission / EN: weapons status sectors
   "GciStyle": "auto",      // Wortlaut der Abfangführung ("request vectors"): "nato", "soviet" (englisch, Meter und Kilometer) oder "auto" = sowjetisch für rote Spieler in MiG / Su ohne Datalink; Warbirds immer kurz / EN: intercept control wording
+  "OcsName": "Bossman",   // Rufname des Operation Command Service (Aufträge aus den Triggerzonen "TASK CAS Alpha" usw. der Mission, Frequenz: "OCS" unter Frequencies); ohne solche Zone in der Mission gibt es ihn nicht / EN: call sign of the tasking station
   "CenterSectors": [],    // mehrere Sektoren je Karte, z. B. [{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]; Lat/Lon nur Caucasus, sonst "X"/"Z" in Metern; nächster Mittelpunkt im Radius gewinnt, Side blue/red/leer
   "Modulation": "AM",
   "Coalition": 2,            // SRS-Seite nur für Stationen ohne eigene Seite (Plätze, AWACS, Tanker, KI senden mit ihrer Seite; 1 rot, 2 blau)
@@ -77,6 +78,11 @@
   "AiFlightRadiusNm": 60,     // nur KI im Umkreis eigener Spieler
   "AiOwnWingmen": false,      // eigene KI-Wingmen mitfunken lassen (DCS spricht sie schon selbst)
   "OnSpeedAoa": { },   // LSO: On-speed-AoA in Grad je Typ-Anfang (Paddles: You're fast/slow), z. B. { "F-14": 10.6 }; eingebaut: FA-18 8.1, F-14 10.4, T-45 8.5, A-4E 8.75, AV8B 10.0; Wert aus dem Log "[LSO] AoA im Mittel" ableiten
+  "CarrierOps": "flex",   // Träger-Recovery: "flex" = Träger dreht bei Bedarf in den Wind (jederzeit landen); "cyclic" = feste Recovery-Fenster wie auf echten Trägern (Charlie-Zeiten im Fenster, Case gilt fürs ganze Fenster, Träger dreht 10 min vorher in den Wind)
+  "CarrierWindowStart": 30,   // cyclic: Fenster beginnen zu dieser Minute (Missionszeit), z. B. 30 = 10:30, 11:30 …
+  "CarrierWindowLength": 25,   // cyclic: Fensterlänge in Minuten
+  "CarrierCycle": 60,   // cyclic: Minuten von Fenster zu Fenster (Zykluszeit), z. B. 90
+  "CarrierWod": { },   // Wind über Deck in Knoten je Typ-Anfang, auf den der Träger fährt, z. B. { "F-14": 30 }; sonst 27 kt (10-40)
   "JtacKeypad": false,       // true = JTAC gibt Zeile 6 als 1-km-Gitterquadrat mit Keypad ("grid 37 T, G H, 26, 21, keypad 7") statt MGRS zehnstellig bzw. Breite/Länge
   "JtacMarkOffsetM": 100,    // Rauch/WP des JTAC landet so viele Meter neben dem Ziel, der JTAC sagt Richtung und Entfernung vom Rauch zum Ziel; 0 = Rauch direkt auf dem Ziel
   "TankerVectors": false,    // true = Tanker führt selbst zum Join mit Steuerkurs/Entfernung/Höhe bis "visual" (false = nur erste Peilung, Vektoren vom AWACS oder auf "request vector")

@@ -153,6 +153,7 @@ static partial class Program
         ["Range"] = "Checking in. IP inbound. In hot. Off safe. Cleared hot. Off dry. Range Alpha.",
         ["Carrier"] = "Request case 1 recovery. See you at 10. Commencing. Platform. Hornet ball, 4.5. Clara. Marshal, Paddles, Strike, Mother.",
         ["JTAC"] = "Checking in, ready for nine line. IP inbound. In hot. Contact. Tally. Capture. Laser on. Spot. Type 2 control.",
+        ["OCS"] = "Checking in, request tasking. Request CAS tasking. Say available tasks. Request vector to task area. On station. Task complete. Unable. Winchester. SEAD, strike, recon, CSAR, CAP.",   // #66
     };
 
     /// LF1: Whisper prompt for the role of the receiving frequency (null = unknown: airfield plus AWACS/tanker). whisper.cpp keeps only the last
@@ -189,7 +190,8 @@ static partial class Program
             "Range" => Ops.Ranges.Select(z => z.Name),   // #56: zone names
             "Center" => new[] { (h?.Tel is { } t ? Tower.CenterFor(h.Coalition, t.X, t.Z)?.Name : null) ?? Tower.CenterName(h?.Coalition ?? 2) ?? "Center" },
             "JTAC" => Ops.Leaders.Where(l => l.Alive && l.Side == (h?.Coalition ?? 2)).Select(l => l.Cs).Take(4),
-            null => awacs.Concat(tankers),
+            "OCS" => new[] { Ops.OcsName },   // #66
+            null => awacs.Concat(tankers).Concat(Ops.Tasks.Count > 0 ? new[] { Ops.OcsName } : Array.Empty<string>()),
             _ => Array.Empty<string>(),
         }).Concat(others);
     }
@@ -224,7 +226,7 @@ static partial class Program
             Pilots.Clear();
             foreach (var (u, cs, slot) in new[] { ("LF1a", "Springfield 1-1", ""), ("LF1b", "Dodge 1-1", ""), ("LF1c", "Colt 1-1", "Trident 5-1"), ("LF1d", "Pontiac 1-1", "") })
                 Pilots[u] = new Pilot { Unit = u, Callsign = cs, SlotCallsign = slot, Tel = new Telemetry(0, 0, 0, 0, 0, 0, 0, 0, 0) };
-            var all = fields.SelectMany(f => new string?[] { null, "Ground", "Tower", "Approach", "Departure", "AWACS", "Tanker", "Center", "Range", "Carrier", "JTAC" }
+            var all = fields.SelectMany(f => new string?[] { null, "Ground", "Tower", "Approach", "Departure", "AWACS", "Tanker", "Center", "Range", "Carrier", "JTAC", "OCS" }
                                                 .Select(r => (F: f.Name, R: r ?? "allgemein", P: WhisperPrompt(r, f, fields, PromptNames(r, null), "Trident 5-1, Victory 9-1")))).ToList();
             var max = all.MaxBy(x => x.P.Length);
             var kut = all.First(x => x.F == "Kutaisi" && x.R == "Tower").P;
@@ -232,7 +234,7 @@ static partial class Program
             if (Tokens(max.P) >= 200 || !all.All(x => x.P.EndsWith(" Trident 5-1, Victory 9-1.")) || !kut.EndsWith("Kutaisi Tower, Kutaisi Approach, Kutaisi Departure, Trident 5-1, Victory 9-1.")
                 || !kut.Contains("Senaki") || kut.Contains("Anapa") || !aw.EndsWith("Darkstar, Springfield, Dodge, Colt, Trident, Trident 5-1, Victory 9-1.") || !aw.Contains("Bullseye") || aw.Contains("Overlord"))
                 throw new Exception($"LF1 Whisper-Prompt: längster {Tokens(max.P)} Token ({max.F} {max.R}): {max.P} / Kutaisi Tower: {kut} / AWACS: {aw}");
-            Console.WriteLine($"OK   LF1 Whisper-Prompt: {fields.Count} Plätze x 11 Rollen unter 200 Token (längster {Tokens(max.P)}, {max.F} {max.R}), Kutaisi nur 5 Nachbarn, " +
+            Console.WriteLine($"OK   LF1 Whisper-Prompt: {fields.Count} Plätze x 12 Rollen unter 200 Token (längster {Tokens(max.P)}, {max.F} {max.R}), Kutaisi nur 5 Nachbarn, " +
                               "Stationen, Slot- und eigenes Rufzeichen am Ende, 4 andere Spieler, AWACS mit Darkstar ohne Overlord");
         }
         finally { Pilots.Clear(); foreach (var kv in keep) Pilots[kv.Key] = kv.Value; AiCallsign.Remove("LF1-AWACS"); Ops.AwacsFreq.Remove("LF1-AWACS"); }

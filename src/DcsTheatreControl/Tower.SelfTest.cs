@@ -157,6 +157,22 @@ public partial class Tower
             Check(ho19.Any(m => m.Text.Contains("contact Kutaisi Approach")) && q19.Count == 0 && sa19 is [{ } s19] && s19.Text.EndsWith("say again.") &&
                   n19 is [var (at19, m19)] && at19 == 76 && m19[0].Text.Contains("contact Kutaisi Approach now"), $"LA19 Erinnerung wartet 5 s nach dem Spruch: {string.Join(" | ", q19.Select(m => m.Text))} / " + string.Join(" | ", n19.Select(x => $"{x.s + 0.5}: {x.m[0].Text}")));
         }
+        foreach (var gaSb in new[] { "Kutaisi Tower, Enfield 1-1, go ahead.", "Enfield 1-1, ready to copy.", null })   // Lt_Jaeger (forum): "standby" = no reply, the reminder waits until "go ahead" (repeats it), at most 30 s
+        {
+            var wSb = new Tower("Enfield 1-1");
+            wSb.Tick(parked, none, 0);
+            wSb.OnTranscript("Enfield 11 request startup", parked, none, 1); wSb.OnTranscript("Enfield 11 request taxi", parked, none, 2); wSb.OnTranscript("Enfield 11 ready for departure", hold, none, 3);
+            wSb.Tick(At(dx, dz, 120, LandHdg("25"), 180), none, 10);
+            wSb.Tick(At(dx, dz, 250, LandHdg("25"), 200), none, 11);
+            var airSb = At(dx, dz, 600, LandHdg("25"), 250);
+            var qSb = Enumerable.Range(12, 53).SelectMany(s => wSb.Tick(airSb, none, s)).ToList();
+            var sbSb = wSb.OnTranscript("Kutaisi Tower, Enfield 1-1, standby.", airSb, none, 65);
+            var waitSb = Enumerable.Range(66, 14).SelectMany(s => wSb.Tick(airSb, none, s)).ToList();
+            var backSb = gaSb != null ? wSb.OnTranscript(gaSb, airSb, none, 80) : Enumerable.Range(80, 16).SelectMany(s => wSb.Tick(airSb, none, s)).ToList();   // without: free at 95
+            var afterSb = Enumerable.Range(gaSb != null ? 81 : 96, 3).SelectMany(s => wSb.Tick(airSb, none, s)).ToList();
+            Check(qSb.Count == 0 && sbSb.Count == 0 && waitSb.Count == 0 && backSb is [{ } bSb] && bSb.Text.Contains("contact Kutaisi Approach now") && afterSb.Count == 0,
+                  $"Standby {gaSb ?? "ohne go ahead (30 s)"}: {string.Join(" | ", sbSb.Concat(waitSb).Select(m => m.Text))} / {string.Join(" | ", backSb.Select(m => m.Text))} / {string.Join(" | ", afterSb.Select(m => m.Text))}");
+        }
         foreach (var z20 in new[] { "Clearing control zone, Enfield 1-1.", "Enfield 1-1, leave in control zone.", "Enfield 1-1, leaving controls on.", "Left control zone, Enfield 1-1.", "Enfield 1-1, left the control zone." })   // LA20 (log), issue #1: variants of the zone report
         {
             var w20 = new Tower("Enfield 1-1");
@@ -1757,6 +1773,28 @@ public partial class Tower
             for (int s = 10; s <= 70; s += 5) tnE.Tick(At(e49x, e49z), none, s);
             Check(tnE.Phase == Phase.TaxiIn, $"#49 Stehen hinter dem Bahnende ohne Rollfreigabe (Stellplatz 40 m) ist nicht geparkt: {tnE.Phase}");
         }
+        {   // issue #80 (Lt_Jaeger, Nellis): rolling slowly downwind (IAS = tailwind, ground speed reads 0) is not standing; a real 30 s stop parks
+            var tcr = Landed();
+            tcr.OnTranscript("Kutaisi Ground, Enfield 11, runway vacated, request taxi to parking", offRwy with { Ias = 0 }, none, 10);
+            for (int s = 11; s <= 60; s++) tcr.Tick(At(offRwy.X - 3 * (s - 10) * Uz, offRwy.Z + 3 * (s - 10) * Ux), none, s);
+            var phCr = tcr.Phase;
+            for (int s = 61; s <= 100; s++) tcr.Tick(At(offRwy.X - 150 * Uz, offRwy.Z + 150 * Ux), none, s);
+            var tha = Landed();   // cleared to the hot-brake area: standing there is not parked (cooling takes minutes), engine off there is (R265)
+            tha.OnTranscript("Kutaisi Ground, Enfield 1-1, hot brakes", offRwy with { Ias = 0 }, none, 10);
+            for (int s = 11; s <= 60; s++) tha.Tick(offRwy with { Ias = 0 }, none, s);
+            var phHa = tha.Phase;
+            tha.EngineOff();
+            // parked, rolls on: "hold position, say intentions" answered with "taxi to parking" is not swallowed as a repeat of the earlier request
+            var tsay = Landed();
+            tsay.OnTranscript("Kutaisi Ground, Enfield 11, runway vacated, request taxi to parking", offRwy with { Ias = 0 }, none, 10);
+            tsay.EngineOff();
+            var awy = At(offRwy.X - 300 * Uz, offRwy.Z + 300 * Ux, 0, 344, 10);
+            var siH = tsay.Tick(awy, none, 15);
+            var siR = tsay.OnTranscript("Enfield 11, taxi to parking", awy with { Ias = 0 }, none, 20);
+            Check(phCr == Phase.TaxiIn && tcr.Phase == Phase.Parked && phHa == Phase.TaxiIn && tha.Phase == Phase.Parked &&
+                  siH is [{ } sh] && sh.Text.EndsWith("hold position, say intentions.") && siR is [{ } sr] && sr.Text.Contains("taxi to"),
+                  $"#80 Rollen mit Rückenwind / Hot-Brake-Bereich nicht geparkt: {phCr} {tcr.Phase} {phHa} {tha.Phase} / " + string.Join(" | ", siH.Concat(siR).Select(m => m.Text)));
+        }
         // #13: standing off the runway with headwind (export IAS shows the wind) is not taxiing
         var tw13w = new Tower("Enfield 1-1");
         tw13w.Tick(At(CX, CZ, 300, 254, 80), none, 0); tw13w.Tick(At(CX, CZ, 0, 254, 20), none, 5); tw13w.Tick(At(CX, CZ, 0, 254, 5), none, 8);
@@ -1860,7 +1898,7 @@ public partial class Tower
         for (int s = 10; s <= 60; s += 5) twPk.Tick(At(twyX, twyZ), none, s);
         bool pkTwy = twPk.Phase == Phase.TaxiIn;
         twPk.Tick(At(twyX - 500 * Uz, twyZ + 500 * Ux, 0, 0, 5), none, 62);
-        for (int s = 65; s <= 100; s += 5) twPk.Tick(At(twyX - 860 * Uz, twyZ + 860 * Ux), none, s);
+        for (int s = 65; s <= 105; s += 5) twPk.Tick(At(twyX - 860 * Uz, twyZ + 860 * Ux), none, s);   // issue #80: the 30 s count where he stopped (the stop on the taxiway does not carry over)
         twPk.F.Spots.RemoveAt(twPk.F.Spots.Count - 1);
         // N25 (user decision): engine off on the taxiway -> not parked, at the spot -> parked; 30 s standstill on the apron (80 m from the spot) -> parked
         var twEo = Landed();
@@ -2030,6 +2068,9 @@ public partial class Tower
         var fF = twBs4.OnTranscript("Kutaisi Tower, Enfield 11, base", basePos with { Hdg = 74 * Math.PI / 180 }, none, 1);
         Check(twBs3.Phase == Phase.ClearedLand && fE[0].Contains("cleared to land") && twBs4.Phase == Phase.Pattern && fF[0].Contains("number one, report base"),
               $"A44 base ohne Fahrwerkdaten: {fE[0]} | im Gegenanflug: {fF[0]}");
+        var twBay = Pat(basePos);   // issue #80 (Lt_Jaeger): "Raider 1-1 Bay." in the pattern = base
+        var fBay = twBay.OnTranscript("Enfield 11, bay.", basePos, none, 1);
+        Check(twBay.Phase == Phase.ClearedLand && fBay.Any(m => m.Text.Contains("cleared to land")), "#80 bay = base: " + string.Join(" | ", fBay.Select(m => m.Text)));
         var twBs5 = Pat(basePos);   // Runway occupied: base report gets "continue approach", no clearance
         var fG = twBs5.OnTranscript("Kutaisi Tower, Enfield 11, base, gear down", basePos with { Gear = 1 }, new[] { onRwy }, 1);
         Check(twBs5.Phase == Phase.Pattern && fG[0].Contains("continue approach, traffic on runway"), "A44 base bei belegter Bahn: " + fG[0]);
@@ -3324,6 +3365,29 @@ public partial class Tower
         Check(dxr.Any(m => m.Text.Contains("runway three zero left") && m.Text.Contains("cleared to land")) && dxg.Contains("30L") && !dxg.Contains("SHORT") && !dxg.Contains("VOR der Schwelle") &&
               Regex.IsMatch(dxg, @"(Centerline|Mittellinie) Ø [0-9] m") && !dxr.Any(m => m.Text.Contains("low altitude") || m.Text.Contains("check runway")),
               "Parallelbahn angeflogen: " + string.Join(" | ", dxr.Select(m => m.Text)));
+        {   // issue #80 (Lt_Jaeger, Nellis): cleared to land 03R, overshooting the turn to final crosses 03L at 8 degrees and comes back: no switch, no "aligned" call;
+            // steady beside 03L: once "you appear to be aligned with runway 03L", back on 03R silent
+            double h = 30 * Math.PI / 180, x0 = -300000, z0 = 600000;
+            var nl = Airfield.FromDcs("Nellis", x0, z0, 570, new[] { ("03", -h, x0, z0, 3000.0), ("03", -h, x0 - 150, z0 + 259.8, 3000.0) });
+            Telemetry Fin(double a, double left, double hd) => new(nl.Elev + a * 0.0524 + 15, a * 0.0524 + 15, 70, hd * Math.PI / 180,
+                x0 - (1500 + a) * Math.Cos(h) + left * 0.5, z0 - (1500 + a) * Math.Sin(h) - left * 0.866, 0, 0, 760, -3.5, 1);   // left of 03L, 03R at -300
+            Tower Cl() { var w = new Tower(nl, "Enfield 1-1"); w.Load(new State(Phase.ClearedLand, "03R", null, false, false, 0, null, "", false, false, false, false, null, 0, 0, null, true, false, null, null, 0, true), Fin(4.6 * NM, -330, 30), 0); return w; }
+            var (wpx, sd80) = (Cl(), new List<Msg>());
+            double fa = 4.6 * NM, fl = -330;
+            int fs = 0;
+            foreach (var d in Enumerable.Repeat(-8.0, 45).Concat(Enumerable.Repeat(8.0, 45)).Concat(Enumerable.Repeat(0.0, 10)))
+            {
+                (fa, fl) = (fa - 70 * Math.Cos(d * Math.PI / 180), fl - 70 * Math.Sin(d * Math.PI / 180));
+                sd80.AddRange(wpx.Tick(Fin(fa, fl, 30 + d), none, ++fs));
+            }
+            var (wy, said2) = (Cl(), new List<Msg>());
+            for (int k = 1; k <= 12; k++) said2.AddRange(wy.Tick(Fin(4 * NM - 70 * k, 10, 30), none, k));
+            var rwY = wy.Runway;
+            for (int k = 13; k <= 24; k++) said2.AddRange(wy.Tick(Fin(4 * NM - 70 * k, -310, 30), none, k));
+            var al2 = said2.Where(m => m.Text.Contains("appear to be aligned")).ToList();
+            Check(!sd80.Any(m => m.Text.Contains("appear to be aligned")) && wpx.Runway == "03R" && al2 is [{ } a2] && a2.Text.Contains("runway zero three left") && rwY == "03L" && wy.Runway == "03R",
+                  $"#80 Parallelbahn: Kreuzen ohne Wechsel ({wpx.Runway}), stabil einmal angesagt ({rwY} -> {wy.Runway}): " + string.Join(" | ", sd80.Concat(said2).Select(m => m.Text)));
+        }
         // Crossing runways (26/31, shared center): touching down at the intersection 10 m beside the 26 it stays the 26, not the closer centerline of the 31 there
         var xf = Airfield.FromDcs("X", 0, 0, 0, new[] { ("26", -260 * Math.PI / 180, 0.0, 0.0, 3000.0), ("31", -310 * Math.PI / 180, 0.0, 0.0, 2500.0) });
         var x26 = xf.End("26");

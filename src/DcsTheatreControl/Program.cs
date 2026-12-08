@@ -22,18 +22,24 @@ public class Config
     public bool CallsignFromUnit { get; set; }         // forum 0.13: call sign from the mission unit name ("VICTORY 9-1", "WOLF-2-1") instead of the DCS slot (Pontiac); other names stay DCS
     public bool CallsignFromPlayer { get; set; }       // #45: call sign from the DCS player name before "|" ("GUARDIAN 1-1 | Christian"), dedicated server with dynamic slots; before CallsignFromUnit
     public bool WheelFixed { get; set; }               // #52: radio wheel top level with fixed numbers: all entries of the enabled modules, no filter by flight phase or presence
-    public Dictionary<string, double> Frequencies { get; set; } = new(Tower.Freqs) { ["Range"] = 267.5, ["AWACS"] = 251.5, ["Tanker"] = 255.5, ["Carrier"] = 127.5, ["RedCrown"] = Carrier.RedCrownDefault, ["JTAC"] = 133.5 };   // AWACS/tanker on .5: not on an airfield frequency (Radio.lua whole MHz, K3)
+    public Dictionary<string, double> Frequencies { get; set; } = new(Tower.Freqs) { ["Range"] = 267.5, ["AWACS"] = 251.5, ["Tanker"] = 255.5, ["Carrier"] = 127.5, ["RedCrown"] = Carrier.RedCrownDefault, ["JTAC"] = 133.5, ["OCS"] = 258.5 };   // AWACS/tanker on .5: not on an airfield frequency (Radio.lua whole MHz, K3)
     public Dictionary<string, string> Pronunciation { get; set; } = new();   // word -> respelling for the voice only ("Ramstein": "Rahm-shtine"), Program.ForPiper; radio text stays as written
     public Dictionary<string, string> CenterNames { get; set; } = new();   // Center name per map ("Caucasus": "Tbilisi Control", "Caucasus:red": red side), without entry the table in Tower.CenterName
     public List<CenterSector> CenterSectors { get; set; } = new();   // several Center sectors per map (nearest center point inside RadiusNm): Name, Freq, Lat/Lon (Caucasus only) or X/Z, RadiusNm, Side blue/red
     public bool AwacsBullseye { get; set; } = true;    // LK4: picture and situation updates to all as bullseye; false = everything BRAA from the player (fallback)
     public string[] AwacsBraaTypes { get; set; } = [];   // Issue #72: aircraft type prefixes (F-4E, F-5E; case-insensitive) whose pilot gets AWACS picture replies in BRAA instead of bullseye
     public List<QraEntry> Qra { get; set; } = new();   // A4: alert airfields [{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]: players of that side parked there are scrambled when an enemy comes within RangeNm
+    public string OcsName { get; set; } = "Bossman";   // #66: call sign of the Operation Command Service (tasks from the mission's "TASK ..." trigger zones), frequency: Frequencies "OCS"
     public string GciStyle { get; set; } = "auto";     // A3c: wording of the intercept control: nato, soviet, auto (Soviet for a red player in a MiG / Su without datalink)
     public List<WeaponZone> WeaponZones { get; set; } = new();   // A5b: sectors with a weapons status [{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]
     public double AwacsNewGroupNm { get; set; } = 200; // AWACS reports new groups (and picture clean) within this radius, 40-200 NM
     public bool AwacsMissionFreq { get; set; } = true;  // forum (JSF_Aggie): false = DCS Theatre Control's AWACS stays on Frequencies "AWACS", whatever frequency the AWACS group has in the mission (DCS's own AWACS calls keep the mission frequency)
     public Dictionary<string, double> OnSpeedAoa { get; set; } = new();   // LSO: on-speed AoA in degrees per type prefix, added to the built-in table (Carrier.OnSpeedDefault) or replacing a value there (calibrate with the log "[LSO] AoA im Mittel")
+    public string CarrierOps { get; set; } = "flex";   // carrier recovery: flex (ship turns into the wind on demand) or cyclic (fixed recovery windows, CV NATOPS cyclic ops; Charlie times inside the window, Case fixed per window)
+    public int CarrierWindowStart { get; set; } = 30;  // cyclic: windows start at this minute (mission time), counted in CarrierCycle steps from midnight
+    public int CarrierWindowLength { get; set; } = 25; // cyclic: window length in minutes
+    public int CarrierCycle { get; set; } = 60;        // cyclic: minutes from window to window
+    public Dictionary<string, double> CarrierWod { get; set; } = new();   // wind over deck in kt per type prefix the ship steers for (e.g. { "F-14": 30 }), otherwise 27 kt; 10-40
     public string Modulation { get; set; } = "AM";
     public int Coalition { get; set; } = 2;   // SRS coalition for stations without their own (A133: airfields/AWACS/AI transmit with their side)
     /// Voice per controller: Piper model, optional "@pitch" (0.9 = lower)
@@ -41,7 +47,7 @@ public class Config
     {
         ["Tower"] = "en_US-ryan-medium", ["Ground"] = "en_US-bryce-medium",
         ["Approach"] = "en_US-ryan-medium@1.05", ["Center"] = "en_US-ryan-medium@1.02", ["ATIS"] = "en_US-ryan-medium@0.94",
-        ["Range"] = "en_US-ryan-medium@1.06", ["AWACS"] = "en_GB-alan-medium", ["Tanker"] = "en_US-bryce-medium", ["Crew"] = "en_US-ryan-medium", ["JTAC"] = "en_US-bryce-medium@0.94", ["FACA"] = "en_GB-alan-medium@1.04",
+        ["Range"] = "en_US-ryan-medium@1.06", ["AWACS"] = "en_GB-alan-medium", ["Tanker"] = "en_US-bryce-medium", ["Crew"] = "en_US-ryan-medium", ["JTAC"] = "en_US-bryce-medium@0.94", ["FACA"] = "en_GB-alan-medium@1.04", ["OCS"] = "en_US-ljspeech-medium",
         ["Carrier"] = "en_US-ryan-medium@0.97|en_GB-alan-medium@1.02",   // one per station (Marshal, Tower, Paddles); AWACS/carrier without the pilot model (joe)
     };
     public string ElevenLabsKey { get; set; } = "";    // optional ElevenLabs text-to-speech (own account, API key with Text to Speech, Voices read, User read); "" = off, Piper only
@@ -198,6 +204,7 @@ static partial class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         SetErrorMode(0x0003);   // #8 (issue): SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX, inherited by child processes - a crashing ExternalAudio exits quietly instead of an "Unknown Hard Error" box over DCS
+        if (args.Contains("--auto") && !args.Contains("--detached") && Detach(Environment.ProcessPath!, string.Join(" ", args.Append("--detached")))) return 0;   // #87: started by the hook, see Detach
         var lang = Path.Combine(AppContext.BaseDirectory, "lang.txt");   // Installer: UI language
         Ui.En = File.Exists(lang) && File.ReadAllText(lang).Trim() == "en";
         if (args is ["--installation-report"]) { Console.Write(Settings.InstallationReport(Root)); return 0; }
@@ -214,7 +221,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS Theatre Control erneut starten.", "\nCorrect the file, save it and restart DCS Theatre Control.");
@@ -343,6 +350,7 @@ static partial class Program
                 if (role == "Tanker" && h != null && h.Ops.TankerFreqFor(TrafficFor(h), MeOf(h)) is > 0 and var tf) return tf;   // TP7: mission tanker
                 if (role == "Range" && h != null && h.Ops.RangeFor(MeOf(h)) is { Freq: > 0 } rz) return rz.Freq;   // #56: own frequency of the range (checked-in or nearest)
                 if (role == "JTAC" && h != null && h.Ops.JtacFreqFor(MeOf(h)) is > 0 and var jf) return jf;   // K3 (#7): mission JTAC instead of the config value
+                if (role == "OCS") return Ops.OcsFreq;   // #66
                 if (role == "Center") return h?.Tel is { } ct && Tower.CenterFor(h.Coalition, ct.X, ct.Z) is { } cc ? cc.Freq : null;   // Center: sector or map frequency
                 if (role == "Carrier" && h?.Tel is { } ht && Carrier.Boats.Where(b => b.Freq > 0 && b.Coalition == h.Coalition).MinBy(b => Dist(ht.X, ht.Z, b.X, b.Z)) is { } cb) return cb.Freq;
                 return f != null && SpokenFreq(f, h!, (h!.Lead ?? h).Active!.Dep(role)) is > 0 and var sf ? sf : null;   // K4: tuned airfield frequency, otherwise VHF (= map); approach on departure: Departure (AirfieldFrequencies)
@@ -371,6 +379,7 @@ static partial class Program
         Wheel.Crystals = () => { lock (TowerLock) return Host() is { } h && Warbirds.Mode != "off" && Warbirds.Cry.ContainsKey(h.Unit); };   // Warbirds part 4
         Wheel.Cen =() => { lock (TowerLock) { var h = Host(); return h != null && Tower.CenterName(h.Coalition) != null; } };   // Center: the map has one for the own side (module on)
         Wheel.Jtac = () => { lock (TowerLock) { var h = Host(); return h != null && Ops.Leaders.Any(l => l.Alive && l.Side == h.Coalition); } };   // J11
+        Wheel.Ocs = () => { lock (TowerLock) { var h = Host(); return h != null && Ops.Tasks.Any(t => t.For(h.Coalition)); } };   // #66: a task zone for the own side
         Wheel.Jtacs = () => { lock (TowerLock) { var h = Host(); return h == null ? Array.Empty<(string, double)>() : Ops.JtacList(h.Coalition, h.Tel); } };   // several JTAC / FAC(A): check in picks one
         Wheel.Log = Log;   // screenshot (press with wheel open) into atc-log
         Wheel.InGame = text =>   // VR: headset shows only DCS, wheel additionally as in-game text (mission reads .cmd every 0.25 s)
@@ -677,6 +686,10 @@ static partial class Program
     [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, System.Text.StringBuilder name, ref int size);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    /// #87 (Lt_Jaeger): the hook starts the app with os.execute (cmd start), which hands it every open DCS handle, VAICOM's socket too. The port stayed taken after
+    /// VAICOM closed it, so after Quit -> Fly VAICOM could not listen again until the app had exited. ShellExecute hands over no handles; show 7 = SW_SHOWMINNOACTIVE like "start /min" (DCS keeps the focus).
+    internal static bool Detach(string exe, string args, int show = 7) => (long)ShellExecuteW(IntPtr.Zero, null, exe, args, AppContext.BaseDirectory, show) > 32;
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern IntPtr ShellExecuteW(IntPtr hwnd, string? op, string file, string? args, string? dir, int show);
     /// Path of a running exe. Process.MainModule fails with "access denied" when the other program runs as admin (Retribution/Liberation often do,
     /// they write into the DCS folder); the limited query right is enough for the path.
     internal static string ExePath(int pid)
@@ -1146,6 +1159,7 @@ static partial class Program
         ("center", "Center (Streckenkontrolle)", "Center (en-route control)"), ("gci", "GCI / Bodenradar", "GCI / ground radar"),
         ("csar", "CSAR (Rettung)", "CSAR (rescue)"), ("checkride", "Prüfflug / Fluglehrer", "Checkride / instructor"),
         ("wingman", "Wingman-Sprachbefehle", "Wingman voice orders"), ("mission", "Missionsskripte", "Mission scripts"),   // short labels: two columns in the settings page
+        ("ocs", "Aufträge (OCS)", "Tasking (OCS)"),   // #66
     };
     static HashSet<string>? Mods;
     internal static bool On(string m) => Mods == null || Mods.Contains(m);
@@ -1154,7 +1168,7 @@ static partial class Program
     {
         "Ground" or "Tower" or "Approach" or "Departure" or "ATIS" => On("atc"),
         "AWACS" or "Tanker" or "Range" or "Crew" => On(role.ToLowerInvariant()),
-        "JTAC" or "FACA" => On("jtac"), "Center" => On("center"),
+        "JTAC" or "FACA" => On("jtac"), "Center" => On("center"), "OCS" => On("ocs"),
         "Carrier" or "RedCrown" => On("carrier"), "Flight" => On("ai"), _ => true,
     };
     /// Radio wheel entry by its text: prefix = module, unprefixed = ATC (emergency, weather, ATIS); radio check, say again, debrief, settings always.
@@ -1163,12 +1177,14 @@ static partial class Program
         : t.StartsWith("CSAR:") ? On("csar") : t == "checkride" ? On("checkride") : t.StartsWith("Flight:") ? On("wingman")
         : t == "Ground: alert five" ? On("gci") && On("atc")
         : t.StartsWith("Tanker:") ? On("tanker") : t.StartsWith("Carrier:") ? On("carrier") : t.StartsWith("JTAC:") ? On("jtac") : t.StartsWith("Center:") ? On("center")
+        : t.StartsWith("OCS:") ? On("ocs")   // #66
         : t is "radio check" or "say again" or "debrief" or "mark log" or "settings" || On("atc");
-    /// A list without the marker m4 predates gci, csar, checkride, wingman and mission: they count as on (the installer and the settings window write m4).
+    /// A list without the marker m4 predates gci, csar, checkride, wingman and mission: they count as on (the installer and the settings window write m4); without m5 the same for ocs.
     internal static void LoadModules(string? text)
     {
         Mods = text?.ToLowerInvariant().Split(new[] { ',', ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         if (Mods != null && !Mods.Contains("m4")) Mods.UnionWith(new[] { "gci", "csar", "checkride", "wingman", "mission" });
+        if (Mods != null && !Mods.Contains("m5")) Mods.Add("ocs");   // #66: a list from before the OCS keeps it on
     }
 
     static string? LoadConfig()
@@ -1211,8 +1227,12 @@ static partial class Program
         Warbirds.Mode = Cfg.Warbirds.ToLowerInvariant(); Warbirds.Center = Cfg.WarbirdCenter;
         (Ops.AwacsBullseye, Ops.NewGroupNm) = (Cfg.AwacsBullseye, Math.Clamp(Cfg.AwacsNewGroupNm, 40, 200)); Ops.AwacsBraaTypes = Cfg.AwacsBraaTypes ?? [];
         Ops.Qra = Cfg.Qra ?? []; Ops.GciStyle = Cfg.GciStyle ?? "auto"; Ops.WeaponZones = Cfg.WeaponZones ?? [];
+        Ops.OcsName = string.IsNullOrWhiteSpace(Cfg.OcsName) ? "Bossman" : Cfg.OcsName.Trim(); Ops.OcsFreq = Cfg.Frequencies.GetValueOrDefault("OCS", 258.5);   // #66
         Carrier.OnSpeedAoa = new(Carrier.OnSpeedDefault);
         foreach (var kv in Cfg.OnSpeedAoa) Carrier.OnSpeedAoa[kv.Key] = kv.Value;
+        Carrier.OpsMode = Cfg.CarrierOps?.Trim().ToLowerInvariant() == "cyclic" ? "cyclic" : "flex";
+        (Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery) = (Cfg.CarrierWindowStart, Cfg.CarrierWindowLength, Cfg.CarrierCycle);
+        Carrier.WodByType = new(Cfg.CarrierWod ?? new(), StringComparer.OrdinalIgnoreCase);
         Ops.Vectors = Cfg.TankerVectors;
         (Ops.Keypad, Ops.MarkOffsetM) = (Cfg.JtacKeypad, Math.Clamp(Cfg.JtacMarkOffsetM, 0, 500));
         Tower.Watch = Cfg.AirspaceWatch && On("atc");

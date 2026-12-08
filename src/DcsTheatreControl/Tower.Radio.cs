@@ -85,10 +85,21 @@ public partial class Tower
         if (t != null) Seen(t, now);
         var n = Normalize(text);
         if (n.Length == 0) return new();
+        if (Phase is Phase.Initial or Phase.Pattern && t != null && !OnGround(t)) n = Regex.Replace(n, @"\bbays?\b", "base");   // issue #80 (Lt_Jaeger): "Raider 1-1 Bay." = base, as transcribed in the pattern
         called = true;
         if (!CallsignFixed && FlightSize == 1 && ExtractCallsign(n) is { } cs)   // Flight: lead's callsign is kept; misheard: known one is kept
             if (SameCallsign(cs, callsign)) heardCs = null; else if (cs == heardCs) callsign = cs; else heardCs = cs;   // foreign one only after two in a row ("Enfield 1-2, check fuel" to the wingman does not count)
         var c = Cs();
+        // Lt_Jaeger (forum): "standby" = wait, I call you back: no reply, reminders wait (Tick) until "go ahead" / "ready to copy" (repeats what is open), at most 30 s; urgent calls go out anyway
+        bool sbOpen = standbyAt > -999;
+        standbyAt = -999;
+        if (!fromMenu && Has(n, "stand ?by", "standing by") && AckOnly(Regex.Replace(n, @"\b(?:stand ?by|standing by)\b", " "), true, true)) { standbyAt = now; return new(); }
+        if (sbOpen && Has(n, "go ahead", "ready to copy") && AckOnly(Regex.Replace(n, @"\b(?:go ahead|ready to copy)\b", " "), true))
+        {
+            var open = held is { } ho && ho.Ph == Phase ? ho.M : new List<Msg> { last! };
+            (held, lastAt) = (null, now);
+            return open;
+        }
         var addressed = Addressed(n);
         role = addressed ?? FreqRole() ?? Owner();
         bool ground = t == null || OnGround(t);
@@ -130,7 +141,8 @@ public partial class Tower
         // #49: before the taxi clearance "cleared runway at Alpha" is the request, not a readback
         bool readback = intent != "fieldinsight" && !(intent == "taxiin" && Phase == Phase.TaxiIn && !taxiInTold) && (Has(n, "report", "wilco", "roger", "copy", "cleared", "will do", "will comply", "affirm", "approved") || ReadsBack(n, intent) || AckOnly(spoken) || stAck);   // R115: "field in sight" is a report, not a readback; forum 0.9.7: "start up approved, Enfield 1-1" or just the callsign (AIM 4-2-3) is an acknowledgement
         // Readback window from the end of the controller's transmission: lastAt is the call, the transmission lasts ~2.5 words/s (taxi clearance ~15 s)
-        bool repeat = intent == lastIntent && now - lastAt < 30 + (last?.Text.Split(' ').Length ?? 0) / 2.5 && !Has(n, "ready") && !(intent == "fieldinsight" && visAsk);   // R115: after "negative field in sight", "field in sight" is the requested report, not a repeat
+        bool repeat = intent == lastIntent && now - lastAt < 30 + (last?.Text.Split(' ').Length ?? 0) / 2.5 && !Has(n, "ready") && !(intent == "fieldinsight" && visAsk)   // R115: after "negative field in sight", "field in sight" is the requested report, not a repeat
+                      && last?.Text.EndsWith("say intentions.") != true;   // issue #80: "taxi to parking" answering "hold position, say intentions" is the answer, not the earlier request again
         // R8: route clearance read back with the assigned code -> "readback correct" (FAA JO 7110.65 4-2-1, ICAO Doc 4444 4.5.7.5)
         if (depClr && lastIntent == "clearance" && Squawk != null && !Has(n, "request") && Regex.Match(n, @"\bsquawk((?: \d+)+)").Groups[1].Value.Replace(" ", "") == Squawk)
         {
@@ -1102,7 +1114,7 @@ public partial class Tower
 
     /// Forum 0.9.7: acknowledgement without readback of a controller transmission: only the own callsign (AIM 4-2-3) and/or "approved", "starting up", "rolling", "taxiing", "lining up" …
     /// station: the station name may stand in front ("Kutaisi Departure, Enfield 1-1"); forum 0.15: "okay"/"thanks" are acknowledgements too
-    bool AckOnly(string n, bool station = false) => last != null &&
+    bool AckOnly(string n, bool station = false, bool any = false) => (any || last != null) &&
         Regex.Replace(NoCs(n), @"\b(?:roger|copy|copied|wilco|affirm(?:ative)?|approved|understood|got it|okay|ok|thanks|thank you|starting(?: up| engines?)?|rolling|taxiing|lining up|switching(?: over)?|push(?:ing)?(?: (?:to )?(?:ground|tower|approach|departure|radar))?"
             + (station ? "|ground|tower|approach|departure|radar|" + string.Join("|", $"{F.Name}-{F.Callsign}".ToLowerInvariant().Split('-', ' ', StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape)) : "") + @")\b", " ").Trim() == "";
     /// Issue #49 (Guardian/Ascot logs): "And 511, copy." / "Enfield 2-1 copy." at weak recognition: an ack word plus only a garbled callsign (word + digits, "and", digits) is still an ack

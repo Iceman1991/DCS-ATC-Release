@@ -147,10 +147,12 @@ partial class Ops
     {
         n = Blank(n, own);
         return Range != null && (Regex.IsMatch(n, @"^range\b") || Has(n, "range control", "range alpha", "range ") || Ranges.SelectMany(CallWords).ToList() is { Count: > 0 } cw && Regex.IsMatch(n.TrimStart(), "^" + CallRx(cw))) ? "Range"   // call sign only at the start (station is called first; "north" in "request vectors north" is no range call); A17: without a range zone in the mission no range controller
+          : OcsCalled(n) ? "OCS"   // #66: Operation Command Service by its call sign (only with a task zone in the mission)
           : Has(n, "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "spike", "request sort", "picture", "bogey dope") || Named(AwacsFreq, n) || StationCalled(n)
             || Has(n, "declare") && !Has(n, "tower", "ground", "approach", "departure", "mayday", "pan pan", "emergency") && Regex.IsMatch(n, @"\bdeclare\b(?: [a-z]+){0,3}? \d") ? "AWACS"
           : Has(n, "tanker", "shell", "texaco", "arco", "refuel") || Named(TankerFreq, n) ? "Tanker"
           : Regex.IsMatch(n, @"\b(?:jtac|fac a|faca|forward air controller)\b") || Leaders.Any(l => CsKey(l) is { Length: > 2 } k && Has(n, k)) ? "JTAC"   // J5
+          : OcsPhrase(n) ? "OCS"   // #66: "request tasking" without a station name
           : null;
     }
 
@@ -169,15 +171,25 @@ partial class Ops
         var n = Normalize(text.Contains(':') ? text[(text.IndexOf(':') + 1)..] : text);
         if (role == "AWACS" && air.Where(a => Aw(a, me) && CsWord(a) is { } w && Has(Blank(n, me.Callsign), w.ToLowerInvariant())).ToList() is [var named]) awId = named.Id;   // issue #4: AWACS called by name (unique) is his (MyAwacs; on another one's frequency that one answers)
         if (role == "JTAC") { var jr = JtacCall(n, me, now, unsure); if (jr.Count > 0 && !jr.Any(c => c.Text.Contains("say again"))) lastRole[role] = jr; return jr; }   // J6
+        // Lt_Jaeger (forum): "standby" = wait, I call you back: no reply, questions from the tick wait (Tick); "go ahead" / "ready to copy" gets them, otherwise the last call again (R393)
+        bool sbOpen = sbAt > -999;
+        sbAt = -999;
+        string[] Rest(string rx) => Regex.Replace(Blank(n, me.Callsign), $@"\b(?:{rx}|roger|copy|wilco|\d+)\b", " ").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (Has(n, "stand ?by", "standing by") && Rest("stand ?by|standing by").Length <= 2) { sbAt = now; return new(); }   // ponytail: two words left = the station ("Overlord", "Range Alpha"); a station list if longer names come up
+        if (sbOpen && Has(n, "go ahead", "ready to copy") && Rest("go ahead|ready to copy").Length <= 2)
+        {
+            if (sbHeld.Count > 0) { var held = sbHeld.ToList(); sbHeld.Clear(); return held; }
+            n = "say again";
+        }
         if (Ack(n, me.Callsign, role)) return new();   // forum 0.15: "Enfield 1-1" / "roger, Enfield 1-1" acknowledges a call without readback, no "say again"
         if (now - byeAt < 60 && Farewell(n)) return new();   // LA08 (log): "Good day, Trident 5-1" after "copy checking out, good day", "… Have a good one. Goodbye." after "cleared to depart", also when unsure
         if (unsure || Has(n, "radio check", "how do you read"))
         {
-            var st = role == "Range" ? PickZone(n, me).Name : role == "AWACS" ? AwacsName(MyAwacs(air, me), me) : Tankers(air, me).FirstOrDefault()?.Name ?? "Tanker";
-            return new() { new(role, st, unsure ? $"{Cs(me)}, {st}, say again." : $"{Cs(me)}, {st}, read you five.", role == "AWACS" ? AwacsFreqOf(MyAwacs(air, me), me) : role == "Range" ? PickZone(n, me).Freq : 0) };
+            var st = role == "Range" ? PickZone(n, me).Name : role == "AWACS" ? AwacsName(MyAwacs(air, me), me) : role == "OCS" ? OcsName : Tankers(air, me).FirstOrDefault()?.Name ?? "Tanker";
+            return new() { new(role, st, unsure ? $"{Cs(me)}, {st}, say again." : $"{Cs(me)}, {st}, read you five.", role == "AWACS" ? AwacsFreqOf(MyAwacs(air, me), me) : role == "Range" ? PickZone(n, me).Freq : role == "OCS" ? OcsFreq : 0) };
         }
         if (role != "AWACS" && Has(n, "say again") && lastRole.TryGetValue(role, out var lc)) return lc;   // R393: repeat the last call of the Range/tanker (AWACS: `last`)
-        var res = role == "Range" ? RangeCall(n, me, air, fields, cfgAwacs, now, qnhOf) : role == "AWACS" ? AwacsCall(n, me, air, fields, now) : TankerCall(n, me, air, now);
+        var res = role == "Range" ? RangeCall(n, me, air, fields, cfgAwacs, now, qnhOf) : role == "AWACS" ? AwacsCall(n, me, air, fields, now) : role == "OCS" ? OcsCall(n, me, air, now) : TankerCall(n, me, air, now);
         if (role == "Range") HotEdge(now);   // Pass start/end to the second of the call
         if (role != "AWACS" && res.Count > 0 && !res.Any(c => c.Text.Contains("say again"))) lastRole[role] = res;   // R393 (not the "say again" of the controller himself)
         if (res.Any(c => HandoffRe.IsMatch(c.Text))) byeAt = now;
@@ -195,7 +207,8 @@ partial class Ops
         var bare = Regex.Replace(r, @"\b(?:texaco|shell|arco|tanker|range alpha|range)\b", " ");
         foreach (var z in Ranges) bare = NameRx(z.Name).Replace(bare, " ");   // #56: zone names are station words
         if (Ranges.SelectMany(CallWords).ToList() is { Count: > 0 } cw) bare = CallRx(cw).Replace(bare, " ");   // #56: so are range call signs
-        return bare.Trim() == "" && n.Trim() != "" && (bare == r || role == "Tanker" && tank >= 1 || role == "Range" && checkedIn);
+        if (role == "OCS" && Normalize(OcsName) != "") bare = OcsRx.Replace(bare, " ");   // #66
+        return bare.Trim() == "" && n.Trim() != "" && (bare == r || role == "Tanker" && tank >= 1 || role == "Range" && checkedIn || role == "OCS" && ocsIn);
     }
 
     // ======================================================================= Range
@@ -261,7 +274,7 @@ partial class Ops
         }
         if (Has(n, "dry"))   // N36: "in dry" = dry pass without weapons; R285: checked like "in hot", occupies the range until "off", without scoring
             { dryReq = true; return new() { R(InHot(me, z, now)) }; }
-        if (Has(n, "in hot", "rolling in", "inbound hot") || !Has(n, "check") && (Has(n, "in from", "in heading", "in now", "ready in") || Regex.IsMatch(n, @"\bin$")))   // "checking in from the north" is a check-in, not an in hot
+        if (Has(n, "in hot", @"and hot\b(?! gun)", "rolling in", "inbound hot") || !Has(n, "check") && (Has(n, "in from", "in heading", "in now", "ready in") || Regex.IsMatch(n, @"\bin$")))   // "checking in from the north" is a check-in, not an in hot; issue #80 (Lt_Jaeger): "Raider 1-1 and hot." = in hot, as transcribed
             { dryReq = false; return new() { R(InHot(me, z, now)) }; }
         // R234: "IP inbound" after the check-in is not a new check-in (no reset, no briefing), only "continue"; before it, it is not one
         if (Has(n, "inbound") && !Has(n, "check") && (checkedIn || Has(n, "ip", "i p")))
@@ -566,7 +579,7 @@ partial class Ops
     }
     static readonly Dictionary<int, double> cleanAt = new();   // LK8: side -> last time "picture clean" was said (player splash, AI splash)
     /// New mission or restart (Program.MissionGap): unit ids are reused, forget the picture state of the old one.
-    public static void NewMission() { labels.Clear(); scope.Clear(); net.Clear(); firstSeen.Clear(); hostileAct.Clear(); killed.Clear(); cleanAt.Clear(); visId.Clear(); }
+    public static void NewMission() { labels.Clear(); scope.Clear(); net.Clear(); firstSeen.Clear(); hostileAct.Clear(); killed.Clear(); cleanAt.Clear(); visId.Clear(); OcsNewMission(); }
 
     /// Enemy (with neutral also neutral) groups detected by own sensors, up to 250 NM from the player.
     /// Group = contacts ≤ 3 NM together (V10, per coalition); name = smallest unit id, stays the same in flight.
@@ -1242,6 +1255,11 @@ partial class Ops
                   .Select(Mk).ToList();
     }
 
+    /// Carrier "signal tank": nearest matching own tanker within maxM of a point (the ship), with its spoken name and frequency; null = none.
+    internal static (string Name, Traffic A, double Freq)? TankerNear(IReadOnlyList<Traffic> air, Me me, double x, double z, double maxM) =>
+        Tankers(air, me).Where(k => Dist(k.A.X, k.A.Z, x, z) < maxM).OrderBy(k => Dist(k.A.X, k.A.Z, x, z))
+            .Select(k => ((string Name, Traffic A, double Freq)?)(k.Name, k.A, TankerFreqOf(k.A.Group) is > 0 and var f ? f : Freqs.GetValueOrDefault("Tanker", 255.5))).FirstOrDefault();
+
     static string TacanSay(Traffic a) =>
         Beacons.TryGetValue(a.Group, out var b) && Regex.Match(b, @"^(\d+)([XY])$") is { Success: true } m
             ? $", TACAN {Digits(m.Groups[1].Value)} {(m.Groups[2].Value == "X" ? "X-ray" : "Yankee")}" : "";
@@ -1399,6 +1417,16 @@ partial class Ops
     // ======================================================================= every second: contact at the tanker, threats
     public List<Call> Tick(Me me, IReadOnlyList<Traffic> air, double now, bool awacs = true, Ops? lead = null)   // awacs: false for wingmen (lead only); lead: its Ops (tanker check-in applies to the flight)
     {
+        var r = TickRaw(me, air, now, awacs, lead);
+        if (now - sbAt < 30) { sbHeld.AddRange(r.Where(c => OpsNag.IsMatch(c.Text))); return r.Where(c => !OpsNag.IsMatch(c.Text)).ToList(); }   // Lt_Jaeger: after "standby" no asking again, at most 30 s
+        sbHeld.Clear();   // after 30 s stale (AWACS frees the commit after 25 s, range assumes off after 30 s): normal behaviour, no late question
+        return r;
+    }
+    static readonly Regex OpsNag = new(@"(?:report off\.|how copy\?)$");   // questions to him from the tick (range A119, AWACS LD3); threats, splash, clearances are never held
+    double sbAt = -999;   // the pilot said "standby" (-999: answered or another call since)
+    readonly List<Call> sbHeld = new();
+    List<Call> TickRaw(Me me, IReadOnlyList<Traffic> air, double now, bool awacs, Ops? lead)
+    {
         HotEdge(now);
         var res = Flush(me, now);   // A72: completed drop (3 s without impact) as one call, also on the ground
         if (tank == 4 && fullAt > -1e8 && now - fullAt >= 5) res.AddRange(Full(me, air));   // pending "full" (see fullAt)
@@ -1406,6 +1434,7 @@ partial class Ops
         if (TankerBlock(me, air, now, lead) is { } tb) res.Add(tb);   // N44
         res.AddRange(TickLive(me, air, now, awacs));
         if (lead == null) res.AddRange(JtacTick(me, now));   // J9/J10 (wingmen: lead only)
+        if (lead == null) res.AddRange(OcsTick(me, now));   // #66
         if (TankVec(me, air, now, aw: awacs) is { } tv) res.Add(tv);   // N38: join vectors, separate from TickLive
         return res;
     }
@@ -2008,6 +2037,17 @@ partial class Ops
         var uD15 = oD15.OnTranscript("AWACS", "Overlord, Enfield 1-1, unable, winchester", me, W9(M9(151, 35 * NM, 0)), f, 430);
         check(tD15[0].Contains("commit single group") && tD15[1] == "Enfield one one, Overlord, commit single group, how copy?" && freeD15 && uD15.Count == 1 && uD15[0].Text == "Enfield one one, Overlord, copy.",
               $"LD14 Nachfrage, ohne Antwort frei, unable: {string.Join(" | ", tD15)} | frei {freeD15} | {string.Join(" ", uD15.Select(x => x.Text))}");
+        // Lt_Jaeger (forum): commit, pilot "standby" -> no reply, no "how copy?", a threat goes out anyway, "go ahead" gets the question
+        Abm.Reset(); labels.Clear(); net.Clear();
+        var oSb = new Ops();
+        oSb.OnTranscript("AWACS", "Overlord, Enfield 1-1, on station", me, e3, f, 400); oSb.Tick(me, e3, 401);
+        var cSb = Tn(oSb, W9(M9(151, 38 * NM, 0)), 402);
+        var sSb = oSb.OnTranscript("AWACS", "Overlord, Enfield 1-1, standby", me, W9(M9(151, 37 * NM, 0)), f, 404);
+        var wSb = new[] { 413, 414 }.SelectMany(s => oSb.Tick(me, W9(M9(151, 36 * NM, 0)), s)).Select(x => x.Text).ToList();
+        var tSb = Tn(oSb, W9(M9(151, 36 * NM, 0), M9(152, 25 * NM, 10 * NM)), 415);
+        var gSb = oSb.OnTranscript("AWACS", "Overlord, Enfield 1-1, go ahead", me, W9(M9(151, 35 * NM, 0), M9(152, 24 * NM, 10 * NM)), f, 420);
+        check(cSb.Contains("commit single group") && sSb.Count == 0 && !wSb.Any(x => x.EndsWith("how copy?")) && tSb.StartsWith("Enfield one one, Overlord, threat, ") && gSb is [{ Text: "Enfield one one, Overlord, commit single group, how copy?" }],
+              $"Standby AWACS: {cSb} | {sSb.Count} | {string.Join(" | ", wSb)} | {tSb} | {string.Join(" | ", gSb.Select(x => x.Text))}");
         // LD16: player's fox -> no reply, group belongs to him, the AI flight on it gets skip it
         Abm.Reset(); labels.Clear(); net.Clear();
         var oD16 = new Ops();
@@ -2500,6 +2540,18 @@ partial class Ops
               && w236 is ["Enfield one one, cleared hot."] && o2.isHot && o2.Tick(me, air, 232, false).Count == 0,
               $"A119/#21/R236: 180 s ohne off -> report off, 30 s später frei + Verstoß, Wartender bekommt cleared hot von selbst -> {string.Join(" | ", au.Concat(au2).Concat(au3).Select(x => x.Text))} | {string.Join(" | ", w236)}");
         o2.Leave();
+        foreach (var gaR in new[] { true, false })   // Lt_Jaeger (forum): "standby" -> no reply, "report off" waits for "go ahead"; without it dropped after 30 s, then as before (assuming off)
+        {
+            var oR = new Ops(); oR.OnTranscript("Range", "checking in", me, air, f, 0); oR.OnTranscript("Range", "in hot", me, air, f, 0);
+            oR.Tick(meR, air, 30, false);
+            var sR = oR.OnTranscript("Range", "Range Alpha, Enfield 1-1, standby", meR, air, f, 170);
+            var hR = oR.Tick(meR, air, 185, false);
+            var gR = gaR ? oR.OnTranscript("Range", "Range Alpha, Enfield 1-1, go ahead", meR, air, f, 190) : oR.Tick(meR, air, 201, false);
+            var eR = oR.Tick(meR, air, 215, false);
+            check(sR.Count == 0 && hR.Count == 0 && (gaR ? gR is [{ Text: "Enfield one one, Range Alpha, report off." }] : gR.Count == 0) && eR is [{ } eRx] && eRx.Text.Contains("assuming you are off"),
+                  $"Standby Range (go ahead {gaR}): {string.Join(" | ", sR.Concat(hR).Concat(gR).Concat(eR).Select(x => x.Text))}");
+            oR.Leave();
+        }
         var oa2 = new Ops(); oa2.OnTranscript("Range", "checking in", me, air, f, 0); oa2.OnTranscript("Range", "in hot", me, air, f, 0); oa2.OnImpact(me, 10, 6, 5);
         var meW = me with { Tel = me.Tel! with { X = 9 * NM, Z = 0, Hdg = 0 } };   // 4 NM behind the center, heading +X = away
         var rgAw = oa2.Tick(meW, air, 10, false);   // A72: only the drop call, turned away frees only after 60 s
@@ -2509,6 +2561,10 @@ partial class Ops
         check(rgAw.Count == 1 && rgFly.Count == 0 && rgLate.Count == 0 && rgOff.Count == 3 && rgOff[1].Text.EndsWith("report off.") && rgOff[2].Text.Contains("assuming you are off") && rgOff[2].Text.Contains("pass 1, 2 impacts, best 25 feet") && !oa2.isHot,
             "A119: über 3 NM mit Kurs weg -> Range erst nach 60 s frei, später Einschlag zählt: " + string.Join(" | ", rgAw.Concat(rgFly).Concat(rgLate).Concat(rgOff).Select(x => x.Text)));
         oa2.Leave();
+        var oah = new Ops(); oah.OnTranscript("Range", "checking in", me, air, f, 0);
+        var ah80 = oah.OnTranscript("Range", "Enfield 1-1, and hot.", me, air, f, 0).FirstOrDefault()?.Text ?? "";   // issue #80 (Lt_Jaeger): "Raider 1-1 and hot." as transcribed = in hot
+        check(oah.isHot && ah80.Contains("cleared hot"), "#80: and hot = in hot -> " + ah80);
+        oah.Leave();
         var ody = new Ops();
         check(ody.OnTranscript("Range", "in dry", me, air, f, 0)[0].Text.Contains("not checked in"), "N36: in dry erst nach dem Check-in");
         ody.OnTranscript("Range", "checking in", me, air, f, 0);

@@ -1,7 +1,7 @@
 ﻿; DCS Theatre Control Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-Theatre-Control-Setup.exe und (ISCC /DSmall) dist\DCS-Theatre-Control-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.94.0-beta"
+#define AppVer "0.95.0-beta"
 #define Src ".."
 
 [Setup]
@@ -116,6 +116,8 @@ de.CompWingman=Wingman-Sprachbefehle
 en.CompWingman=Wingman voice orders
 de.CompMission=Missionsskripte (DCSTC.say, DCSTC_CONFIG)
 en.CompMission=Mission scripts (DCSTC.say, DCSTC_CONFIG)
+de.CompOcs=Aufträge / Operation Command Service (Aufgabenzonen "TASK ..." der Mission)
+en.CompOcs=Tasking / Operation Command Service (the mission's "TASK ..." zones)
 
 [Types]
 Name: "full"; Description: "{cm:TypeFull}"
@@ -139,6 +141,7 @@ Name: "csar"; Description: "{cm:CompCsar}"; Types: full custom
 Name: "checkride"; Description: "{cm:CompCheckride}"; Types: full custom
 Name: "wingman"; Description: "{cm:CompWingman}"; Types: full custom
 Name: "mission"; Description: "{cm:CompMission}"; Types: full custom
+Name: "ocs"; Description: "{cm:CompOcs}"; Types: full custom
 
 [Files]
 Source: "{#Src}\tmp\sc\DcsTheatreControl.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -342,15 +345,16 @@ begin
       if Pos(',m2,', S) = 0 then S := S + 'jtac,';
       if Pos(',m3,', S) = 0 then S := S + 'center,';
       if Pos(',m4,', S) = 0 then S := S + 'gci,csar,checkride,wingman,mission,';
+      if Pos(',m5,', S) = 0 then S := S + 'ocs,';
       RestoreModule(S, 'atc'); RestoreModule(S, 'range'); RestoreModule(S, 'awacs'); RestoreModule(S, 'tanker');
       RestoreModule(S, 'carrier'); RestoreModule(S, 'ai'); RestoreModule(S, 'crew'); RestoreModule(S, 'jtac'); RestoreModule(S, 'center');
-      RestoreModule(S, 'gci'); RestoreModule(S, 'csar'); RestoreModule(S, 'checkride'); RestoreModule(S, 'wingman'); RestoreModule(S, 'mission');
+      RestoreModule(S, 'gci'); RestoreModule(S, 'csar'); RestoreModule(S, 'checkride'); RestoreModule(S, 'wingman'); RestoreModule(S, 'mission'); RestoreModule(S, 'ocs');
       { programmatic selection does not update the type: show "ATC only" when exactly atc + center are left }
       if WizardIsComponentSelected('atc') and WizardIsComponentSelected('center') and not WizardIsComponentSelected('range') and
          not WizardIsComponentSelected('awacs') and not WizardIsComponentSelected('tanker') and not WizardIsComponentSelected('carrier') and
          not WizardIsComponentSelected('ai') and not WizardIsComponentSelected('crew') and not WizardIsComponentSelected('jtac') and
          not WizardIsComponentSelected('gci') and not WizardIsComponentSelected('csar') and not WizardIsComponentSelected('checkride') and
-         not WizardIsComponentSelected('wingman') and not WizardIsComponentSelected('mission') then
+         not WizardIsComponentSelected('wingman') and not WizardIsComponentSelected('mission') and not WizardIsComponentSelected('ocs') then
         WizardForm.TypesCombo.ItemIndex := 1;
     end;
   end;
@@ -537,7 +541,7 @@ begin
   end;
   if CurStep = ssPostInstall then begin
     MoveOldRegistry();
-    Mods := WizardSelectedComponents(False) + ',m2,m3,m4';   { m2 = list knows jtac, m3 = list knows center, m4 = list knows gci/csar/checkride/wingman/mission (see CurPageChanged) }
+    Mods := WizardSelectedComponents(False) + ',m2,m3,m4,m5';   { m2 = list knows jtac, m3 = list knows center, m4 = list knows gci/csar/checkride/wingman/mission, m5 = list knows ocs (see CurPageChanged) }
     if HasClient() then begin
       ForceDirectories(SavedGames('') + '\Scripts\DcsTheatreControl');
       SaveStringToFile(SavedGames('') + '\Scripts\DcsTheatreControl\DcsTheatreControlPath.txt', ExpandConstant('{app}\DcsTheatreControl.exe'), False);

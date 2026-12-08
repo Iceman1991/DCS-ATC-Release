@@ -185,6 +185,14 @@ local NATIVEW = [[local s = Unit.getByName(%q)
 local g, sc = s:getGroup(), s:getCommunicator()
 for i = %d, %d do local r = g:getUnit(i) if r then local rc = r:getCommunicator()
 sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = Message.%s, sender = sc, receiver = rc, parameters = {} }, rc:tonumber()) end end]]
+-- #88 (rmac7664): runway lighting for players without keys on this PC (dedicated server): "unit|airbase id|wMsgLeaderInbound / wMsgLeaderInboundCarrier / wMsgLeaderRequestEnginesLaunch"
+-- (Scripts\UI\RadioCommandDialogPanel\Config\Common\ATC.lua lines 10, 39, 26: the answer of the DCS controller switches the lighting on). Receiver = communicator of the airfield,
+-- as the DCS radio menu (RadioCommandDialogsPanel.lua 1295). Not yet confirmed on a server: every send leaves a line in dcs.log.
+local NATIVEA = [[local s, a = Unit.getByName(%q)
+for _, b in ipairs(world.getAirbases()) do if tostring(b:getID()) == %q then a = b end end
+local sc, rc = s:getCommunicator(), a:getCommunicator()
+sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = Message.%s, sender = sc, receiver = rc, parameters = {} }, rc:tonumber())]]
+local LIGHT = { wMsgLeaderInbound = true, wMsgLeaderInboundCarrier = true, wMsgLeaderRequestEnginesLaunch = true }
 local WING, TANKER = {}, {}
 for n in ([[FulfilTheTaskAndJoinUp FulfilTheTaskAndReturnToBase EngageMyTarget MyEnemyAttack EngageAirDefenses EngageGroundTargets EngageNavalTargets EngageBandits CoverMe JoinUp
 LineAbreast GoTrail Wedge EchelonLeft EchelonRight FingerFour SpreadFour CloseFormation OpenFormation ReturnToBase FlyRoute AnchorHere GoRefueling RadarOn RadarOff
@@ -235,11 +243,13 @@ local function nativePoll(now)
       elseif u and WING[ev] and g:match('^[1235]$') then
         local par = tonumber(g)
         code = string.format(NATIVEW, u, par == 5 and 2 or par + 1, par == 5 and 4 or par + 1, ev)
+      elseif u and LIGHT[ev] and g:match('^%d+$') then code = string.format(NATIVEA, u, g, ev)
       end
       if code then
         local pos = ev == '4125' and logSize()   -- before sending: the answer comes after this point
         local ok, res, good = pcall(net.dostring_in, 'server', code)
-        if not ok or good == false then net.log('DcsTheatreControlHook: Funkbefehl: ' .. tostring(res))
+        if not ok or good == false then net.log('DcsTheatreControlHook: Funkbefehl ' .. ev .. ': ' .. tostring(res))
+        elseif LIGHT[ev] then net.log('DcsTheatreControlHook: Befeuerung ' .. ev .. ' an Platz ' .. g .. ' fuer ' .. u .. ' gesendet')
         elseif pos then intent = { code = code, at = now, pos = pos } end
       end
     end

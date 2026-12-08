@@ -103,6 +103,13 @@ sealed class Wheel : Form
             new("Strike check in", "Carrier: Strike, checking in"), new("Strike check out", "Carrier: Strike, checking out"),
             new("Red Crown check in", "Carrier: Red Crown, checking in"), new("Red Crown check out", "Carrier: Red Crown, checking out"),
         }),
+        new("Tasking", Sub: new Item[]   // #66 Operation Command Service: only with a task zone of the own side (Ocs); after Carrier, so the fixed numbers (#52) stay
+        {
+            new(L("Auftrag anfordern", "Request tasking"), "OCS: checking in, request tasking"), new(L("Aufträge nennen", "Say tasks"), "OCS: say available tasks"),
+            new(L("Kurs zum Auftrag", "Vector to task"), "OCS: request vector to task area"), new("On station", "OCS: on station"), new(L("Auftrag erledigt", "Task complete"), "OCS: task complete"),
+            new(L("Auftrag abbrechen", "Abort task"), "OCS: unable, abort task"), new(L("Neuer Auftrag", "New task"), "OCS: request new tasking"),
+            new("Winchester, RTB", "OCS: winchester, RTB"), new("Check out", "OCS: checking out"),
+        }, Role: "OCS"),
         new(L("Notfall", "Emergency"), Sub: new Item[]
         {
             new("MAYDAY", Sub: Kinds("mayday mayday mayday", "immediate")), new("PAN PAN", Sub: Kinds("pan pan, pan pan, pan pan", "priority")),
@@ -158,13 +165,14 @@ sealed class Wheel : Form
         {
             var (aw, tk) = Up();
             var fix = Program.Cfg.WheelFixed;   // #52: fixed numbers, only the module selection removes entries (no presence or phase filter)
-            var t = Vis(Mod(Cur.Where(i => fix || i.Id switch { "Range" => Ops.Range != null, "Carrier" => Cv(), "AWACS" => aw, "Tanker" => tk, "JTAC" => Jtac(), "Center" => Cen(), _ => true })), fix ? _ => true : Fits(), 2);
+            var t = Vis(Mod(Cur.Where(i => fix || i.Id switch { "Range" => Ops.Range != null, "Carrier" => Cv(), "AWACS" => aw, "Tanker" => tk, "JTAC" => Jtac(), "Center" => Cen(), "OCS" => Ocs(), _ => true })), fix ? _ => true : Fits(), 2);
             if (top == null || !t.SequenceEqual(top)) top = t;
             return top;
         }
     }
     public static Func<(bool Awacs, bool Tanker)> Up = () => (true, true);   // own AWACS/GCI or tanker in the air, Program sets it (fellow players, preview: both)
     public static Func<bool> Jtac = () => true;   // J11: own side has a living JTAC / FAC(A), Program sets it (fellow players, preview: yes)
+    public static Func<bool> Ocs = () => false;   // #66: the mission has a task zone for the own side, Program sets it (fellow players without mission data, preview: no)
     public static Func<bool> Cv = () => true;   // the mission has a carrier, Program sets it (fellow players: the host has the mission, preview: yes)
     public static Func<bool> Cen = () => true;   // the map has a Center for the own side (module on), Program sets it (fellow players, preview: yes)
     public static Func<(string Cs, double Freq)[]> Jtacs = Array.Empty<(string, double)>;   // callsigns of the own JTAC / FAC(A), Program sets it; with two or more "Check in" asks which one

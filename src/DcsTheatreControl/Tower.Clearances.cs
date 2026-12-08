@@ -271,12 +271,28 @@ public partial class Tower
 
     /// Parallel runways: on final (OnFinal up to 5 NM) aligned with the other one -> this one applies to the approach (clearance, glide path, low-altitude warning, scoring).
     /// Aligned = with landing indicators, heading within 10° and in the inner third of the runway spacing (Dubai 383 m): not when turning in across the other, not in the overhead approach.
+    /// Issue #80 (Lt_Jaeger, Nellis): with landing clearance only steady on the other one (8 s, drifting under 5 m/s sideways) and announced once per clearance:
+    /// overshooting the base turn to 21R crossed 21L at 10 degrees -> "aligned with 21L, cleared to land", 14 s later the same for 21R.
     string Aligned(Telemetry t)
     {
+        if (Phase != Phase.ClearedLand) alignSaid = false;
         var (r, p) = (F.End(Runway), F.Ends.Where(e => HdgDiff(e.Hdg, LandHdg(Runway)) < 10 && (e.Name == Runway || !F.Closed.Contains(e.Name))).MinBy(e => Approach(t.X, t.Z, e.Name).lateral)!);
-        if (p != r && LandingCues(t) && OnFinal(t.X, t.Z, t.Hdg, t.Agl, p.Name, 5 * NM) && HdgDiff(t.Hdg * 180 / Math.PI, p.Hdg) < 10 &&
-            Approach(t.X, t.Z, p.Name).lateral < Math.Abs((p.CX - r.CX) * r.Dz - (p.CZ - r.CZ) * r.Dx) / 3)
-        { if (vrw == Runway) vrw = p.Name; rwSwitched |= Phase == Phase.ClearedLand; Runway = p.Name; }
+        double lat = Approach(t.X, t.Z, p.Name).lateral;
+        bool on = p != r && LandingCues(t) && OnFinal(t.X, t.Z, t.Hdg, t.Agl, p.Name, 5 * NM) && HdgDiff(t.Hdg * 180 / Math.PI, p.Hdg) < 10 &&
+                  lat < Math.Abs((p.CX - r.CX) * r.Dz - (p.CZ - r.CZ) * r.Dx) / 3;
+        if (on && Phase == Phase.ClearedLand)
+        {
+            if (alignTo != p.Name || Math.Abs(lat - alignLat) > 5 * (callAt - alignAt)) (alignTo, alignSince) = (p.Name, callAt);
+            (alignLat, alignAt) = (lat, callAt);
+            on = callAt - alignSince >= 8;
+        }
+        else if (!on) alignTo = null;
+        if (on)
+        {
+            if (vrw == Runway) vrw = p.Name;
+            if (Phase == Phase.ClearedLand && !alignSaid) rwSwitched = alignSaid = true;   // later switches silent: both runways were named to him
+            Runway = p.Name; alignTo = null;
+        }
         return Runway;
     }
 

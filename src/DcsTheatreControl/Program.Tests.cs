@@ -216,9 +216,18 @@ static partial class Program
             OnEvent("CFG;{\"Frequencies\":{\"AWACS\":262.5},\"CenterSectors\":[{\"Name\":\"Again\",\"Freq\":262.5,\"Gci\":true}]}");
             OnEvent("SESSION;Caucasus;Next;1");   // next mission
             if (Cfg.Frequencies["AWACS"] != awacs0 || !Cfg.Frequencies.OrderBy(x => x.Key).SequenceEqual(fr.OrderBy(x => x.Key)) || Tower.CenterSectors.Count != secs.Count) throw new Exception("Missionsoptionen: nach Missionsende nicht wieder config.jsonc");
+            // Carrier recovery windows from the mission (cyclic ops for this mission only); bad values ignored, next mission = config.jsonc again
+            var cv0 = (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery);
+            OnEvent("CFG;{\"CarrierOps\":\"Cyclic\",\"CarrierWindowStart\":15,\"CarrierWindowLength\":30,\"CarrierCycle\":90}");
+            var cv1 = (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery);
+            OnEvent("CFG;{\"CarrierOps\":\"case x\",\"CarrierCycle\":-5}");
+            var cv2 = (Carrier.OpsMode, Carrier.WinEvery);
+            OnEvent("SESSION;Caucasus;Next2;1");
+            if (cv1 != ("cyclic", 15, 30, 90) || cv2 != (cv0.OpsMode, cv0.WinEvery) || (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery) != cv0)
+                throw new Exception($"Missionsoptionen Träger: {cv1} / {cv2} / nach Missionsende {Carrier.OpsMode} {Carrier.WinEvery}");
         }
         finally { DropMissionOpts(); Cfg.Frequencies.Clear(); foreach (var x in fr) Cfg.Frequencies[x.Key] = x.Value; Tower.CenterSectors = secs; }
-        Console.WriteLine("OK   Missionsoptionen (DCSTC_CONFIG): GCI-Station und Frequenz aus der Mission, unbekannter Schlüssel/schlechte Werte ignoriert, Missionsende = wieder config.jsonc");
+        Console.WriteLine("OK   Missionsoptionen (DCSTC_CONFIG): GCI-Station und Frequenz aus der Mission, Träger-Recovery-Fenster, unbekannter Schlüssel/schlechte Werte ignoriert, Missionsende = wieder config.jsonc");
     }
 
     /// Self-test B2: voice files for the mission editor: only licensed voices (no alan, no ElevenLabs), batch lines "file;voice;text", and where Piper and ffmpeg are there a real .ogg.
@@ -252,6 +261,25 @@ static partial class Program
             throw new Exception("Child priority: ExternalAudio " + ChildPriority("DCS-SR-ExternalAudio.exe") + ", whisper " + ChildPriority("whisper-cli.exe"));
         Console.WriteLine("OK   Kindprozesse: ExternalAudio mit Normal (nicht High), whisper/piper/ffmpeg unter Normal");
     }
+
+    /// #87: a process started the hook's way (cmd start) keeps an inheritable socket bound after its owner closed it; started via Detach (ShellExecute) the port is free again
+    static void DetachTest()
+    {
+        bool FreeAfter(Action start)
+        {
+            var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); l.Start();
+            int port = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+            SetHandleInformation(l.Server.Handle, 1, 1);   // inheritable like a LuaSocket socket in DCS (.NET's are not)
+            start();   // ping -n 3: ends by itself after 2 s
+            l.Stop();
+            try { var t = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, port); t.Start(); t.Stop(); return true; } catch (System.Net.Sockets.SocketException) { return false; }
+        }
+        bool hook = FreeAfter(() => Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" /min ping -n 3 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true })!.WaitForExit());
+        bool detached = FreeAfter(() => Detach("ping.exe", "-n 3 127.0.0.1", 0));
+        if (hook || !detached) throw new Exception($"#87 Detach: Port frei nach Start wie der Hook {hook} (erwartet False), nach Detach {detached} (erwartet True)");
+        Console.WriteLine("OK   #87: per Detach (ShellExecute) gestartet erbt die App keine DCS-Sockets (VAICOM-Port frei), per cmd start schon");
+    }
+    [DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr h, uint mask, uint flags);
 
     /// F1 (#84): the debug line says whether a "say again" came from recognition (confidence) or from the logic (reason), next to the transcript.
     static void ReasonTest()
@@ -635,6 +663,15 @@ static partial class Program
         var mk = string.Join(",", MenuKeys("dep", 2, 6).Select(k => k.ToString("X2")));
         if (lk != "atc,atc,-,dep,-,-" || mk != $"{Cfg.CommsKey:X2},3F,3C,3D" || MenuKeys("tanker", 1, 1).Length != 3) throw new Exception($"Befeuerung: {lk} / {mk}");
         Console.WriteLine($"OK   Befeuerung: Notfall/Platzrunde in der Luft -> Inbound, Rollfreigabe -> Request startup (Tasten {mk}), 25 NM/geparkt/Ausrollen nichts");
+        // #88 (rmac7664): players without keys on the app PC (dedicated server, other players) -> the hook sends natively ("n"); the host keeps the keys, without a menu key nothing
+        var (ck, rlk) = (Cfg.CommsKey, Cfg.RunwayLights);
+        (Cfg.CommsKey, Cfg.RunwayLights) = (0x2B, "silent");
+        var lc = $"{LightCmd("Enfield 1-1", true, "atc", 26, false)} / {LightCmd("Enfield 2-1", false, "dep", 26, true)}";
+        Cfg.CommsKey = 0;
+        var lc0 = $"{LightCmd("Enfield 1-1", true, "atc", 26, false) ?? "-"} / {LightCmd("Enfield 2-1", false, "atc", 26, false)}";
+        (Cfg.CommsKey, Cfg.RunwayLights) = (ck, rlk);
+        if (lc != "MENU;Enfield 1-1;atc;26;s / MENU;Enfield 2-1;dep;26;wsn" || lc0 != "- / MENU;Enfield 2-1;atc;26;sn") throw new Exception($"Befeuerung nativ: {lc} / {lc0}");
+        Console.WriteLine("OK   Befeuerung #88: Host per Funkmenü-Tasten, andere Spieler (Dedicated Server) nativ über den Hook (n), Host ohne Taste nichts");
         // Forum (jojojung): wingman commands by voice -> recipient as in the DCS menu + message; not to a foreign callsign, not without a command
         string Wc(string s) => WingCmd(Tower.Normalize(s), "Enfield 1-1") is { } w ? $"{w.Par}:{w.Msg[10..]}" : "-";
         var wcs = string.Join(",", new[] { "Two, go trail.", "Enfield 1-3, rejoin", "Flight, engage bandits", "Four, mission and RTB", "flight, check in", "Two, attack my target",

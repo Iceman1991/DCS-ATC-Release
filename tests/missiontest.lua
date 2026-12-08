@@ -1,6 +1,6 @@
 -- Offline test DcsTheatreControlMission.lua with a rebuilt DCS API.
 -- "C:\Program Files\Eagle Dynamics\DCS World\bin\luae.exe" tests\missiontest.lua mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua
-local T, queue, handlers, groups, events, files = 0, {}, {}, {}, {}, {}
+local T, queue, handlers, groups, events, files, nats = 0, {}, {}, {}, {}, {}, {}
 local function vec(x, z) return { x = x, y = 0, z = z } end
 local tmp = os.getenv("TEMP") .. "\\dcstc-missiontest"
 os.execute('mkdir "' .. tmp .. '\\DcsTheatreControl-Menu" 2>nul')
@@ -24,6 +24,7 @@ os.remove = function(p) local name = p:match("DcsTheatreControl%-Menu\\(.+)$") i
 os.rename = function(a, b)
   local an, bn = a:match("DcsTheatreControl%-Menu\\(.+)$"), b:match("DcsTheatreControl%-Menu\\(.+)$")
   if an and bn and bn:match("%.evt$") then events[#events + 1] = files["w:" .. an] end
+  if an and bn and bn:match("%.nat$") then nats[#nats + 1] = files["w:" .. an] end
   if an then files["w:" .. an] = nil end
   return true
 end
@@ -178,7 +179,11 @@ local function hasTask(s) for _, x in ipairs(tasks) do if x:find(s, 1, true) the
 env.mission.triggers = { zones = { { name = "Range Alpha", x = 20000, y = 0, radius = 3000 }, { name = "Range 62 268.5", x = 26000, y = 0, radius = 1000 },
   { name = "Dogbone Range 268.5", x = 32000, y = 0, radius = 500 }, { name = "Orange zone", x = 38000, y = 0, radius = 500 },   -- the word Range anywhere counts, "Orange" not   -- #56: second range, own name and frequency
   { name = "WEAPONS HOLD blue Kobuleti", x = 1000, y = 2000, radius = 9000 }, { name = "Weapons-Free - North", x = 0, y = 0, verticies = { { x = 3000, y = 4000 } } },   -- A5b: V lines
-  { name = "Weapons depot", x = 5, y = 5, radius = 100 } } }
+  { name = "Weapons depot", x = 5, y = 5, radius = 100 },
+  { name = "TASK CAS Alpha", x = -40000, y = 0, radius = 2000, properties = { { key = "Brief", value = "Support troops; near Gori" }, { key = "Objective 2", value = "Return safely" },   -- #66: O lines
+    { key = "objective1", value = "Destroy the armour" }, { key = "done_flag", value = "77" } } },
+  { name = "task_sead red", x = -50000, y = 0, verticies = { { x = -50000, y = 3000 } }, properties = { { key = "flag", value = "12" } } },
+  { name = "TASK BOMBING Delta", x = 0, y = 0, radius = 100 }, { name = "Taskforce CAS", x = 0, y = 0, radius = 100 } } }
 tank = unit("Tank1", 20000, 0, nil, 1)
 function tank:getTypeName() return "T-72B" end
 tank2 = unit("Tank2", 26000, 0, nil, 1); function tank2:getTypeName() return "BMP-2" end   -- #56: target of the second range
@@ -441,7 +446,7 @@ files["9-8.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
 assert(ev():find("M;P1;atc;1;", 1, true), "MENU atc in der Dämmerung fehlt: " .. ev())
 assert(abSilent.Kutaisi == false, "ohne s: Platz nicht kurz hörbar")
-assert(("\n" .. stateFile()):find("\nY;73800;%-?%d+%.%d;%d+\n"), "Y-Zeile ohne Sonnenhöhe/Jahr: " .. stateFile())   -- Y;clock;sun elevation (case selection of the carrier);year of the mission date (A6, 0 = unknown)
+assert(("\n" .. stateFile()):find("\nY;73800;%-?%d+%.%d;%d+;0\n"), "Y-Zeile ohne Sonnenhöhe/Jahr/Nacht: " .. stateFile())   -- Y;clock;sun elevation (case selection of the carrier);year of the mission date (A6, 0 = unknown);night (sun up 30 min ago: 0)
 assert(("\n" .. stateFile()):find("\nS;%d+%.%d\n"), "S-Zeile (Missionslaufzeit, R120) fehlt: " .. stateFile())
 files["9-9.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
@@ -451,6 +456,11 @@ files["9-9b.cmd"] = "MENU;P1;atc;26"
 run(T + 1)
 assert(select(2, ev():gsub("M;P1;atc;0;DCS%-Theatre%-Control%-Dialog offen", "")) == 2, "Triebwerk aus in der Luft schließt den DCS-Dialog: " .. ev())
 for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = p1 }) end
+do local n0 = #events   -- #88 (rmac7664): player without keys on the app PC (dedicated server): the hook sends the call (.nat), no M (the app presses nothing)
+  files["9-9c.cmd"] = "MENU;P1;atc;26;sn"
+  run(T + 1)
+  assert(nats[1] == "P1|26|wMsgLeaderInbound" and #nats == 1 and #events == n0, "MENU nativ: " .. table.concat(nats, ",") .. " / " .. ev())
+  for _, h in ipairs(handlers) do h:onEvent({ id = world.event.S_EVENT_TAKEOFF, initiator = p1 }) end end
 timer.getAbsTime = function() return 12 * 3600 end
 abSilent.Kutaisi = true
 files["9-10.cmd"] = "MENU;P1;dep;26;ws"   -- Noon, but poor visibility (app: Tower.Ifr)
@@ -481,6 +491,7 @@ do local g, tx = {}, {}   -- R390: F10 like the radio wheel – groups, wheel na
   for _, m in ipairs(MENU) do if type(m.arg) == "table" and m.arg.text then tx[m.arg.text] = m.name end end
   assert(g["Closed / SFO"] and g["AWACS / Tanker / Center"] and g["AWACS"] and g["Center"] and g["Tanker"] and g["Verkehr"] and g["Gefecht"] and g["Mehr"] and g["Range"] and g["Carrier"],
     "F10 Untergruppen (R390)")
+  assert(g["Tasking"] and tx["OCS: task complete"], "F10 Tasking (#66, Auftragszone fuer beide Seiten) fehlt")
   assert(tx["Tower: base, gear down, touch and go"] == "Base, touch and go" and not tx["Tower: final, gear down, touch and go"]
     and tx["Approach: traffic in sight"] and tx["Approach: report airspeed"] and tx["Tanker: visual"] and tx["Tanker: refuel complete"]
     and tx["Range: in hot"] == "In hot" and tx["Carrier: ball"] and tx["AWACS: checking in"] and tx["AWACS: bingo, RTB"] and tx["Tower: request S F O"] and tx["Approach: cancel approach"], "F10 Antwort-Einträge (R390)") end
@@ -1049,6 +1060,54 @@ do
   assert(ok, "F7: Hauptzeitgeber wirft bei Fehler in lfs.dir: " .. tostring(err))
   files["0000000001-0.out"] = "0|5|F7"; run(T + 0.5)
   assert(not files["0000000001-0.out"], "F7: Hauptzeitgeber nach Fehler in lfs.dir tot")
+end
+-- #66: task zones -> O lines (type, side, name, properties, units of each side in the zone, activation flag), FLAG only for a doneflag of a task zone
+do
+  local FLAGS, cas1, cas2, dep = {}, unit("Cas1", -40000, 500, nil, 1), unit("Cas2", -40000, -500, nil, 1), unit("CasDepot", -41000, 0, nil, 1)
+  REDGROUND[#REDGROUND + 1] = { getUnits = function() return { cas1, cas2 } end, getUnit = function() return cas1 end, getName = function() return "CasGroup" end }
+  REDSTATIC[#REDSTATIC + 1] = dep
+  run(T + 3)
+  local s = "\n" .. stateFile()
+  assert(s:find("\nO;0;CAS;-40000;0;2000;Alpha;1;3;0;77;Support troops  near Gori;Destroy the armour;Return safely\n", 1, true), "#66: O-Zeile CAS: " .. s)
+  assert(s:find("\nO;1;SEAD;-50000;0;3000;;1;0;0;;\n", 1, true) and not s:find("BOMBING", 1, true) and not s:find("Taskforce", 1, true), "#66: O-Zeile SEAD (Flag ohne trigger.misc = aktiv), keine Fremdzonen: " .. s)
+  trigger.misc = { getUserFlag = function(f) return FLAGS[f] or 0 end }
+  trigger.action.setUserFlag = function(f, v) FLAGS[f] = v end
+  function cas2:isExist() return false end
+  run(T + 3)
+  s = "\n" .. stateFile()
+  assert(s:find("\nO;0;CAS;-40000;0;2000;Alpha;1;2;0;77;", 1, true) and s:find("\nO;1;SEAD;-50000;0;3000;;0;0;0;;\n", 1, true), "#66: Flag 12 aus -> SEAD inaktiv, toter Panzer zählt nicht: " .. s)
+  FLAGS["12"] = 1
+  files["9-66.cmd"] = "FLAG;12;1"; run(T + 1)
+  files["9-67.cmd"] = "FLAG;77;1"; run(T + 3)
+  s = "\n" .. stateFile()
+  assert(s:find("\nO;1;SEAD;-50000;0;3000;;1;0;0;;\n", 1, true) and FLAGS["77"] == 1 and FLAGS["12"] == 1, "#66: Flag 12 an -> SEAD aktiv; FLAG setzt nur das doneflag einer Zone: " .. s)
+  FLAGS["12"] = 0
+  files["9-68.cmd"] = "FLAG;12;1"; run(T + 1)
+  assert(FLAGS["12"] == 0, "#66: FLAG auf ein Flag, das kein doneflag ist, wird ignoriert")
+  trigger.misc = nil
+end
+-- Carrier night (CV NATOPS): Y line night flag 1 only from 1/2 h after sunset to 1/2 h before sunrise (sun about 2° at 20:30 here)
+do
+  local abs0 = timer.getAbsTime
+  local function y() return ("\n" .. stateFile()):match("\nY;[^\n]*") end
+  timer.getAbsTime = function() return 20.75 * 3600 end run(T + 1)   -- 20:45: the sun was still up 30 min ago
+  local dusk = y()
+  timer.getAbsTime = function() return 22 * 3600 end run(T + 1)
+  local night = y()
+  timer.getAbsTime = abs0
+  assert(dusk:find(";0$") and night:find(";1$"), "Träger Nacht: Y-Zeile " .. tostring(dusk) .. " / " .. tostring(night))
+end
+-- Carrier recovery windows from the mission (DCSTC_CONFIG CarrierOps / window minutes): passed on, bad values dropped
+do
+  local function last() local c for _, x in ipairs(events) do if x:find("^CFG;") then c = x end end return c end
+  DCSTC_CONFIG = { CarrierOps = "Cyclic", CarrierCycle = 90, CarrierWindowStart = 15, CarrierWindowLength = "x" }
+  run(T + 6)
+  local ok = last()
+  DCSTC_CONFIG = { CarrierOps = "case x", CarrierCycle = -5 }
+  run(T + 6)
+  local bad = last()
+  DCSTC_CONFIG = nil; run(T + 6)
+  assert(ok == 'CFG;{"CarrierOps":"cyclic","CarrierWindowStart":15,"CarrierCycle":90}' and bad == "CFG;{}", "Träger Fenster aus der Mission: " .. tostring(ok) .. " / " .. tostring(bad))
 end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}

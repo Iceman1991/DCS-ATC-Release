@@ -35,7 +35,7 @@ static partial class Program
         var role = cry != null ? cry.Value.Role : SrsRole(p, tx.FreqMHz);
         Airfield? via = cry?.Via;   // airfield frequency: this airfield, controller by content (Ground/Tower/Approach) or the one with its own frequency
         (Airfield? Via, string? Role) shared = (null, null);   // station frequency an airfield also uses (Krasnodar 251.0 = AWACS 251.0): the call decides, otherwise ask
-        if (cry == null && role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role);
+        if (cry == null && role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC" or "OCS")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role);
         else if (cry == null) lock (TowerLock) shared = FreqRoute(tx.FreqMHz, null);
         role ??= via == null ? "Tower" : null;
         var (text, conf) = Transcribe(SaveWav(tx.Pcm), p, role: shared.Via != null ? null : role ?? "Tower", via: via ?? shared.Via);   // LF1: prompt of the frequency (shared: airfield plus AWACS/tanker)
@@ -186,7 +186,7 @@ static partial class Program
         var n = Tower.Normalize(text);
         if (Tower.ExtractCallsign(n) is not { } cs) return null;
         if (Regex.Match(n, $@"^{Regex.Escape(cs.ToLowerInvariant()).Replace("-", " ?")} ([a-z]+)") is { Success: true } m
-            && (StationWords.Contains(m.Groups[1].Value) || Ops.Leaders.Any(l => Tower.Normalize(l.Cs).Split(' ')[0] == m.Groups[1].Value) || Fields.Any(f => $"{f.Name}-{f.Callsign}".ToLowerInvariant().Split('-', ' ').Contains(m.Groups[1].Value)))) return null;
+            && (StationWords.Contains(m.Groups[1].Value) || m.Groups[1].Value == Tower.Normalize(Ops.OcsName).Split(' ')[0] || Ops.Leaders.Any(l => Tower.Normalize(l.Cs).Split(' ')[0] == m.Groups[1].Value) || Fields.Any(f => $"{f.Name}-{f.Callsign}".ToLowerInvariant().Split('-', ' ').Contains(m.Groups[1].Value)))) return null;
         return Pilots.Values.FirstOrDefault(x => Tower.SameCallsign(cs, x.Callsign) || x.SlotCallsign != "" && Tower.SameCallsign(cs, x.SlotCallsign));
     }
     static readonly HashSet<string> StationWords = new() { "tower", "ground", "approach", "departure", "radar", "control", "center", "centre", "marshal", "paddles", "strike", "red", "mother", "overlord", "awacs", "magic", "moscow", "darkstar", "wizard", "focus", "texaco", "shell", "arco", "tanker", "range", "jtac", "faca" };
@@ -650,7 +650,7 @@ static partial class Program
                 return;
             }
             // ground/tower/approach request on a station frequency (mission preset): no station action (no DCS tanker menu), no "say again", hint to the airfield frequency
-            if (!fromMenu && to is "Tanker" or "AWACS" or "Carrier" or "Range" or "JTAC" && On("atc") && Fields.Count > 0 && FieldRole(sn) is { } fr && !(to == "Carrier" && fr == "Approach") && !p.Boat.OnDeck   // R24: no airfield on the deck, the carrier gives the deck hint
+            if (!fromMenu && to is "Tanker" or "AWACS" or "Carrier" or "Range" or "JTAC" or "OCS" && On("atc") && Fields.Count > 0 && FieldRole(sn) is { } fr && !(to == "Carrier" && fr == "Approach") && !p.Boat.OnDeck   // R24: no airfield on the deck, the carrier gives the deck hint
                 && Ops.RoleOf(sn, p.Callsign) == null && !p.Boat.Wants(sn) && !Tower.Has(sn, "vector", "home plate", "bingo", "nearest airfield", "recovery", "divert"))   // AWACS: "bingo, vectors … full stop" stays with the AWACS
             {
                 var wf = (p.Lead ?? p).Active?.F ?? Pick(p.Lead ?? p, spoken).F;
@@ -674,7 +674,8 @@ static partial class Program
                 return;
             }
             // Range / AWACS / tanker: frequency or menu ("Range: ...") or name in the radio call
-            var opsRole = to is "Range" or "AWACS" or "Tanker" or "JTAC" ? to : to == null ? OpsByContent(p, text, via) : null;
+            if (to == "OCS" && Ops.Tasks.Count == 0) { Log($"[OCS] keine Aufgabenzone (TASK ...) in der Mission, keine Antwort: {spoken}"); return; }   // #66: without task zones there is no OCS
+            var opsRole = to is "Range" or "AWACS" or "Tanker" or "JTAC" or "OCS" ? to : to == null ? OpsByContent(p, text, via) : null;
             if (opsRole == null && to == null && p.LastOps is { } lo && Now() - lo.At < 300 && Ops.BareSayAgain(sn, p.Callsign)) opsRole = lo.Role;   // R393: the controller who spoke last repeats
             if (opsRole != null && Off(opsRole.ToLowerInvariant(), text)) return;
             if (opsRole != null)
@@ -902,7 +903,7 @@ static partial class Program
     static IEnumerable<double> ListenFreqs(List<Pilot> pilots)
     {
         bool known = Fields.Any(f => f.HasFreq);
-        var roles = Cfg.Frequencies.Where(f => RoleOn(f.Key)).Where(f => f.Key is "AWACS" or "Tanker" or "Center" || (f.Key == "JTAC" && Ops.Leaders.Count > 0) || (f.Key == "Range" && Ops.Range != null)
+        var roles = Cfg.Frequencies.Where(f => RoleOn(f.Key)).Where(f => f.Key is "AWACS" or "Tanker" or "Center" || (f.Key == "JTAC" && Ops.Leaders.Count > 0) || (f.Key == "Range" && Ops.Range != null) || (f.Key == "OCS" && Ops.Tasks.Count > 0)
                                                || (f.Key == "Carrier" && Carrier.Boats.Count > 0)
                                                || (f.Key == "RedCrown" && Carrier.RadarShips.Count > 0)
                                                || (!known && f.Key is "Ground" or "Tower" or "Approach")).Select(f => f.Value)
@@ -938,6 +939,11 @@ static partial class Program
         Dist(t.X, t.Z, f.X, f.Z) >= 20 * NM ? null
         : t.Agl > 30 ? (ph is Phase.Inbound or Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand ? "atc" : null)
         : t.Agl < 5 && ph is Phase.TaxiOut or Phase.HoldShort ? "dep" : null;
+
+    /// Lighting request to the mission: the host gets the DCS menu keys on this PC (null = no menu key); #88 (rmac7664): every other player (dedicated server) "n",
+    /// the mission files it for the DCS hook, which sends Inbound / Request startup natively to the airfield from the server.
+    internal static string? LightCmd(string unit, bool host, string kind, int field, bool ifr) =>
+        host && Cfg.CommsKey == 0 ? null : $"MENU;{unit};{kind};{field};{(ifr ? "w" : "")}{(Cfg.RunwayLights == "dcs" ? "" : "s")}{(host ? "" : "n")}";
 
     /// DCS radio menu (entries keep their number, also hidden): \ -> F6 tanker / F5 ATC -> (list: F<n>) -> F1 "Intent to refuel" / "Inbound", on the ground F3 "Request startup".
     static ushort[] MenuKeys(string kind, int nr, int count) =>
@@ -1257,11 +1263,11 @@ static partial class Program
                     if (ride.Done) p.Ride = null;
                 }
                 if (tw.HoldInfo is { } hi) Holds["p:" + p.Unit] = hi; else Holds.Remove("p:" + p.Unit);   // current for the AI squadron
-                if (MissionData && p == host && Cfg.RunwayLights != "off" && On("atc") && p.Tel is { } lt && LightKind(tw.Phase, lt, tw.F) is { } lk && Now() - p.LitAt.GetValueOrDefault((tw.F.Id, lk), -1e9) > 900)
+                if (MissionData && (p == host || p.Unit != "") && Cfg.RunwayLights != "off" && On("atc") && p.Tel is { } lt && LightKind(tw.Phase, lt, tw.F) is { } lk && Now() - p.LitAt.GetValueOrDefault((tw.F.Id, lk), -1e9) > 900)
                 {
                     p.LitAt[(tw.F.Id, lk)] = Now();   // lighting: only after DCS Theatre Control contact. Mission checks sun/weather (w) and open DCS dialog, switches the airfield on audibly for a short time
-                    if (Cfg.CommsKey == 0) Log($"[DCS] Befeuerung {tw.F.Name}: keine Funkmenü-Taste (CommsKey 0)");
-                    else AiCmd($"MENU;{p.Unit};{lk};{tw.F.Id};{(tw.Ifr ? "w" : "")}{(Cfg.RunwayLights == "dcs" ? "" : "s")}");
+                    if (LightCmd(p.Unit, p == host, lk, tw.F.Id, tw.Ifr) is { } lc) AiCmd(lc);
+                    else Log($"[DCS] Befeuerung {tw.F.Name}: keine Funkmenü-Taste (CommsKey 0)");
                 }
                 foreach (var m in msgs.Where(m => m.Role == "Info" && (m.Text.StartsWith(L("Landebewertung", "Landing grade")) || m.Text.StartsWith(L("Platzrunde", "Pattern")) || m.Text.StartsWith(L("Anflug ohne", "Approach without")) || m.Text.StartsWith(L("Verstoß:", "Deviation:")))))   // R11, N4
                     foreach (var o in ActivePilots().Where(o => o == p || o.Lead == p)) o.Ops.Debrief.Add(Tag(m.Text.Split(L(". Beenden", ". To end"))[0], m.Text.StartsWith(L("Landebewertung", "Landing grade")) ? Night() : null));
@@ -1320,6 +1326,7 @@ static partial class Program
     }
 
     /// Carrier into the wind (M5) while a player or AI is in the recovery; 3 min afterwards back to the mission route.
+    /// Cyclic (CarrierOps): only from 10 min before a recovery window until its close (Carrier.WindNow). Wind over deck per type, launches only: down the bow.
     /// Not in the wind (land ahead, mission does not turn, or leg ended, ship stationary): turn again every 5 min.
     /// AI with three waveoffs/bolters -> to the nearest own airfield (M6).
     static readonly Dictionary<string, DateTime> boatInWind = new(), boatTurnAt = new();   // group -> last recovery or last CVTURN
@@ -1362,13 +1369,12 @@ static partial class Program
     static void SteerBoats()
     {
         foreach (var g in Carrier.Divert().Distinct()) { Log($"[ATC] {g}: dreimal Waveoff am Träger -> umgeleitet"); AiCmd($"DIVERT;{g}"); }
+        var boats = ActivePilots().Select(p => p.Boat).ToList();
         foreach (var b in Carrier.Boats)
         {
-            bool rec = ActivePilots().Any(p => p.Boat.BoatGroup == b.Group) ||
-                       Ai.Any(a => a.Flag == "cv" && a.InAir && a.Coalition == b.Coalition && Dist(a.X, a.Z, b.X, b.Z) < 20 * NM);   // AI recovery (M6)
-            if (rec)
+            bool aiRec = Ai.Any(a => a.Flag == "cv" && a.InAir && a.Coalition == b.Coalition && Dist(a.X, a.Z, b.X, b.Z) < 20 * NM);   // AI recovery (M6)
+            if (Carrier.Steer(b, boats, aiRec, Carrier.MissionTime(Now())) is var (brc, kt))   // cyclic: only for the window (Carrier.WindNow); wind over deck per type, launch only down the bow
             {
-                var (brc, kt) = b.IntoWind;
                 if (boatInWind.ContainsKey(b.Group)) boatInWind[b.Group] = Clock;
                 if ((Tower.HdgDiff(brc, b.Brc) > 5 || Math.Abs(b.Speed / 0.514444 - kt) > 3) &&
                     (!boatTurnAt.TryGetValue(b.Group, out var turned) || (Clock - turned).TotalMinutes > 5))

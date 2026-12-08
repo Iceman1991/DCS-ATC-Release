@@ -522,8 +522,10 @@ static partial class Program
         string Cs(string g) => Ops.Callsigns.GetValueOrDefault(g, g);
         foreach (var l in StationLines(Fields, Ops.AwacsFreq.Select(a => ("AWACS", Cs(a.Key), a.Value))
                      .Concat(Ops.TankerFreq.Select(t => ("Tanker", Cs(t.Key), Ops.TankerFreqOf(t.Key))))
-                     .Concat(Ops.Leaders.Where(l => l.Alive).Select(l => (l.Kind == "faca" ? "FAC(A)" : "JTAC", l.Cs, l.Freq > 0 ? l.Freq : Ops.DefFreq)))))
+                     .Concat(Ops.Leaders.Where(l => l.Alive).Select(l => (l.Kind == "faca" ? "FAC(A)" : "JTAC", l.Cs, l.Freq > 0 ? l.Freq : Ops.DefFreq)))
+                     .Concat(Ops.Tasks.Count > 0 ? new[] { ("OCS", Ops.OcsName, Ops.OcsFreq) } : Array.Empty<(string, string, double)>())))   // #66
             Log(l);
+        if (Ops.Tasks.Count > 0) Log("[OCS] Aufgaben: " + string.Join(", ", Ops.Tasks.Select(t => $"{t.Label}{(t.Side == 0 ? "" : t.Side == 1 ? " (rot)" : " (blau)")}{(t.On ? "" : " (inaktiv)")}")));
     }
 
     /// Bug reports: one line at mission start (event SESSION;map;mission;easy from DcsTheatreControlMission.lua): map, mission, Easy Communication,

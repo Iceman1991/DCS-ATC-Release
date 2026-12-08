@@ -20,14 +20,16 @@ public partial class Tower
     /// a reminder (contact … now, report leaving …, say intentions, verify …, request taxi) from the tick within 1.5 s after it waits until 5 s after it, dropped if the phase changed meanwhile.
     public List<Msg> Tick(Telemetry? t, IReadOnlyList<Traffic> traffic, double now)
     {
-        if (held is { } h && now - heardAt >= 5) { held = null; if (h.Ph == Phase) return h.M; }
+        bool sb = now - standbyAt < 30;   // Lt_Jaeger (forum): after "standby" reminders wait until he calls back ("go ahead", Heard), at most 30 s
+        if (held is { } h && now - heardAt >= 5 && !sb) { held = null; if (h.Ph == Phase) return h.M; }
         var m = TickCore(t, traffic, now);
-        if (now - heardAt >= 1.5 && held == null || now - heardAt >= 5 || !m.Any(x => x.Role != "Info") || !m.All(x => x.Role == "Info" || Nag.IsMatch(x.Text))) return m;
-        held = (held?.M.Concat(m).ToList() ?? m, held?.Ph ?? Phase);
+        if ((now - heardAt >= 1.5 && held == null || now - heardAt >= 5) && !sb || !m.Any(x => x.Role != "Info") || !m.All(x => x.Role == "Info" || Nag.IsMatch(x.Text))) return m;
+        held = ((held?.M.Concat(m) ?? m).DistinctBy(x => x.Text).ToList(), held?.Ph ?? Phase);
         return new();
     }
     (List<Msg> M, Phase Ph)? held;
     double heardAt = -999;   // LA19: last transmission of the pilot (OnTranscript, SayAgain)
+    double standbyAt = -999;   // Lt_Jaeger (forum): the pilot said "standby" (-999: answered or another call since)
     static readonly Regex Nag = new(@"^[^,]+, (?:[^,]+ (?:Tower|Approach|Ground|Departure|Center|Control), )?(?:contact [^,]+ now\b|report leaving|say intentions|verify|request taxi)", RegexOptions.IgnoreCase);   // not "report final", "hold position, say intentions"
 
     List<Msg> TickCore(Telemetry? t, IReadOnlyList<Traffic> traffic, double now)
@@ -914,12 +916,14 @@ public partial class Tower
 
         // R6/N25: 30 s standstill on the apron (within 100 m of a parking position) = parked, not when waiting on the taxiway
         // and not when waiting for "continue taxi" (holdFor, R106; the 30 s only count afterwards); engine off at the stand: EngineOff
-        if (Phase == Phase.TaxiIn && ground && gkt < 1)
+        // Issue #80 (Lt_Jaeger, Nellis): standstill = position, gkt (IAS minus wind) reads 0 when rolling slowly downwind: rolling out of the de-arm area counted as standing and parked him on the way.
+        // Cleared to the de-arm/hot-brake area: only at a DCS stand (de-arming takes minutes; engine off there parks, EngineOff R265).
+        if (Phase == Phase.TaxiIn && ground && gkt < 1 && (stoppedSince < 0 || Dist(t.X, t.Z, stopPos.X, stopPos.Z) < 10))
         {
-            if (stoppedSince < 0 || holdFor != null) stoppedSince = now;
+            if (stoppedSince < 0 || holdFor != null) (stoppedSince, stopPos) = (now, (t.X, t.Z));
             // #23 (log 12.11.): with a parking spot assigned by Ground only near that one; 30 s standing beside the runway near another spot (reading back the taxi clearance)
             // counted as parked, the flight was closed and the next readback taken as a taxi request for departure. Engine off at any stand still parks (EngineOff).
-            else if (now - stoppedSince > 30 && (taxiInTold && spot is { } own ? !OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, own.X, own.Z) < 100 : AtSpot(t, 100) && !OnRunwayPos(t.X, t.Z, 150, 600))) Park();   // #49: without taxi-in clearance not on a taxiway beside the runway or beyond its end (spots near the runway are no stand yet)
+            else if (now - stoppedSince > 30 && (!specArea || F.Spots.Any(s => s.Type is not (16 or 40) && Dist(t.X, t.Z, s.X, s.Z) < 50)) && (taxiInTold && spot is { } own ? !OnRunwayPos(t.X, t.Z) && Dist(t.X, t.Z, own.X, own.Z) < 100 : AtSpot(t, 100) && !OnRunwayPos(t.X, t.Z, 150, 600))) Park();   // #49: without taxi-in clearance not on a taxiway beside the runway or beyond its end (spots near the runway are no stand yet)
         }
         else stoppedSince = -1;
 
@@ -1460,6 +1464,7 @@ public partial class Tower
     string devFac = "Tower"; string? devBy;     // Review l2: facility of the violation (phone number) and speaker of the notice
     string? special;                            // R251: taxi target after landing instead of parking position ("de-arm area"), once
     bool specArea;                              // R265: taxi clearance to the de-arm/hot-brake area (instead of parking position): shutting down there = parked
+    (double X, double Z) stopPos;               // issue #80: where the 30 s standstill after landing started (moved more than 10 m = not standing)
     bool called, wentAround;                    // N4: pilot has called this airfield (reset: new) / landing clearance withdrawn by "go around"
     /// A48: following traffic within 3 NM on final of the runway; below 1100 ft above airfield (3° glidepath at 3 NM ≈ 950 ft), higher is initial to the overhead break.
     /// Only if he would be at the threshold before clearing: flight time there under remaining occupancy of the lander (v m/s: decelerate at 2 m/s² to 8 m/s, then 25 s to the taxiway,
@@ -1476,6 +1481,9 @@ public partial class Tower
                                   (now3 || Approach(a.X, a.Z, rw).along / a.Speed < rest + 15)).OrderBy(a => Approach(a.X, a.Z, rw).along).FirstOrDefault();
     }
     bool rwSwitched;      // R334: Aligned changed the runway with landing clearance
+    bool alignSaid;       // issue #80: the switch to the parallel runway was announced in this landing clearance
+    string? alignTo;      // issue #80: parallel runway he is steady on since alignSince (last lateral offset alignLat at alignAt)
+    double alignSince, alignLat, alignAt;
     bool vacDue;          // R333: vacate instruction pending (without following traffic only below 40 kt)
     double vacAt = -999;  // R354: time of the last vacate instruction
     double slowAt = -1;   // R255: lander first below 8 m/s after landedAt

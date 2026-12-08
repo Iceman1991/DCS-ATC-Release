@@ -108,6 +108,7 @@ local function start()
   local MODS
   pcall(function() local h = io.open(lfs.writedir() .. "Scripts\\DcsTheatreControl\\DcsTheatreControlModules.txt", "r") if h then MODS = {} for w in (h:read("*a") or ""):lower():gmatch("%w+") do MODS[w] = true end h:close() end end)
   if MODS and not MODS.m4 then for _, m in ipairs({ "gci", "csar", "checkride", "wingman", "mission" }) do MODS[m] = true end end   -- list from before these modules (no marker m4): on, like Program.LoadModules
+  if MODS and not MODS.m5 then MODS.ocs = true end   -- #66: a list from before the OCS keeps it on
   local function on(m) return not MODS or MODS[m] == true end
   if not on("crew") then OPT.crew = false end
   local function textOn(t)   -- like Program.TextOn (radio wheel): prefix = module, unprefixed = ATC; radio check, say again, debrief always
@@ -115,7 +116,7 @@ local function start()
     if p == "Range" then return on("range") elseif p == "AWACS" then return on("awacs") and (not t:find("tanker") or on("tanker"))
     elseif p == "Tanker" then return on("tanker") elseif p == "Carrier" then return on("carrier") elseif p == "JTAC" then return on("jtac") elseif p == "Center" then return on("center")
     elseif t == "Ground: alert five" then return on("gci") and on("atc")
-    elseif p == "CSAR" then return on("csar") elseif p == "Flight" then return on("wingman") elseif t == "checkride" then return on("checkride") end
+    elseif p == "CSAR" then return on("csar") elseif p == "Flight" then return on("wingman") elseif t == "checkride" then return on("checkride") elseif p == "OCS" then return on("ocs") end
     return t == "radio check" or t == "say again" or t == "debrief" or t == "mark log" or on("atc")
   end
   local onOpt = {}   -- [name] = function() – apply immediately
@@ -168,7 +169,7 @@ local function start()
     end
     evt(string.format("SAY;%.3f;%d;%d;%s;%s;%s;%s", freq, side, gid, fx, voice, clean(from), text))
   end
-  -- B3: a mission sets DCSTC_CONFIG = { Frequencies = {...}, CenterSectors = {...}, Notams = {...} } (own global: the mission must NOT create DCSTC itself). Checked every 5 s; when it
+  -- B3: a mission sets DCSTC_CONFIG = { Frequencies = {...}, CenterSectors = {...}, Notams = {...}, CarrierOps = "cyclic", CarrierWindowStart/Length, CarrierCycle } (own global: the mission must NOT create DCSTC itself). Checked every 5 s; when it
   -- appears or changes, ONE "CFG;<json>" line goes to the app, which applies it on top of config.jsonc for this mission only. Mission authors write it: bad entries are dropped (one log line), never an error.
   do
     local last
@@ -177,7 +178,8 @@ local function start()
     local function build(c)
       local out, warn = {}, {}
       local function bad(what) warn[#warn + 1] = what end
-      for k in pairs(c) do if k ~= "Frequencies" and k ~= "CenterSectors" and k ~= "Notams" then bad("unknown key " .. tostring(k)) end end
+      local known = { Frequencies = 1, CenterSectors = 1, Notams = 1, CarrierOps = 1, CarrierWindowStart = 1, CarrierWindowLength = 1, CarrierCycle = 1 }
+      for k in pairs(c) do if not known[k] then bad("unknown key " .. tostring(k)) end end
       if type(c.Frequencies) == "table" then
         local l = {}
         for k, v in pairs(c.Frequencies) do
@@ -213,6 +215,11 @@ local function start()
         table.sort(l)
         if #l > 0 then out[#out + 1] = '"Notams":{' .. table.concat(l, ",") .. "}" end
       elseif c.Notams ~= nil then bad("Notams is not a table") end
+      local ops = type(c.CarrierOps) == "string" and c.CarrierOps:lower()   -- carrier recovery windows (cyclic ops) for this mission
+      if ops == "flex" or ops == "cyclic" then out[#out + 1] = '"CarrierOps":"' .. ops .. '"' elseif c.CarrierOps ~= nil then bad("CarrierOps") end
+      for _, k in ipairs({ "CarrierWindowStart", "CarrierWindowLength", "CarrierCycle" }) do
+        if num(c[k], 0, 1440) then out[#out + 1] = string.format('"%s":%d', k, math.floor(c[k] + 0.5)) elseif c[k] ~= nil then bad(k) end
+      end
       return "{" .. table.concat(out, ",") .. "}", warn
     end
     timer.scheduleFunction(function(_, t)
@@ -362,7 +369,12 @@ local function start()
         { "Pre-contact", "Tanker: pre contact" }, { "Refuel complete", "Tanker: refuel complete" }, { "Abort", "Tanker: abort" }, { "Say position", "Tanker: say position" } } },
       { "Center", nil, {   -- en-route controller (module center), like the radio wheel group Center
         { "Check in", "Center: checking in" }, { "Request altitude", "Center: request higher" }, { "Request direct", "Center: request direct", ifr = true },
-        { "Leaving frequency", "Center: leaving frequency" } }, need = "center" } } },
+        { "Leaving frequency", "Center: leaving frequency" } }, need = "center" },
+      { "Tasking", nil, {   -- #66 Operation Command Service, like the radio wheel page Tasking; only with a task zone for the own side
+        { L("Auftrag anfordern", "Request tasking"), "OCS: checking in, request tasking" }, { L("Aufträge nennen", "Say tasks"), "OCS: say available tasks" },
+        { L("Kurs zum Auftrag", "Vector to task"), "OCS: request vector to task area" }, { "On station", "OCS: on station" }, { L("Auftrag erledigt", "Task complete"), "OCS: task complete" },
+        { L("Auftrag abbrechen", "Abort task"), "OCS: unable, abort task" }, { L("Neuer Auftrag", "New task"), "OCS: request new tasking" },
+        { "Winchester, RTB", "OCS: winchester, RTB" }, { "Check out", "OCS: checking out" } }, need = "ocs" } } },
     { "Carrier", nil, {
       { "Marshal check in", "Carrier: Marshal, checking in" }, { "See you at", "Carrier: see you at angels" },
       { "Initial", "Carrier: initial" }, { "Commencing", "Carrier: commencing" }, { "Platform", "Carrier: platform" },
@@ -1610,6 +1622,39 @@ local function start()
       WZ[#WZ + 1] = string.format("V;%d;%s;%.0f;%.0f;%.0f;%s", side, st, z.x, z.y, r, clean(rest))
     end
   end
+  -- #66 Operation Command Service: trigger zones "TASK <type> <name>" (CAP, CAS, SEAD, STRIKE, RECON, CSAR; "blue"/"red" in it: that side only). Zone properties (mission editor):
+  -- brief / text / description, objective... (sorted by key), flag = offered only while this user flag is not 0, doneflag = set to 1 when a pilot reports the task complete.
+  -- detected() counts the living ground units and statics of each side in the zone -> "O;side;type;x;z;r;name;on;red;blue;doneflag;brief[;objective...]" every 2 s.
+  -- Fields in one table per zone, the block is close to Lua 5.1's limit of 200 locals.
+  A._tasks = {}
+  for _, z in ipairs(env.mission.triggers and env.mission.triggers.zones or {}) do
+    local t = { ty = tostring(z.name or ""):upper():match("^%s*TASK[%s_%-]+(%a+)"), side = 0, r = z.radius or 0, goals = {}, n = { 0, 0 }, x = z.x, z = z.y }
+    if t.ty == "CAP" or t.ty == "CAS" or t.ty == "SEAD" or t.ty == "STRIKE" or t.ty == "RECON" or t.ty == "CSAR" then
+      t.name = tostring(z.name):gsub("^%s*%a+[%s_%-]+%a+", ""):gsub("%a+", function(w)
+        local s = ({ blue = 2, red = 1 })[w:lower()]
+        if s then t.side = s return "" end
+      end)
+      t.name = clean(t.name:gsub("[%s_%-]+", " "):gsub("^ ", ""):gsub(" $", ""))
+      for _, v in ipairs(z.verticies or {}) do t.r = math.max(t.r, math.sqrt((v.x - z.x) ^ 2 + (v.y - z.y) ^ 2)) end   -- a quad counts as the circle around it, like range zones
+      for _, p in ipairs(z.properties or {}) do
+        t.k = tostring(p.key or ""):lower():gsub("[%s_%-]", "")
+        if t.k == "brief" or t.k == "briefing" or t.k == "text" or t.k == "description" then t.brief = clean(p.value)
+        elseif t.k:find("^objective") then t.goals[#t.goals + 1] = { t.k, clean(p.value) }
+        elseif t.k == "flag" or t.k == "activeflag" then t.flag = tostring(p.value or "")
+        elseif t.k == "doneflag" or t.k == "completeflag" then t.done = clean(p.value) end
+      end
+      table.sort(t.goals, function(a, b) return a[1] < b[1] end)
+      for i, g in ipairs(t.goals) do t.goals[i] = g[2] end
+      A._tasks[#A._tasks + 1] = t
+    end
+  end
+  HAS.ocs = function(side) for _, t in ipairs(A._tasks) do if t.side == 0 or t.side == side then return true end end end   -- F10 Tasking group, like the wheel (Wheel.Ocs)
+  A._tcount = function(o, side)   -- #66: a living ground unit or static of `side` counts for every task zone it is in
+    local ok, life = pcall(function() return o:isExist() and o:getLife() end)
+    if ok and (not life or life <= 0) then return end
+    local p = o:getPoint()
+    for _, t in ipairs(A._tasks) do if (p.x - t.x) ^ 2 + (p.z - t.z) ^ 2 <= t.r ^ 2 then t.n[side] = t.n[side] + 1 end end
+  end
   local samU = {}   -- A5a: unit name -> reach of its surface-to-air missiles (m, 0 = none), asked once
   local heard = {}   -- A5d: group name -> ";x;z;radar type" of the last time one of its radars tracked somebody of the other side (their RWR); kept for the mission
   local function samZone(g, side)   -- longest reach in the ground group, where it stands and what was heard of it; nil below 10 km (MANPADS, short-range IR: no zone)
@@ -1641,12 +1686,15 @@ local function start()
   function detected()
     D = {}
     local now = timer.getTime()
+    for _, t in ipairs(A._tasks) do t.n = { 0, 0 } end   -- #66: units per side in the task zones, counted below
     for side = 1, 2 do
       D[#D + 1] = "D;" .. side
       local seen, h3, gci, own = {}, {}, false, nil
+      if A._tasks[1] then for _, s in ipairs(coalition.getStaticObjects(side) or {}) do pcall(A._tcount, s, side) end end
       for _, cat in ipairs({ Group.Category.AIRPLANE, Group.Category.GROUND, Group.Category.SHIP }) do
         for _, g in ipairs(coalition.getGroups(side, cat) or {}) do
           local u = g:getUnit(1)
+          if cat == Group.Category.GROUND and A._tasks[1] then for _, e in ipairs(g:getUnits() or {}) do pcall(A._tcount, e, side) end end
           if cat == Group.Category.GROUND then
             for _, e in ipairs(g:getUnits() or {}) do if e:isExist() and e:hasAttribute("EWR") then u = e break end end
             if u and not u:hasAttribute("EWR") then u = nil end
@@ -1698,6 +1746,13 @@ local function start()
       if gci then D[#D + 1] = "R;" .. side end
     end
     for _, l in ipairs(WZ) do D[#D + 1] = l end
+    for _, t in ipairs(A._tasks) do   -- #66: O lines; without trigger.misc or on an error the task counts as active
+      local on, ok, v = 1, false, nil
+      if t.flag and trigger.misc and trigger.misc.getUserFlag then ok, v = pcall(trigger.misc.getUserFlag, t.flag) end
+      if ok and (v == 0 or v == false) then on = 0 end
+      D[#D + 1] = string.format("O;%d;%s;%.0f;%.0f;%.0f;%s;%d;%d;%d;%s;%s", t.side, t.ty, t.x, t.z, t.r, t.name, on, t.n[1], t.n[2], t.done or "", t.brief or "")
+        .. (t.goals[1] and ";" .. table.concat(t.goals, ";") or "")
+    end
   end
   end   -- station helpers
 
@@ -2001,7 +2056,8 @@ local function start()
         if x then pt = { x = tonumber(x), y = 0, z = tonumber(z) } break end
       end
       local ok, sun = pcall(sunAt, pt)
-      l[#l + 1] = string.format("Y;%.0f;%s;%d", timer.getAbsTime(), ok and string.format("%.1f", sun) or "", (env.mission.date or {}).Year or 0)   -- A6: mission year (era radio)
+      local okn, night = pcall(function() return sunAt(pt, -1800) < -0.833 and sunAt(pt, 1800) < -0.833 end)   -- CV NATOPS: Case III from 1/2 h after sunset to 1/2 h before sunrise
+      l[#l + 1] = string.format("Y;%.0f;%s;%d;%s", timer.getAbsTime(), ok and string.format("%.1f", sun) or "", (env.mission.date or {}).Year or 0, okn and (night and "1" or "0") or "")   -- A6: mission year (era radio)
     end
     l[#l + 1] = string.format("S;%.1f", timer.getTime())   -- Mission run time: if it jumps back, it is a new mission (ATIS identifiers anew)
     pcall(jtacLines, l)   -- J1-J3
@@ -2055,9 +2111,9 @@ local function start()
   local CUM = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 }
   local TZ = { Caucasus = 4, PersianGulf = 4, Nevada = -8, Normandy = 0, TheChannel = 2, Syria = 3, MarianaIslands = 10,
                Falklands = -3, SinaiMap = 2, Kola = 3, Afghanistan = 4.5, Iraq = 3, GermanyCW = 1 }   -- Mission clock = local time of the map, UTC+h (as MOOSE)
-  function sunAt(p)   -- Sun elevation in degrees at point p at mission time
+  function sunAt(p, dt)   -- Sun elevation in degrees at point p at mission time (+ dt seconds)
     local lat, lon = coord.LOtoLL(p)
-    local t, d = timer.getAbsTime(), env.mission.date or {}
+    local t, d = timer.getAbsTime() + (dt or 0), env.mission.date or {}
     local b = 2 * math.pi / 365 * (CUM[d.Month or 6] + (d.Day or 21) + math.floor(t / 86400) - 81)
     local eot = 9.87 * math.sin(2 * b) - 7.53 * math.cos(b) - 1.5 * math.sin(b)   -- Equation of time in min
     local h = math.rad(15 * ((t % 86400) / 3600 - (TZ[env.mission.theatre] or lon / 15) + lon / 15 + eot / 60 - 12))
@@ -2089,6 +2145,7 @@ local function start()
     local unit, kind, target, fl = line:match("^MENU;([^;]+);(%a+);([^;]+);?(.*)$")
     local u = unit and Unit.getByName(unit)
     if not u then return end
+    local native = kind ~= "tanker" and fl:find("n")   -- #88 (rmac7664): no keys for this player on the app PC (dedicated server): the hook sends the lighting call
     local me, side, list, want = u:getPoint(), u:getCoalition(), {}, nil
     local function d(o) local p = o:getPoint() return (p.x - me.x) ^ 2 + (p.z - me.z) ^ 2 end
     local function no(why) evt(string.format("M;%s;%s;0;%s", clean(unit), kind, clean(why))) end
@@ -2099,7 +2156,7 @@ local function start()
       if not f then return no("Platz " .. target .. " nicht in der Mission") end
       local sun = sunAt(f.p)
       if sun >= 6 and not fl:find("w") then return no(string.format("Tag (Sonne %.0f Grad, gute Sicht)", sun)) end
-      if not easy then return no("Easy Communication aus") end
+      if not easy and not native then return no("Easy Communication aus") end
       for _, s in ipairs({ coalition.side.NEUTRAL, side }) do
         for _, a in ipairs(coalition.getServiceProviders(s, coalition.service.ATC) or {}) do list[#list + 1] = a end
       end
@@ -2114,13 +2171,19 @@ local function start()
     end
     for i, o in ipairs(list) do
       if want(o) then
-        if i > 10 then return no(string.format("Nr. %d von %d, DCS listet nur 10", i, #list)) end
+        if i > 10 and not native then return no(string.format("Nr. %d von %d, DCS listet nur 10", i, #list)) end
         if f then
           if not fl:find("s") then   -- s: airfield stays silent (no audible DCS answer)
             pcall(f.ab.setRadioSilentMode, f.ab, false)
             timer.scheduleFunction(function() pcall(f.ab.setRadioSilentMode, f.ab, true) end, nil, timer.getTime() + 15)
           end
           dlg[unit] = true   -- the answer opens the DCS dialog (until takeoff or shutdown)
+          if native then   -- #88: the hook sends the call from the server environment (DcsTheatreControlHook.lua NATIVEA), no keys
+            local ship = (o:getDesc() or {}).category == Airbase.Category.SHIP
+            local msg = kind == "dep" and "wMsgLeaderRequestEnginesLaunch" or ship and "wMsgLeaderInboundCarrier" or "wMsgLeaderInbound"
+            log("Befeuerung " .. tostring(f.name) .. ": " .. msg .. " nativ fuer " .. unit)
+            return drop(clean(unit) .. "|" .. tostring(f.id) .. "|" .. msg, ".nat")
+          end
         elseif not fl:find("s") then   -- R304 tanker: a muted DCS tanker ignores "Intent to refuel" (forum jojojung, Hornet/KC-130 log), so it is audible while refuelling
           local g = o:getGroup()
           -- ponytail: fixed 15 min window after the last menu press; let the app report the end of the refuelling if that ever matters
@@ -2169,6 +2232,11 @@ local function start()
       return
     end
     if line:match("^DRAW;") then draw(line) return end
+    local fl = line:match("^FLAG;(.+);1$")   -- #66: a pilot reported a task complete -> the doneflag of its zone (only flags named in a task zone)
+    if fl then
+      for _, t in ipairs(A._tasks or {}) do if t.done == fl then pcall(trigger.action.setUserFlag, fl, 1) log("Befehl " .. line) return end end
+      return
+    end
     local wu, wt = line:match("^WHEEL;([^;]+);(.*)$")   -- VR: radio wheel as text to the player, empty = wheel closed
     if wu then
       local u = Unit.getByName(wu)

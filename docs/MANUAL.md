@@ -81,6 +81,7 @@ Setup asks which parts of DCS Theatre Control you want. **Full** ticks everythin
 | Ground crew | Crew chief, fuel and ammo trucks, fire service |
 | GCI / ground radar | The mission's ground radar stations (handover, coverage calls, own voices, GCI kneeboard page), the GCI that answers without an AWACS, GCI sectors from the config, the air defence zone calls (SAM zone warnings, weapons status sectors, the intercept break-off at a SAM zone, also when an AWACS would speak them), and Fighter Control on the WWII maps. An AWACS in the air belongs to "AWACS" |
 | CSAR | Downed pilots, "will pick up", smoke and flare |
+| Tasking (OCS) | The tasking station "Bossman" for missions with task zones: briefing, guidance to the area, status reports |
 | Checkride / instructor | The checkride with the instructor on the intercom |
 | Wingman voice orders | "Two, go trail", "Flight, engage" and the Flight / Wingman wheel page |
 | Mission scripts | `DCSTC.say` and `DCSTC_CONFIG` of a mission; switched off, the app ignores them and logs one line each time |
@@ -120,7 +121,7 @@ DCS Theatre Control can also run on a PC that hosts a DCS dedicated server (`DCS
 - **Multiplayer.** Everyone connects their SRS client to the SRS server on the host's PC, which is the PC running DCS Theatre Control.
 - **Tuning frequencies.** All frequencies are AM.
   - **Airfields** use their own DCS frequency, the one shown on the F10 map. Ground, Tower and Approach share it, and you can use either the UHF or the VHF frequency. Examples on Caucasus: Kutaisi 263.0 / 134.0, Senaki 261.0 / 132.0, Batumi 260.0 / 131.0.
-  - **Other stations** have defaults: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5. An AWACS, tanker, carrier, JTAC or FAC(A) that has its own frequency in the mission uses that frequency instead. With `"AwacsMissionFreq": false` in config.jsonc, DCS Theatre Control's AWACS stays on its `"AWACS"` frequency whatever the mission says. DCS's own AWACS keeps the mission frequency, so its built-in calls don't mix with DCS Theatre Control, and the AWACS waypoint action (datalink) can stay in the mission.
+  - **Other stations** have defaults: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5, OCS 258.5. An AWACS, tanker, carrier, JTAC or FAC(A) that has its own frequency in the mission uses that frequency instead. With `"AwacsMissionFreq": false` in config.jsonc, DCS Theatre Control's AWACS stays on its `"AWACS"` frequency whatever the mission says. DCS's own AWACS keeps the mission frequency, so its built-in calls don't mix with DCS Theatre Control, and the AWACS waypoint action (datalink) can stay in the mission.
   - **The radio wheel** shows the frequency of every station on its top level. A station is shown in red with ✗ when none of your SRS radios is tuned to it.
 - **You only hear what you are tuned to.** Controllers transmit on their own frequency. A controller's call also appears as text in the game for your group, but only if one of your radios is on that frequency. If SRS can't tell which radios you have, you see all text.
 - **Range and line of sight.** Controllers transmit with their position: the airfield (antenna 30 m above it), the AWACS, tanker or JTAC unit, AI flights from their aircraft. If the SRS server has *line of sight* or *distance limit* on, you don't hear a tower behind a mountain or a station that is too far away. With both off, nothing changes. The Center has no position (it stands for a network of antennas), carrier stations don't either. SRS checks the line of sight about twice a second, so the first moment of a call can still get through. To turn it off: **Settings → Controllers transmit with their position** (`"StationPositions": false`).
@@ -296,7 +297,7 @@ The frequency you transmit on decides who answers:
 | You transmit on | Who answers |
 |---|---|
 | An **airfield frequency from the DCS map** (UHF or VHF, for example Kutaisi 263.0 / 134.0) | That airfield. Ground, Tower and Approach share the frequency, and the content of your call picks the controller ("request taxi" → Ground, "ready for departure" → Tower, "inbound for landing" → Approach). If you start the call with a station name ("Kutaisi Tower, …"), that controller answers. |
-| A frequency from `"Frequencies"` in config.jsonc | The controller of that role at your current airfield. Defaults: Ground 264.5, Tower 265.0, Approach 266.5, Range 267.5, AWACS 251.5, Tanker 255.5, JTAC 133.5 (MHz). |
+| A frequency from `"Frequencies"` in config.jsonc | The controller of that role at your current airfield. Defaults: Ground 264.5, Tower 265.0, Approach 266.5, Range 267.5, AWACS 251.5, Tanker 255.5, JTAC 133.5, OCS 258.5 (MHz). |
 | The frequency of a mission **AWACS** or **carrier** | That AWACS or carrier |
 | An **own airfield frequency** from `frequencies.jsonc` | Exactly that controller (a Ground frequency reaches Ground). See [Custom frequencies per airfield](#custom-frequencies-per-airfield). |
 
@@ -305,6 +306,7 @@ Without a matching frequency, a station name in your call can still route it:
 - **AWACS:** "Overlord", "Magic", "Darkstar", "Wizard", "Focus", "Moscow", "AWACS", plus "picture", "bogey dope", "request sort", "declare", "spike"
 - **Tanker:** "Texaco", "Shell", "Arco", "tanker", "refuel"
 - **JTAC:** "JTAC", "FAC A", "forward air controller" and the callsign of a controller of your side (only when the mission has one)
+- **OCS:** "Bossman" (the `OcsName`), "request tasking", "task complete", "say available tasks" (only when the mission has task zones)
 - **Range:** "Range …" (only when the mission has a range)
 - **Carrier:** "Marshal", "Mother", "Paddles", "ball", "Clara", "pigeons", "carrier" (only when the mission has a carrier)
 
@@ -354,6 +356,7 @@ These phrases work with every airfield controller:
 Calls the controller doesn't answer:
 
 - **"Disregard" or "correction" on its own withdraws your last call.** The controller stays silent and waits for your next call, no "say again".
+- **"Standby" (or "stand by") on its own means "wait, I will call you back".** The controller does not answer and holds reminders and questions ("contact Approach now", "report off", "how copy?") for up to 30 seconds. "Go ahead" or "ready to copy" gets the open instruction or question again. Urgent calls (traffic, go around, hold position, threats) still come at once.
 - **Readbacks get no reply.** As in real radio, silence means your readback was fine. A call counts as a readback when it contains "wilco", "roger", "copy", "cleared", "approved" or "report …", when it repeats the controller's values (hold short, contact, squawk, QNH or altimeter, heading, or just the numbers: "Tower 134.0, Enfield 1-1"), or when it is only your callsign, optionally with "starting up", "taxiing", "lining up", "rolling" or "switching" ("Start up approved, Enfield 1-1", "Enfield 1-1"). A readback of an IFR clearance with the correct squawk gets *"readback correct."*
 - **Repeating the same request within 30 seconds after the controller's reply has been spoken counts as a readback.**
 
@@ -484,6 +487,7 @@ Whole controllers are also hidden when they don't apply:
 - **AWACS:** only when an AWACS of your side is airborne or your side has a GCI radar.
 - **Tanker:** only when a tanker of your side is airborne that your aircraft can refuel from.
 - **JTAC:** only when your side has a JTAC or FAC(A) that is still alive.
+- **Tasking:** only when the mission has task zones for your side.
 - **Carrier:** only when the mission has a carrier.
 
 Each level shows at most 9 entries.
@@ -559,6 +563,8 @@ The IFR clearance list shows nearby airfields; carriers and your current airfiel
 **Tanker:** Request rejoin (in the air, before the rejoin), Visual (during the rejoin), Observation (during the rejoin and in observation), Pre-contact (`pre contact`), Refuel complete (after "cleared to join"), Abort (from the rejoin on, ends the refueling like Refuel complete) and Say position (in the air).
 
 **Carrier:** Marshal check in (in the air, DCS Theatre Control fills in your full check-in) and Pigeons (in the air); after the Marshal check-in: See you at (`see you at angels`), Initial, Commencing, Platform, Ball, Clara. Details in [Carrier operations](#carrier-operations).
+
+**Tasking:** Checking in, request tasking and Say available tasks (without a task); with a task Request vector to task area, On station (in the air), Task complete, Unable, abort, Request new tasking and Winchester, RTB (in the air); Checking out (after the check-in). The page comes after Carrier, so with many stations on the wheel it can be cut; then use the frequency or "Bossman" by voice. Details in [Tasking station (OCS)](#tasking-station-ocs).
 
 **Emergency**
 
@@ -749,6 +755,8 @@ DCS switches on an airfield's lights only after someone contacts its built-in DC
 - You are within 20 NM of that airfield and either inbound (approach, initial, pattern, cleared to land) or on the ground taxiing out or holding short.
 - It is dusk or night (sun lower than 6° above the horizon), or the weather is IFR.
 - It happens at most once every 15 minutes per airfield and situation.
+
+**Other players (new, not confirmed on a server yet):** for every player this PC cannot press keys for (other multiplayer players, every player on a dedicated server), DCS Theatre Control has the server send the same call natively instead: *Inbound* in the air, *Request startup* on the ground, from the player's aircraft to the airfield. This needs no radio-menu key and no Easy Communication. Every send leaves a line in the server's `dcs.log` (`DcsTheatreControlHook: Befeuerung ...`, or the error).
 
 **When it doesn't happen:**
 
@@ -1693,13 +1701,35 @@ DCS Theatre Control chooses the Case when you check in, based on the weather and
 |---|---|
 | **Case I** | Day, cloud base at least 3000 ft, visibility at least 5 NM |
 | **Case II** | Day, cloud base 1000–3000 ft |
-| **Case III** | Night (sun more than 6° below the horizon), cloud base below 1000 ft, or visibility below 5 NM |
+| **Case III** | Night (from ½ hour after sunset to ½ hour before sunrise, as in CV NATOPS), cloud base below 1000 ft, or visibility below 5 NM |
 
-The Case stays the same for your whole recovery.
+The Case stays the same for your whole recovery. With recovery windows (below), the Case is set for the whole window when the ship turns into the wind; if the weather gets worse during the window, the Case can become stricter (I → II → III), never milder.
 
 ### The ship turns into the wind
 
-While a player is in the recovery or launching, or mission AI is landing on the ship, DCS Theatre Control steers the carrier group into the wind. The speed is set for about 27 kt of wind over the deck, and the ship steams at 5–30 kt. If there is land within about 5 NM ahead, the ship does not turn, and Marshal gives you the course it is actually steaming. About 3 minutes after the last recovery or launch, the ship returns to its mission route.
+While a player is in the recovery or launching, or mission AI is landing on the ship, DCS Theatre Control steers the carrier group into the wind. With recovery windows, the ship turns only for the window (see below). Course and speed are worked out exactly, including the ship's own headwind: for the recovery the relative wind comes straight down the angled deck, for a launch with nobody in the recovery it comes straight down the bow (bow catapults). The target is 27 kt of wind over the deck; `"CarrierWod"` in config.jsonc sets it per aircraft type (e.g. `{ "F-14": 30 }`), and with several types in the recovery the highest value counts. The ship steams at 5–30 kt (Tarawa at most 24 kt). If there is land within about 5 NM ahead, the ship does not turn, and Marshal gives you the course it is actually steaming. About 3 minutes after the last recovery or launch, the ship returns to its mission route.
+
+### Recovery windows (cyclic ops)
+
+Real carriers launch and recover in fixed cycles. Between the windows the ship steams its planned route. `"CarrierOps"` chooses how DCS Theatre Control runs the carrier (also in the settings window, page *Radio & traffic*, and per mission via `DCSTC_CONFIG`):
+
+| `"CarrierOps"` | Behaviour |
+|---|---|
+| `"flex"` (default) | Recovery on demand: the ship turns into the wind as soon as someone checks in or taxis, and you can land at any time. |
+| `"cyclic"` | Fixed recovery windows, by default every hour from xx:30 to xx:55 mission time (`"CarrierWindowStart"` 30, `"CarrierWindowLength"` 25, `"CarrierCycle"` 60). |
+
+With `"cyclic"`:
+
+- **10 minutes before the window** the ship turns into the wind and the Case is set for the window. Marshal tells everyone holding once: "99, Marshal, case one recovery, expected BRC zero four zero, altimeter two niner niner two, Charlie time three zero."
+- **Check-in outside the window:** you get a place in the next window (Case I: angels and a Charlie time inside the window, Case II/III: an approach time so that you reach the ramp inside the window). A text hint names the window and when the ship turns: *Recovery window 10:30 to 10:55: the ship turns into the wind from 10:20.*
+- **Window end:** if someone has already left the stack or the marshal point, the window is extended by up to 10 minutes. After that the ship goes back to its route.
+- **Launches:** on the deck a hint names the next window. If you taxi toward a catapult outside the window, the ship turns anyway (a launch without wind would be dangerous).
+- **Mission AI** landing on the ship always turns it into the wind, also outside the window (DCS AI does not wait).
+- Low fuel or an emergency gets an immediate recovery, also outside the window (see *Priority* below).
+
+Windows need the mission clock from the mission script. Without it the carrier stays on demand.
+
+### Radio wheel: Carrier page
 
 ### Radio wheel: Carrier page
 
@@ -1742,14 +1772,17 @@ A text hint also appears: *Hold overhead the ship at angels 2, left-hand circles
 
 **Case II/III reply:**
 
-> **Marshal:** "Enfield one one, Marshal, case three recovery, CV-1 approach, expected final bearing three four five, altimeter two niner niner two. Marshal mother's one six five radial, 21 DME, angels 6. Expected approach time zero seven."
+> **Marshal:** "Enfield one one, Marshal, case three recovery, CV-1 approach, expected final bearing three four five, altimeter two niner niner two, mother's weather, ceiling 700 feet, visibility 3 miles. Marshal mother's one six five radial, 21 DME, angels 6. Expected approach time zero seven."
+
+The ship's weather names the ceiling only for broken or overcast clouds.
 
 A text hint also appears: *To the marshal point: radial 165, 21 DME (TACAN 73X), angels 6; hold there and call "commencing" at your approach time.*
 
 - **Holding altitudes:** Case I from angels 2 upward. Case II/III from angels 6 upward, with the marshal point at (angels + 15) DME on the reciprocal of the final bearing. Each aircraft gets the next free altitude.
 - **Times:** given as minutes past the hour ("zero seven" means hh:07). The stack is worked first come, first served:
-  - Case I: Charlie times are 90 s apart, the first at least 2 minutes after check-in.
+  - Case I: the Charlie time is the time you are expected **at the ramp** (CNATRA P-1211). You leave the stack about 3 minutes before it (20 s more per 1000 ft above angels 2). Charlie times are 90 s apart; the first is at least 2 minutes after check-in plus the way to the ramp.
   - Case II/III: approach times are 1 minute apart, the first at least 5 minutes after check-in, or later if you are still far from the marshal point.
+  - **Priority:** if your fuel would fall below bingo before your slot, or you report an emergency (*emergency*, *mayday*, *pan pan*, *minimum fuel*), you get the earliest slot. Everyone you land ahead of moves back one slot and hears it once: "Enfield three three, Marshal, new expected Charlie three four."
 - **Altimeter** follows `"AltimeterUnit"` (default `"auto"`): western types hear inHg ("altimeter two niner niner two"), others hear hPa ("QNH one zero one three").
 
 Calls you can make while holding:
@@ -1764,12 +1797,12 @@ Calls you can make while holding:
 
 ### Case I
 
-**1. Holding and Charlie.** Hold overhead the ship at your assigned angels in left-hand circles. Tower gives "signal Charlie" when all of these are true:
+**1. Holding and Charlie.** Hold overhead the ship at your assigned angels in left-hand circles. When the altitude below you becomes free (the aircraft there got Charlie or left), descend to it on your own, without radio; a text hint tells you: *Angels 2 is free: descend to angels 2 in the holding.* Tower gives "signal Charlie" when all of these are true:
 
 - you are first in the stack;
 - you are within 10 NM of the ship;
-- your Charlie time has arrived;
-- the ship is in the wind, or 5 minutes have passed since your Charlie time;
+- it is time to leave the stack to reach the ramp at your Charlie time;
+- the ship is in the wind, or 5 minutes have passed since then;
 - fewer than two mission AI aircraft are in the landing pattern.
 
 > **Tower:** "Enfield one one, signal Charlie."
@@ -1909,6 +1942,14 @@ Bingo is checked against your fuel gauge or the state you reported. It is roughl
 
 > **Tower/Approach:** "Enfield one one, your signal is bingo, pigeons Kobuleti 084, 44 miles." / "…, your signal is divert, pigeons …"
 
+**Signal tank.** After a first or second bolter or wave-off with fuel below the tank state (roughly bingo plus two more passes) and a friendly tanker within 30 NM of the ship, you are sent to the tanker instead. Your recovery ends; after refuelling, check in with Marshal again.
+
+> **Tower/Approach:** "Enfield one one, your signal is tank, Texaco overhead, angels 6."
+
+If the tanker uses another frequency, the call adds "switch Texaco …".
+
+**New final bearing.** In Case II/III, if the final bearing changes while you are holding, Marshal tells everyone once: "99, Marshal, final bearing three four eight."
+
 The recovery also ends if you fly more than 50 NM from the ship (or 10 NM beyond your closest point if you checked in from farther out), or if you land ashore. With a friendly AWACS airborne, Marshal hands you over: "Enfield one one, Marshal, switch Overlord 251.5.", otherwise "Enfield one one, Marshal, switch Strike."
 
 ### Grading
@@ -1940,7 +1981,7 @@ The wire comes from DCS's own landing event if the mission reports it. Otherwise
 
 ### Departing from the carrier
 
-There is **no radio on the deck**. Any call on the deck only shows the hint *No radio on deck (no land tower): start, taxi and catapult on the deck crew's signals.* No airfield ATIS or Ground answers you on the deck. The ship turns into the wind for the launch.
+There is **no radio on the deck**. Any call on the deck only shows the hint *No radio on deck (no land tower): start, taxi and catapult on the deck crew's signals.* No airfield ATIS or Ground answers you on the deck. The ship turns into the wind for the launch (wind down the bow while nobody is in the recovery). With recovery windows, a hint names the next window: *Next recovery window 10:30 to 10:55: the ship turns into the wind from 10:20, launch once it is in the wind.*
 
 **Case I departure:** text only after the cat shot: *straight ahead parallel to BRC 354, 500 ft until 7 NM, then climb unrestricted; no radio.*
 
@@ -2052,6 +2093,7 @@ Besides the airfield controllers, DCS Theatre Control also provides the voice of
 | Tanker | Nearest compatible friendly tanker (KC-135, KC-135MPRS, KC-10, IL-78 …) | `"Tanker": 255.5` | A tanker of your side is airborne |
 | Range | "Range Alpha" | `"Range": 267.5` | The mission has a trigger zone whose name starts with `Range` |
 | JTAC | The JTAC or FAC(A) of your side, by its callsign (Axeman, Darknight …) | The frequency set on the controller in the mission, otherwise `"JTAC": 133.5` | The mission has a ground or air group of your side that acts as JTAC or FAC(A) (see [JTAC and FAC(A)](#jtac-and-faca)) |
+| OCS | "Bossman", the tasking station | `"OCS": 258.5` | The mission has a trigger zone named `TASK <type> …` for your side (see [Tasking station (OCS)](#tasking-station-ocs)) |
 
 You can call a station in three ways:
 
@@ -2067,6 +2109,7 @@ Radio wheel entries:
 | AWACS | Check in · Picture · Bogey dope · Sort · Nearest tanker · Vector nearest airfield · Check out · Combat (Committing · Fox three · Splash · Defending · Request support · Unable · Winchester · Bingo, RTB · Say again) · Intercept (Request vectors · Stern conversion · Judy · Tally · Abort · Identify bogey · Visual ID) |
 | Tanker | Request rejoin · Visual · Observation · Pre-contact · Refuel complete · Abort |
 | JTAC | Check in · Ready to copy · Readback · Say again 9-line · Mark / laser (Request mark · Red / Green / White / Orange / Blue smoke · Illumination · Sparkle (IR) · Laser on) · Tally · In · Off · Check out |
+| Tasking | Check in, request tasking · Say available tasks · Request vector · On station · Task complete · Unable, abort · Request new tasking · Winchester, RTB · Check out |
 
 The centre of the wheel suggests the answer to whatever the controller just asked for. For example, after *"Report in hot"* it suggests **Range: in hot**, after *"cleared pre-contact"* it suggests **Tanker: pre contact**, and after *"report complete or request more"* it suggests **Tanker: complete**.
 
@@ -2596,6 +2639,30 @@ If a pilot of your side ejects over land, a helicopter player can pick them up (
 - **Rescued:** land again at least 3 NM from the pickup point (base, FARP, ship) and stay for 10 s: "Survivor delivered." The debriefing notes `CSAR: Enfield one two rescued, 25 min after the ejection`, and the logbook counts it.
 - If your helicopter is lost or you leave the slot, the survivor waits for the next helicopter. A survivor on board is lost with the helicopter. A dead pilot, or a player who respawns, is no longer a survivor.
 
+### Tasking station (OCS)
+
+A mission can hold tasks for players: close air support in a valley, a SAM site to suppress, a CAP station. The **Operation Command Service** (OCS) gives them out by radio, guides you to the area and takes your status reports. Like the other stations it exists only when the mission has task zones (see [Task zones](#task-zones-for-the-tasking-station-ocs) for mission builders). It spawns nothing, and it does not check by itself whether a task is done: you report it.
+
+- **Callsign and frequency:** "Bossman" on 258.5 MHz. Change them in config.jsonc with `"OcsName"` and `"Frequencies"` → `"OCS"`. Both sides use the same station, and each side only hears its own tasks.
+- **Calling it:** tune 258.5 over SRS, or say "Bossman" or "request tasking" in a call, or use the radio wheel page **Tasking**. The page is there only when the mission has task zones for your side. The same entries are in the F10 menu under **AWACS / Tanker / Center → Tasking** (F10 allows only 9 groups per level).
+- **Which task you get:** the type you name (*"Bossman, Hawg 1-1, request CAS tasking"*), otherwise the nearest open task that suits your aircraft. Pure fighters (F-15C, Su-27, Su-33, J-11A, MiG-29, MiG-15, F-86, MiG-19) get CAP; helicopters get CAS, strike, recon or CSAR; all other aircraft get anything but CSAR. Among the open tasks, the one with the fewest pilots on it comes first.
+- **Briefing:** task name, the mission's short briefing, the objectives, bearing and distance to the area, what the mission has in the zone (enemy ground units and statics for CAS, strike and SEAD, known enemy SAM sites for SEAD, survivors for CSAR) and who controls you there: for CAS a JTAC or FAC(A) of your side within 10 NM of the zone, for CAP your AWACS or GCI.
+
+> *"Hawg one one, Bossman, tasking CAS Alpha. Support troops in contact near Gori. Objective one: Destroy the armour. Objective two: Return safely. Task area bears three five four, 40 miles. Three enemy ground targets reported in the area. Contact Axeman one one, one three three decimal five, for terminal control. Report on station."*
+
+| You say (recognised words) | OCS answers |
+|---|---|
+| **checking in, request tasking** (*request tasking*, *ready for tasking*, *request CAS / SEAD / CAP / strike / recon / CSAR*) | The briefing above. If you already have a task, the briefing again. Without a fitting task: *"no tasking for you at this time."* with the open tasks. |
+| **say available tasks** | *"tasks available: CAS Alpha, CAP North."* (only the active tasks of your side) |
+| **request vector to task area** | *"CAS Alpha. Task area bears three five four, 40 miles."* |
+| **on station** (*established*, *in the area*, *on task*) | *"copy on station CAS Alpha. Three enemy ground targets reported in the area. Report task complete."* More than 5 NM outside the zone: *"negative, task area bears …"* |
+| **task complete** (*mission complete*, *target destroyed*) | *"copy task CAS Alpha complete. Three targets destroyed. Good work. Report ready for further tasking or RTB."* The task is then closed for your side until the mission restarts, the other pilots on it are told, and the mission gets its `doneflag`. |
+| **unable** (*abort*, *cancel*) / **winchester** (*bingo*, *RTB*) | *"copy, task CAS Alpha cancelled. Report ready for further tasking."* / *"copy winchester, task CAS Alpha remains open. RTB."* |
+| **request new tasking** (*new task*, *next task*) | The next task, not the one you have. |
+| **checking out** | *"copy checking out. Good day."* A task you still had stays open for others. |
+
+The OCS also calls you by itself, at most one call at a time: *"entering task area CAS Alpha, report on station"*, *"no further enemy ground targets reported in task area CAS Alpha. Report task complete."* (CAS and strike), *"task CAS Alpha cancelled"* when the mission switches the task off, *"task CAS Alpha is complete, Hawg one two reported it"* and, when you have no task, *"new tasking available, STRIKE Delta"*. These calls go to the flight lead. After landing and shutting down away from the task area your check-in ends. The debriefing lists each step (assigned, on station, complete with the time and the targets destroyed, aborted). The module **Tasking (OCS)** can be switched off in setup or the settings window.
+
 ### Ground crew and crew chief
 
 The ground crew is **off by default**. Turn it on in the F10 menu **DCS Theatre Control → Settings → Ground crew on/off** (*Show* displays the current state). To make it the default for all missions, set `crew = true` in `Saved Games\DCS\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua`. A single mission can override this in a *Mission Start* trigger with the action *DO SCRIPT* and the code `DCSTC_OPTIONS = { crew = true }`. The ground crew consists only of soldiers and vehicles; DCS Theatre Control still spawns no aircraft.
@@ -2625,6 +2692,7 @@ The crew chief's voice is set in `config.jsonc` → `"Voices"` → `"Crew"` (def
 | Tanker | request rejoin · visual · observation · pre-contact · disconnect · right wing · refuel complete · abort | rendezvous · cleared to join / number · cleared pre-contact · cleared contact · move to the right wing · report complete or request more · total offload, cleared to depart |
 | Range | checking in · in hot · in dry · off safe · winchester · checking out | range briefing · cleared hot · cleared dry · pass result · switches safe · summary and exit |
 | JTAC / FAC(A) | checking in · ready to copy · readback · request mark · laser on · tally target · in from the west · off north · checking out | situation · 9-line · readback check · mark · laser · advise IN · cleared hot / continue / abort · damage report · copy checking out |
+| OCS | checking in, request tasking · say available tasks · request vector to task area · on station · task complete · unable · winchester · request new tasking · checking out | briefing with objectives, area and handover · open tasks · bearing and distance · targets in the area · damage count, task closed · task cancelled · task stays open, RTB · next task · copy checking out |
 
 The settings for these stations (`AwacsBullseye`, `AwacsNewGroupNm`, `TankerVectors`, `CommsKey`, voices) are listed in the [config.jsonc reference](#configjsonc-reference) · [Situation map in the browser](#situation-map-in-the-browser).
 
@@ -3121,6 +3189,23 @@ end
 
 Anything invalid (missing text or frequency, text too long, unknown group) is skipped and `dcs.log` gets a line starting `DCS Theatre Control: say verworfen`; the mission is not affected. Voices from your ElevenLabs account are used only through the voice table in the settings, not by name here.
 
+#### Task zones for the tasking station (OCS)
+
+Each task of the [tasking station](#tasking-station-ocs) is a trigger zone (circle or quad; a quad counts as the circle around it). No script is needed.
+
+- **Name:** `TASK <type> <name>`, for example `TASK CAS Alpha`, `TASK SEAD Gori red`, `TASK_CAP_North_blue`. Types: `CAP`, `CAS`, `SEAD`, `STRIKE`, `RECON`, `CSAR`. A zone with any other type is ignored. `red` or `blue` anywhere in the name limits the task to that side; without it both sides can get it. Without a name the zones are called Alpha, Bravo … per type.
+- **Properties** (Mission Editor, zone → properties, key and value):
+
+| Key | Value |
+|---|---|
+| `brief` (also `briefing`, `description`) | Short briefing, spoken after the task name, for example `Support troops in contact near Gori` |
+| `objective1`, `objective2` … | Objectives, spoken in the order of the keys |
+| `flag` | A mission flag that switches the task on: while the flag is 0 (also at the start of the mission, before a trigger sets it) the task is not given out, and a pilot on it hears "task cancelled". Without this key the task is always active. |
+| `doneflag` | A mission flag that DCS Theatre Control sets to 1 when a pilot reports the task complete. Use it in your own triggers (next phase, message, activate the next task's `flag`). |
+
+- **Counting:** every 2 seconds the mission script counts the living ground units and statics of each side inside each task zone. That gives the "three enemy ground targets reported" in the briefing, the damage count on "task complete" and the "no further targets" call. SEAD also counts the enemy SAM sites the app knows. Units of both sides in a zone are counted separately, so a task zone over a front line works for both sides.
+- **Completion** is the pilot's report. DCS Theatre Control does not decide whether a task was done, it only sets the `doneflag`.
+
 #### Options for this mission only
 
 A mission can carry its own DCS Theatre Control settings, so the server owner does not have to edit `config.jsonc` per mission. They apply on top of `config.jsonc` while this mission runs; when it ends or another one starts they are gone, and the file on disk is never changed. Use a trigger of type **ONCE** (any time, before or after DCS Theatre Control has started) with the action **DO SCRIPT**. Set the separate variable `DCSTC_CONFIG`; do not create `DCSTC` yourself, that would stop DCS Theatre Control from starting.
@@ -3140,6 +3225,7 @@ DCSTC_CONFIG = {
 | `Frequencies` | changes entries of the `Frequencies` table in `config.jsonc` (`AWACS`, `Tanker`, `Center`, `JTAC`, ...), 30 to 400 MHz; unknown names are ignored |
 | `CenterSectors` | extra Center or GCI/CRC stations, same fields as `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` or `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), at most 20 |
 | `Notams` | NOTAM lines per airfield, as the `Notams` option in `config.jsonc`, at most 10 per airfield |
+| `CarrierOps`, `CarrierWindowStart`, `CarrierWindowLength`, `CarrierCycle` | carrier recovery for this mission: `"flex"` or `"cyclic"` and the window minutes, as in `config.jsonc` (see [Recovery windows](#recovery-windows-cyclic-ops)) |
 
 Everything else is ignored, with one line in `dcs.log` (`DCS Theatre Control: DCSTC_CONFIG ignored: ...`); wrong types or values only drop that entry. The change is sent once when `DCSTC_CONFIG` appears or changes (checked every 5 seconds). The log of DCS Theatre Control shows what was taken over in one line starting `[Mission] options from the mission:`. A frequency set this way is announced and used by the controllers; a new SRS frequency is only monitored after a restart of DCS Theatre Control, so prefer frequencies DCS Theatre Control already listens on.
 
@@ -3271,12 +3357,13 @@ The file is in the installation folder: `%LOCALAPPDATA%\Programs\DCS Theatre Con
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5 }` | Station frequencies in MHz. **ATIS** is the shared ATIS frequency. **Range** is the range controller. **JTAC** is the frequency of a JTAC or FAC(A) that has none of its own in the mission. **Tanker** is DCS Theatre Control's tanker radio. **AWACS**, **Carrier** and **RedCrown** are used only when the mission unit has no frequency of its own. **Ground / Tower / Approach** are fallbacks for airfields without DCS frequency data; normally every airfield uses its own map frequency. DCS Theatre Control warns in its window if a station frequency is the same as an airfield frequency. |
+| `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5, "OCS": 258.5 }` | Station frequencies in MHz. **ATIS** is the shared ATIS frequency. **Range** is the range controller. **JTAC** is the frequency of a JTAC or FAC(A) that has none of its own in the mission. **OCS** is the [tasking station](#tasking-station-ocs). **Tanker** is DCS Theatre Control's tanker radio. **AWACS**, **Carrier** and **RedCrown** are used only when the mission unit has no frequency of its own. **Ground / Tower / Approach** are fallbacks for airfields without DCS frequency data; normally every airfield uses its own map frequency. DCS Theatre Control warns in its window if a station frequency is the same as an airfield frequency. |
 | `AtisFreqs` | `{}` | Own ATIS frequency per airfield, e.g. `{ "Kutaisi": 262.0 }`. Airfields not listed use `Frequencies.ATIS`. Applies after a restart. |
 | `Pronunciation` | `{}` | How the voice says single words, e.g. `{ "Ramstein": "Rahm-shtine" }`. The voices are English, so a German name is written the way an English speaker would read it. Whole words only, upper and lower case do not matter; the radio text stays as written. |
 | `CenterNames` | `{}` | Center name per map, e.g. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Empty = built-in names (see [Center](#center)). |
 | `CenterSectors` | `[]` | Several Center sectors per map, e.g. `[{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]`. `Lat`/`Lon` on every map, or `X`/`Z` in metres. `"Gci": true` makes the entry a GCI/CRC (radar controller like the AWACS) instead of a Center. The nearest centre point whose radius you are inside wins. |
 | `GciStyle` | `"auto"` | Wording of [intercept control](#intercept-control): `"nato"`, `"soviet"` (English, metres and kilometres) or `"auto"` = Soviet for red-side players in a MiG or Su without datalink. Warbirds always get the short form. |
+| `OcsName` | `"Bossman"` | Callsign of the [tasking station](#tasking-station-ocs). It exists only when the mission has task zones (`TASK CAS Alpha` …); its frequency is `"OCS"` in `Frequencies`. |
 | `WeaponZones` | `[]` | [Weapons status sectors](#weapons-status-sectors), e.g. `[{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]`; `Status` free, tight or hold, `X`/`Z` in metres instead of `Lat`/`Lon`, `RadiusNm` optional (default 20), `Side` blue, red or empty. |
 | `Qra` | `[]` | Alert airfields for scrambles, e.g. `[{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]`: players of that side parked at that field are scrambled when an enemy comes within `RangeNm` (optional, default 80). Module GCI / ground radar, see [Scramble](#scramble-quick-reaction-alert). |
 | `Modulation` | `"AM"` | Modulation of all DCS Theatre Control transmissions. 30-88 and 156-174 MHz are always FM. |
@@ -3323,6 +3410,11 @@ Own frequencies per airfield and controller are not in `config.jsonc` but in the
 | `JtacKeypad` | `false` | `true` = the JTAC gives line 6 as a 1 km grid square with keypad (*"grid three seven tango, golf hotel, two six, two one, keypad seven"*) for every aircraft. The keypad splits the square into nine parts like a number pad: 7 8 9 in the north, 1 2 3 in the south. |
 | `JtacMarkOffsetM` | `100` | Smoke and WP marks land this many metres beside the target and the JTAC gives direction and distance from the smoke to the target. `0` = smoke on the target. |
 | `TankerVectors` | `false` | `true` = the tanker itself gives join vectors (heading, distance, altitude) until you call "visual". `false` = only the first bearing, vectors from AWACS or on "request vector". |
+| `CarrierOps` | `"flex"` | Carrier recovery: `"flex"` = the ship turns into the wind on demand, land at any time; `"cyclic"` = fixed recovery windows (see [Recovery windows](#recovery-windows-cyclic-ops)). Also in the settings window. |
+| `CarrierWindowStart` | `30` | Cyclic: windows start at this minute of mission time, counted in `CarrierCycle` steps from midnight. |
+| `CarrierWindowLength` | `25` | Cyclic: window length in minutes. |
+| `CarrierCycle` | `60` | Cyclic: minutes from window to window, e.g. `90`. |
+| `CarrierWod` | `{ }` | Wind over deck in kt per aircraft type prefix the ship steers for, e.g. `{ "F-14": 30 }`; otherwise 27 kt (10–40). |
 | `OnSpeedAoa` | `{ }` | LSO: on-speed angle of attack in degrees per aircraft type prefix, used for "you're fast/slow". Adds to the built-in values (FA-18 8.1, F-14 10.4, T-45 8.5, A-4E 8.75, AV8B 10.0) or replaces one. Other types get no speed calls. Derive values from the log line `[LSO] AoA im Mittel`. |
 
 **Airfield behaviour and logging**

@@ -4,7 +4,7 @@ namespace DcsTheatreControl;
 
 /// Carrier (M5/M6, plan ch. 5): Marshal, Tower and Paddles (LSO) per player; replaces the Supercarrier radio.
 /// Ships come from the mission (C line), mission clock from the Y line.
-class Carrier
+partial class Carrier
 {
     const double NM = 1852, Ft = 0.3048, Kt = 0.514444;
 
@@ -19,15 +19,21 @@ class Carrier
         /// Base Recovery Course and Final Bearing, true in degrees.
         public double Brc => Hdg * 180 / Math.PI;
         public double Fb => (Brc - Deck.Angle + 360) % 360;
-        /// Into the wind: heading (true °) at which the wind runs along the landing area, and speed (kt) for 27 kt wind over deck.
-        /// Below 3 kt wind: heading stays.
-        public (double Brc, double Kt) IntoWind
+        /// Into the wind for the recovery: wind over deck from WodOf (Program.SteerBoats, per type), otherwise 27 kt.
+        public (double Brc, double Kt) IntoWind => IntoWindFor(WodOf.GetValueOrDefault(Group, BaseWod));
+        /// Heading (true °) and speed (kt) for "wod" knots of relative wind straight down the landing area (bow: down the bow, launches only).
+        /// Exact, with the ship's own headwind (ship speed s, wind w, angle a, x = wind direction minus the axis: s·sin a = -w·sin x, WOD = s·cos a + w·cos x);
+        /// speed from 5 kt (steerageway) to the class maximum. Below 3 kt wind the heading stays; below 5 kt the simple form (wind along the axis).
+        public (double Brc, double Kt) IntoWindFor(double wod, bool bow = false)
         {
-            get
-            {
-                double w = Math.Sqrt(Wx * Wx + Wz * Wz) / Kt, from = Math.Atan2(-Wz, -Wx) * 180 / Math.PI;
-                return w < 3 ? (Brc, 27) : ((from + Deck.Angle + 360) % 360, Math.Clamp(27 - w, 5, 30));
-            }
+            double w = Math.Sqrt(Wx * Wx + Wz * Wz) / Kt, from = Math.Atan2(-Wz, -Wx) * 180 / Math.PI, deg = bow ? 0 : Deck.Angle, a = deg * Math.PI / 180;
+            if (w < 3) return (Brc, Math.Clamp(wod, 5, Deck.MaxKt));
+            if (a == 0 || w < 5) return ((from + deg + 360) % 360, Math.Clamp(wod - w, 5, Deck.MaxKt));
+            double Wod(double s) => s * Math.Cos(a) + w * Math.Cos(Math.Asin(Math.Min(1, s * Math.Sin(a) / w)));
+            double lo = 0, hi = Math.Min(Deck.MaxKt, w / Math.Sin(a) * 0.999);
+            for (int i = 0; i < 50; i++) { double m = (lo + hi) / 2; if (Wod(m) < wod) lo = m; else hi = m; }
+            double sp = Math.Clamp(lo, 5, hi);
+            return ((from + deg + Math.Asin(Math.Min(1, sp * Math.Sin(a) / w)) * 180 / Math.PI + 360) % 360, sp);
         }
         /// Expected BRC/FB for Marshal: into the wind, with land ahead the heading the ship is sailing.
         public double ExpBrc => NoTurn ? Brc : IntoWind.Brc;
@@ -36,7 +42,7 @@ class Carrier
 
     /// Deck per ship class. Angle: landing area left of the bow (°); H: deck height for the hook (DCS DeckLevel - 0.65 m, as calibrated on the Nimitz);
     /// Stern/Lat: start of the landing area in the ship frame (m along the bow, m right of the axis); Wires: m from there along the landing area (none = no arresting gear); Gs: glide slope of the lens.
-    public record DeckDef(double Angle, double H, double Stern, double Lat, double[] Wires, double Gs = 3.5)
+    public record DeckDef(double Angle, double H, double Stern, double Lat, double[] Wires, double Gs = 3.5, double MaxKt = 30)   // MaxKt: top speed for the turn into the wind
     {
         public double Aim => Wires.Length >= 3 ? Wires[2] - 4 : 75;   // aim point: just before wire 3
     }
@@ -44,8 +50,8 @@ class Carrier
     // ponytail: the three below come from the DCS ship definitions (landing strip, DeckLevel, ArrestingGears), not from traps;
     // correct Lat/H/Wires here per "[LSO] … Lat beim Trap" and the wire in the grade (atc-log.txt)
     static readonly DeckDef Forrestal = new(9.4, 17.8, -135.5, 7.2, new double[] { 44, 54, 64, 74 });
-    static readonly DeckDef Kuznetsov = new(7.7, 15.5, -115.5, -0.9, new double[] { 46, 58, 70, 82 }, Gs: 4);   // Luna lens 4°; old KUZNECOW model taken as the same deck
-    static readonly DeckDef Tarawa = new(0, 19.3, -125, 0, Array.Empty<double>());   // straight deck, no wires: no wire in the grade, no bolter call
+    static readonly DeckDef Kuznetsov = new(7.7, 15.5, -115.5, -0.9, new double[] { 46, 58, 70, 82 }, Gs: 4, MaxKt: 29);   // Luna lens 4°; old KUZNECOW model taken as the same deck
+    static readonly DeckDef Tarawa = new(0, 19.3, -125, 0, Array.Empty<double>(), MaxKt: 24);   // straight deck, no wires: no wire in the grade, no bolter call
 
     public static List<Boat> Boats = new();
     /// Red Crown ship (R line): cruiser / destroyer with air search radar, Freq MHz from the mission (0 = Config "RedCrown").
@@ -61,11 +67,11 @@ class Carrier
     public static (bool Clouds, double BaseM, double VisM) Sky = (false, 0, 80000);   // Weather (Program, G line)
     public static bool Ceiling = true;   // R367: lowest layer BKN/OVC (G line); FEW/SCT is no ceiling for the Case; true when the mission does not send it
 
-    /// Case by weather and time: I with ceiling 3000 ft or more and 5 NM visibility by day, II from 1000 ft, otherwise and at night III.
+    /// Case by weather and time: I with ceiling 3000 ft or more and 5 NM visibility by day, II from 1000 ft, otherwise and at night III (CV NATOPS table 11-4).
     public static int CaseNow()
     {
         double ceil = Sky.Clouds && Ceiling ? Sky.BaseM / Ft : 99999, vis = Sky.VisM / NM;
-        bool night = !double.IsNaN(Sun) ? Sun < -6 : Clock >= 0 && (Clock < 6.5 * 3600 || Clock > 18.5 * 3600);   // Night = sun below -6° (civil twilight); without sun elevation fixed time of day
+        bool night = Night ?? (!double.IsNaN(Sun) ? Sun < -6 : Clock >= 0 && (Clock % 86400 < 6.5 * 3600 || Clock % 86400 > 18.5 * 3600));   // CV NATOPS: ½ h after sunset to ½ h before sunrise (mission flag); without it sun below -6°, without sun fixed time of day
         return night || ceil < 1000 || vis < 5 ? 3 : ceil < 3000 ? 2 : 1;
     }
 
@@ -107,7 +113,7 @@ class Carrier
     static readonly Dictionary<string, int> said = new();   // R229: last case announced via "99", per ship
     static readonly HashSet<string> deckDelta = new();   // R276: ships for which "99, signal Delta" (deck delayed) has been said, until the next Charlie
     /// Review l4: new mission or restart (Program.MissionGap): forget the "99" state per ship.
-    public static void NewMission() { said.Clear(); deckDelta.Clear(); aiPass.Clear(); aiBall.Clear(); }   // F7: AI passes/ball calls of the old mission
+    public static void NewMission() { said.Clear(); deckDelta.Clear(); aiPass.Clear(); aiBall.Clear(); winCase.Clear(); fb99.Clear(); WodOf.Clear(); }   // F7: AI passes/ball calls of the old mission; windows, 99 final bearing, wind over deck
 
     static Ops.Call Say(string station, string text, Boat b) => new("Carrier", station, text, StationFreqs.TryGetValue(station, out var f) ? f : b.Freq);
     /// #13 (issue): own frequency per carrier station from frequencies.jsonc ("Carrier": { "Marshal": 285.0, "Tower": 308.0, ... }), for all carriers; empty = all on the carrier frequency.
@@ -219,7 +225,7 @@ class Carrier
         now = Mt(now);   // R366: only Charlie/EAT use the time here
         var b = Mine ?? Nearest(me);
         if (b == null) return new();
-        boat = b.Group;
+        boat = b.Group; type = me.Type;
         var c = cs = CvCs(me);
         bool grooved = Stage >= 3 && me.Tel is { } tg && InGroove(b, tg);   // R133: in the groove only Paddles speaks, Marshal never (LSO NATOPS)
         if (unsure && !(grooved && Has(n, "ball", "clara", "clarence"))) return grooved ? new() : new() { Say(Station, $"{c}, {Station}, say again.", b) };   // uncertain ball call in the groove counts; otherwise "call the ball" asks again; R231: the leading station
@@ -307,16 +313,18 @@ class Carrier
             fuel = fm.Success ? Digits(fm.Groups[1].Value) + (fm.Groups[2].Success ? " point " + Digits(fm.Groups[2].Value) : "") : "";
             state = FuelSlot(n) ?? state;
             if (Signal(me, b, "Marshal", false, state * 1000) is { } sg) return sg;   // R23: reported fuel below bingo
+            if (Stage == 1 && !prio && Short(me, now, RampAt)) { prio = true; return Assign(me, b, now); }   // fuel no longer lasts until the slot: earlier slot
             return new() { Say("Marshal", $"{c}, Marshal, {OneOf("roger", "copy")}{(fuel != "" ? ", state " + fuel : "")}.", b) };
         }
+        if (Stage == 1 && !prio && Emergency(n)) { prio = true; return Assign(me, b, now); }   // emergency in holding: earliest slot
         if (Stage == 1 && Has(n, "marshal", "mother", @"moms?\b") && !Has(n, "check in", "checking in", "inbound", "recovery"))   // R368: repeated call in holding -> Marshal repeats the assignment, stack and EAT stay
             return Instr(me, b);
         if (Has(n, "marshal", "mother", @"moms?\b", "check in", "checking in", "inbound", "recovery", "state"))
         {
             state = FuelSlot(n) ?? double.NaN;
             if (Signal(me, b, "Marshal", false, state * 1000) is { } sg) return sg;   // R23: already below bingo at check-in
-            caseNo = CaseNow();
-            Stage = 1; ladder = launch = 0; delta = radar = follow = false;
+            caseNo = CaseFor(b, now);
+            Stage = 1; ladder = launch = 0; delta = radar = follow = false; prio = Emergency(n);
             return Assign(me, b, now);
         }
         return new() { Say(Station, $"{c}, {Station}, say again.", b) };   // R231
@@ -329,15 +337,21 @@ class Carrier
     static string Word(int caseNo) => caseNo switch { 1 => "one", 2 => "two", _ => "three" };
     static string Alt(Ops.Me me, Boat b) => (b.Pa > 0 ? b.Pa / 100 : me.Tel != null && Baro(me.Tel) is { } q ? q.Qnh : 0) is > 0 and var qnh ? ", " + QnhSay(qnh, InHg(me.Type)) : "";
     /// Check-in or new Case in holding (R229): slot in the stack, angels, Charlie time or EAT, Marshal instruction.
+    /// Angels on top of the stack (the stack moves down, newcomers join at the top). Case I: Charlie = time at the ramp (CNATRA P-1211), so the first is
+    /// the way to the stack plus the way from the stack to the ramp. Cyclic: the ramp time lies in a recovery window. Priority (fuel, emergency): earliest slot, others move back.
     List<Ops.Call> Assign(Ops.Me me, Boat b, double now)
     {
         seeMe = false;
         var st = Stack(b.Group);
         if (!st.Contains(this)) st.Add(this);
         int low = caseNo == 1 ? 2 : 6, gap = caseNo == 1 ? 90 : 60;   // Case I from angels 2, Charlie every 1.5 min; II/III from angels 6, EAT every minute
-        angels = Enumerable.Range(low, 30).First(a => !st.Any(o => o != this && o.angels == a));
+        angels = st.Where(o => o != this && o.caseNo == caseNo && o.angels >= low).Select(o => o.angels + 1).DefaultIfEmpty(low).Max();
         double eta = me.Tel == null ? 0 : Math.Max(0, Dist(me.Tel.X, me.Tel.Z, b.X, b.Z) - (caseNo == 1 ? 5 : angels + 15) * NM) / Math.Max(me.Tel.Ias, 100);   // until holding
-        charlieAt = Minute(Math.Max(now + Math.Max(caseNo == 1 ? 120 : 300, eta + (caseNo == 1 ? 60 : 120)), st.Where(o => o != this).Select(o => o.charlieAt + gap).DefaultIfEmpty(0).Max()));
+        double toRamp = caseNo == 1 ? 0 : Dur3(angels);
+        double first = now + Math.Max(caseNo == 1 ? 120 : 300, eta + (caseNo == 1 ? 60 : 120)) + (caseNo == 1 ? Lead1(angels) : 0);
+        charlieAt = Slot(Math.Max(first, st.Where(o => o != this).Select(o => o.charlieAt + gap).DefaultIfEmpty(0).Max()), toRamp);
+        if (!prio && Short(me, now, charlieAt + toRamp)) prio = true;
+        if (prio) { charlieAt = Minute(first); Bump(st, gap); }   // on demand, also outside the window (the ship turns now)
         return Instr(me, b);
     }
     /// Marshal instruction for the assigned slot; R368: repeated unchanged on "say again" in holding.
@@ -347,13 +361,17 @@ class Carrier
         fbSaid = caseNo >= 2 ? b.ExpFb : double.NaN;   // R228
         var alt = Alt(me, b);
         var mm = Mm();
-        if (caseNo == 1)
-            return new() { Say("Marshal", $"{c}, Marshal, case one recovery, expected BRC {Mag(b.ExpBrc)}{alt}, hold angels {angels}{(mm != "" ? $", expected Charlie {mm}" : "")}, report see me.", b),   // R232
-                           Hint(L($"Holding über dem Schiff in Angels {angels}, Linkskreise (ca. 5 NM Ø). Warten auf „signal Charlie“.", $"Hold overhead the ship at angels {angels}, left-hand circles (about 5 NM wide). Wait for \"signal Charlie\".")) };
-        return new() { Say("Marshal", $"{c}, Marshal, case {Word(caseNo)} recovery, CV-1 approach, expected final bearing {Mag(b.ExpFb)}{alt}. " +
-                                      $"Marshal mother's {Mag(b.ExpFb + 180)} radial, {angels + 15} DME, angels {angels}.{(mm != "" ? $" Expected approach time {mm}." : "")}", b),
-                       Hint(L($"Zum Marshal-Punkt: Radial {MagNum(b.ExpFb + 180):000}, {angels + 15} DME (TACAN {b.Tacan}), Angels {angels}; dort Holding, zur Approach-Zeit „commencing“ melden.",
-                                $"To the marshal point: radial {MagNum(b.ExpFb + 180):000}, {angels + 15} DME (TACAN {b.Tacan}), angels {angels}; hold there and call \"commencing\" at your approach time.")) };
+        var res = caseNo == 1
+            ? new List<Ops.Call> { Say("Marshal", $"{c}, Marshal, case one recovery, expected BRC {Mag(b.ExpBrc)}{alt}, hold angels {angels}{(mm != "" ? $", expected Charlie {mm}" : "")}, report see me.", b),   // R232
+                                   Hint(L($"Holding über dem Schiff in Angels {angels}, Linkskreise (ca. 5 NM Ø). Charlie {(mm != "" ? Hm(charlieAt) + " " : "")}= an der Rampe; warten auf „signal Charlie“.", $"Hold overhead the ship at angels {angels}, left-hand circles (about 5 NM wide). Charlie {(mm != "" ? Hm(charlieAt) + " " : "")}= at the ramp; wait for \"signal Charlie\".")) }
+            : new List<Ops.Call> { Say("Marshal", $"{c}, Marshal, case {Word(caseNo)} recovery, CV-1 approach, expected final bearing {Mag(b.ExpFb)}{alt}{ShipWx()}. " +
+                                                  $"Marshal mother's {Mag(b.ExpFb + 180)} radial, {angels + 15} DME, angels {angels}.{(mm != "" ? $" Expected approach time {mm}." : "")}", b),
+                                   Hint(L($"Zum Marshal-Punkt: Radial {MagNum(b.ExpFb + 180):000}, {angels + 15} DME (TACAN {b.Tacan}), Angels {angels}; dort Holding, zur Approach-Zeit „commencing“ melden.",
+                                            $"To the marshal point: radial {MagNum(b.ExpFb + 180):000}, {angels + 15} DME (TACAN {b.Tacan}), angels {angels}; hold there and call \"commencing\" at your approach time.")) };
+        if (prio) res.Add(Hint(L($"Vorrang (Sprit oder Notfall): früheste Zeit{(Cyclic ? ", das Schiff dreht jetzt in den Wind" : "")}.", $"Priority (fuel or emergency): earliest time{(Cyclic ? ", the ship turns into the wind now" : "")}.")));
+        else if (Cyclic && WindowAt(charlieAt + (caseNo == 1 ? 0 : Dur3(angels))) is var (wo, wc))
+            res.Add(Hint(L($"Recovery-Fenster {Hm(wo)} bis {Hm(wc)}: Das Schiff dreht ab {Hm(wo - TurnLead)} in den Wind.", $"Recovery window {Hm(wo)} to {Hm(wc)}: the ship turns into the wind from {Hm(wo - TurnLead)}.")));
+        return res;
     }
 
     /// Save session (app crash/restart): recovery state; in holding back into the stack by Charlie time.
@@ -369,7 +387,7 @@ class Carrier
     /// Player gone (left slot, crashed).
     public void Leave()   // R2: everything per approach reset, otherwise "call the ball" is missing in the next recovery or an old waveoff keeps counting
     {
-        OffStack(); Stage = ladder = passes = launch = dcsWire = 0; needlesAsked = ballAsked = balled = foul = noGear = noBall = waved = bolterTold = delta = radar = follow = seeMe = trapped = false; cca = double.MaxValue; fbSaid = double.NaN;
+        OffStack(); Stage = ladder = passes = launch = dcsWire = 0; needlesAsked = ballAsked = balled = foul = noGear = noBall = waved = bolterTold = delta = radar = follow = seeMe = trapped = prio = bumped = taxied = false; cca = double.MaxValue; fbSaid = double.NaN;
         groove.Clear(); touchAt = -1; steerAt = -99;
     }
 
@@ -380,15 +398,20 @@ class Carrier
         if (Deck(t, me.Coalition) is { } db)   // R364: ship into the wind only while taxiing or up to 10 min after spawn/last move, not after a trap
         {
             var p = Rel(db, t, db.Brc);
-            if (launch != 1 || Math.Abs(p.Along - deckPos.Along) + Math.Abs(p.Lat - deckPos.Lat) > 50) (deckAt, deckPos) = (now, p);   // ponytail: 50 m against position jitter on the moving ship; shorter taxi moves do not reopen the window
-            (launch, boat, cs, deckWind) = (1, db.Group, CvCs(me), !trapped && now - deckAt < 600);
+            bool fresh = launch != 1, moved = !fresh && Math.Abs(p.Along - deckPos.Along) + Math.Abs(p.Lat - deckPos.Lat) > 50;   // ponytail: 50 m against position jitter on the moving ship; shorter taxi moves do not reopen the window
+            if (fresh || moved) (deckAt, deckPos, taxied) = (now, p, moved);
+            (launch, boat, cs, deckWind, type) = (1, db.Group, CvCs(me), !trapped && now - deckAt < 600, me.Type);
+            if (fresh && !trapped && Cyclic && WindowAt(Mt(now)) is var (wo, wc))   // cyclic: launches in the window; outside it the ship stays on its route until someone taxis
+                return new() { Hint(Mt(now) >= wo - TurnLead ? L($"Recovery-Fenster bis {Hm(wc)}: Start, sobald das Schiff im Wind ist.", $"Recovery window until {Hm(wc)}: launch once the ship is in the wind.")
+                                                           : L($"Nächstes Recovery-Fenster {Hm(wo)} bis {Hm(wc)}: Das Schiff dreht ab {Hm(wo - TurnLead)} in den Wind, Start, sobald es im Wind ist.",
+                                                               $"Next recovery window {Hm(wo)} to {Hm(wc)}: the ship turns into the wind from {Hm(wo - TurnLead)}, launch once it is in the wind.")) };
             return new();
         }
         trapped = false;
         if (launch == 0 || Mine is not { } b) { launch = 0; return null; }
         if (launch == 1)
         {
-            int lc = CaseNow();
+            int lc = CaseFor(b, Mt(now));
             launch = lc >= 2 ? 2 : 0; radar = false;
             depRad = (b.Brc + 30) % 360;   // R283: departure radial (ponytail: fixed BRC + 30°, not the BRC itself; derive from the mission route if desired)
             int brc = MagNum(b.Brc), rad = MagNum(depRad);
@@ -496,7 +519,7 @@ class Carrier
         if (Stage == 0 && Launch(me, t, now) is { } lc) return lc;
         if (Stage == 0 && Nearest(me) is { } gb && Landing(gb, t) is var (gd, gl) && gd is > -NM and < -0.5 * NM && Math.Abs(gl) < 0.2 * NM && t.AltMsl < 1000 * Ft
             && t.Ias < GrooveIas && t.Gear is < 0 or >= 0.5 && HdgDiff(t.Hdg * 180 / Math.PI, gb.Fb) <= 15)   // R26: without check-in/Charlie in the groove: LSO looks after every own aircraft
-            (Stage, caseNo, boat, cs, launch) = (3, CaseNow(), gb.Group, CvCs(me), 0);
+            (Stage, caseNo, boat, cs, launch) = (3, CaseFor(gb, mt), gb.Group, CvCs(me), 0);
         if (Stage == 0 || Mine is not { } b) return new();
         var c = cs;
         var (al, lat) = Rel(b, t, b.Brc);
@@ -534,7 +557,13 @@ class Carrier
             return new() { Say("Paddles", "Wave off, wave off.", b) };
         }
         if (Stage >= 3 && LsoCall(now, Landing(b, t).Deck) is { } lso) return new() { Say("Paddles", lso, b) };
-        if (Stage == 1 && !follow && CaseNow() is var cn && cn != caseNo)   // R229: Case changes (weather, twilight): "99" once per ship, new assignment in holding (anyone already on approach stays)
+        if (Stage is 1 or 2 && !follow && WindowCall(me, b, mt) is { } wcall) return wcall;   // cyclic: "99" with the Case for the window, 10 min before
+        if (Stage == 1 && !follow && bumped)   // a priority aircraft took the slot
+        {
+            bumped = false;
+            return new() { Say("Marshal", $"{c}, Marshal, new expected {(caseNo == 1 ? "Charlie" : "approach time")}{(Clock >= 0 ? " " + Mm() : "")}.", b) };
+        }
+        if (Stage == 1 && !follow && CaseFor(b, mt) is var cn && cn != caseNo)   // R229: Case changes (weather, twilight): "99" once per ship, new assignment in holding (anyone already on approach stays)
         {
             var res = new List<Ops.Call>();
             foreach (var k in said.Keys.Where(k => !Boats.Any(x => x.Group == k)).ToList()) said.Remove(k);   // Review l4: ship gone (mission change): no old "99" state
@@ -547,20 +576,25 @@ class Carrier
             res.AddRange(Assign(me, b, mt));
             return res;
         }
-        if (caseNo == 1 && Stage == 1 && Stack(b.Group).FirstOrDefault(o => o.inHold) == this && mt >= charlieAt && (b.NoTurn || HdgDiff(b.Brc, b.ExpBrc) < 10 || mt >= charlieAt + 300) && AiPattern(b) < 2)   // A20: whoever is not in holding is skipped; AI in the pattern: wait; R135: only when the ship is into the wind, at the latest 5 min after the Charlie time
+        if (caseNo == 1 && Stage == 1 && !follow && inHold && angels > 2 && now - slideAt >= 20 && !Stack(b.Group).Any(o => o != this && o.caseNo == 1 && o.angels == angels - 1))
+        {   // the Case I stack moves down: the next lower altitude is free (Charlie or gone) -> descend there on your own, no radio (CV NATOPS)
+            angels--; slideAt = now;
+            return new() { Hint(L($"Angels {angels} ist frei: im Holding auf Angels {angels} sinken.", $"Angels {angels} is free: descend to angels {angels} in the holding.")) };
+        }
+        if (caseNo == 1 && Stage == 1 && Stack(b.Group).FirstOrDefault(o => o.inHold) == this && mt >= GoAt && (b.NoTurn || HdgDiff(b.Brc, b.ExpBrc) < 10 || mt >= GoAt + 300) && AiPattern(b) < 2)   // A20: whoever is not in holding is skipped; AI in the pattern: wait; R135: only when the ship is into the wind, at the latest 5 min after the Charlie time
         {
             Stage = 2; OffStack(); deckDelta.Remove(b.Group);
             return new() { Say("Tower", $"{c}, signal Charlie.", b),
                            Hint(L($"Sinken zum Initial: 3 NM hinter dem Heck, 800 ft, Kurs {MagNum(b.ExpBrc):000}, 350 kt; Break über dem Bug nach links, Downwind 600 ft.",
                                     $"Descend to the initial: 3 NM astern, 800 ft, heading {MagNum(b.ExpBrc):000}, 350 kt; break left over the bow, downwind 600 ft.")) };
         }
-        if (caseNo == 1 && Stage == 1 && inHold && !follow && mt > charlieAt + 60 && deckDelta.Add(b.Group))   // R276: in holding, deck delayed (ship turning, AI in the pattern): once per ship to all, order and times stay (CV NATOPS)
+        if (caseNo == 1 && Stage == 1 && inHold && !follow && mt > GoAt + 60 && deckDelta.Add(b.Group))   // R276: in holding, deck delayed (ship turning, AI in the pattern): once per ship to all, order and times stay (CV NATOPS)
             return new() { Say("Marshal", "99, signal Delta.", b) with { All = true } };
-        if (caseNo == 1 && Stage == 1 && !inHold && !delta && !follow && mt > charlieAt + 60)   // A20: not in holding and Charlie time exceeded by 1 min -> Delta once with new time (as at check-in, behind the last)
+        if (caseNo == 1 && Stage == 1 && !inHold && !delta && !follow && mt > GoAt + 60)   // A20: not in holding and Charlie time exceeded by 1 min -> Delta once with new time (as at check-in, behind the last)
         {
             delta = true;
             var st = Stack(b.Group);
-            charlieAt = Minute(Math.Max(mt + Math.Max(90, Math.Max(0, dist - 5 * NM) / Math.Max(t.Ias, 100) + 60), st.Where(o => o != this).Select(o => o.charlieAt + 90).DefaultIfEmpty(0).Max()));
+            charlieAt = Slot(Math.Max(mt + Math.Max(90, Math.Max(0, dist - 5 * NM) / Math.Max(t.Ias, 100) + 60) + Lead1(angels), st.Where(o => o != this).Select(o => o.charlieAt + 90).DefaultIfEmpty(0).Max()), 0);   // Charlie = at the ramp
             st.Remove(this); st.Add(this);   // to the end: the stack stays ordered by Charlie time
             return new() { Say("Marshal", $"{c}, signal Delta{(Clock >= 0 ? ", expected Charlie " + Mm() : "")}.", b) };
         }
@@ -576,7 +610,7 @@ class Carrier
             {
                 delta = false;
                 var st = Stack(b.Group);
-                charlieAt = Minute(Math.Max(mt + toFix / Math.Max(t.Ias, 100) + 120, st.Where(o => o != this).Select(o => o.charlieAt + 60).DefaultIfEmpty(0).Max()));   // as at check-in: toward the fix + 2 min, one minute after the last
+                charlieAt = Slot(Math.Max(mt + toFix / Math.Max(t.Ias, 100) + 120, st.Where(o => o != this).Select(o => o.charlieAt + 60).DefaultIfEmpty(0).Max()), Dur3(angels));   // as at check-in: toward the fix + 2 min, one minute after the last; cyclic in the window
                 st.Remove(this); st.Add(this);
                 var mm = Mm();
                 return new() { Say("Marshal", $"{c}, Marshal, new expected approach time{(mm != "" ? " " + mm : "")}.", b),
@@ -589,7 +623,10 @@ class Carrier
         if (caseNo >= 2 && Stage is 1 or 2 && !follow && !double.IsNaN(fbSaid) && HdgDiff(b.ExpFb, fbSaid) >= 3 && now - fbSeenAt >= 10)   // R228: announce new final bearing once (before the next heading instruction), only when the ship is no longer turning (NoTurn: FB follows the heading)
         {
             fbSaid = b.ExpFb;
-            return new() { Say(Stage == 1 ? "Marshal" : "Approach", $"{c}, final bearing {Mag(b.ExpFb)}.", b) };
+            if (Stage == 2) return new() { Say("Approach", $"{c}, final bearing {Mag(b.ExpFb)}.", b) };
+            if (fb99.TryGetValue(b.Group, out var f9) && HdgDiff(f9, b.ExpFb) < 3) return new();   // holding: Marshal already told everyone
+            fb99[b.Group] = b.ExpFb;
+            return new() { Say("Marshal", $"99, Marshal, final bearing {Mag(b.ExpFb)}.", b) with { All = true } };
         }
         if (caseNo == 1 && Stage == 2 && al is > -6 * NM and < -1.5 * NM && Math.Abs(lat) < NM && t.AltMsl < 1500 * Ft)   // Initial: astern, low
         {
@@ -648,7 +685,9 @@ class Carrier
             if (noBall) { note = L("WO (kein Ball-Call)", "WO (no ball call)") + (note.StartsWith("WO") ? note[2..] : ""); noBall = waved = false; }   // #16
             ballAsked = balled = false; Stage = 3;
             var res = note != "" ? new List<Ops.Call> { new("Info", "", $"LSO: {note}", 0) } : new();
-            if (note != "" && Signal(me, b, caseNo >= 2 ? "Approach" : "Tower", !wofd && ++passes >= 3, Lb(me)) is { } sg) return res.Concat(sg).ToList();   // R23: bingo or third failed attempt -> alternate instead of new attempt
+            bool third = note != "" && !wofd && ++passes >= 3;
+            if (note != "" && !wofd && !third && Tank(me, b, caseNo >= 2 ? "Approach" : "Tower") is { } tk) return res.Concat(tk).ToList();   // signal tank: low after the pass, tanker over the ship
+            if (note != "" && Signal(me, b, caseNo >= 2 ? "Approach" : "Tower", third, Lb(me)) is { } sg) return res.Concat(sg).ToList();   // R23: bingo or third failed attempt -> alternate instead of new attempt
             if (caseNo >= 2 && ladder >= 2)   // CV-1: straight ahead to 1200 ft, Departure leads to the downwind (R281), Approach back to final (stage 2, new calls)
             {
                 Stage = 2; ladder = -1; needlesAsked = false; radar = true;   // -1: downwind, vector to final pending
@@ -893,8 +932,8 @@ class Carrier
         var far = At(-35 * NM, 0, 18000);
         var m1 = S(c1, "Enfield 1-1", "Marshal, Enfield 1-1, mother's 360 for 35, angels 18, state 6.2", far, 0);
         var m2 = S(c2, "Enfield 1-2", "Marshal, Enfield 1-2, checking in", far, 10);
-        check(m1 == "Marshal: Enfield one one, Marshal, case one recovery, expected BRC three five four, altimeter two niner niner two, hold angels 2, expected Charlie zero eight, report see me. | : Träger: Holding über dem Schiff in Angels 2, Linkskreise (ca. 5 NM Ø). Warten auf „signal Charlie“."
-              && m2.Contains("hold angels 3, expected Charlie one zero") && c1.Wants(Normalize("Enfield 1-1, see you at 2")), $"Träger: Marshal -> {m1} | {m2}");
+        check(m1 == "Marshal: Enfield one one, Marshal, case one recovery, expected BRC three five four, altimeter two niner niner two, hold angels 2, expected Charlie one one, report see me. | : Träger: Holding über dem Schiff in Angels 2, Linkskreise (ca. 5 NM Ø). Charlie 00:11 = an der Rampe; warten auf „signal Charlie“."
+              && m2.Contains("hold angels 3, expected Charlie one three") && c1.Wants(Normalize("Enfield 1-1, see you at 2")), $"Träger: Marshal -> {m1} | {m2}");
         var rbC1 = S(c1, "Enfield 1-1", "Enfield 1-1, case one recovery, BRC 354, hold angels 2", far, 12);   // #27: Case I readback is no new check-in
         check(rbC1.Contains("readback") && rbC1.Contains("correct") && c1.Stage == 1 && new Carrier().Wants(Normalize("Mom's 360 for 35, Enfield 1-1")), "#27 Träger: Case-I-Readback 'hold angels 2', Mom's -> " + rbC1);
         // #12/#13 (issues): board number instead of the call sign; check-in as in the CV NATOPS ("marking mom's 345 for 55, angels 17, low state 11.6")
@@ -911,15 +950,15 @@ class Carrier
         StationFreqs = new(StringComparer.OrdinalIgnoreCase);
         check(r13.Count > 0 && r13[0].Station == "Marshal" && r13[0].Freq == 285.0 && sw13 == "switch Tower three zero eight decimal zero" && swA == "switch Approach",
               $"Träger Stationsfrequenz: {r13.FirstOrDefault()} | {sw13} | {swA}");
-        // Into the wind: west wind 10 m/s (19.4 kt) -> heading 270 + 9.1 (angled deck), 7.6 kt speed; Marshal gives the BRC into the wind
+        // Into the wind: west wind 10 m/s (19.4 kt) -> heading 270 + 9.1 (angled deck) + 3.6 (ship's own headwind), 7.7 kt; Marshal gives the BRC into the wind
         var bw = b with { Wz = 10, Pa = 100000 };
         Boats = new() { bw };
         var cw = new Carrier();
         var mw = S(cw, "Enfield 1-3", "Marshal, Enfield 1-3, checking in", far, 20);
         cw.Leave();
         Boats = new() { b };
-        check(Math.Abs(bw.IntoWind.Brc - 279.1) < 0.1 && Math.Abs(bw.IntoWind.Kt - 7.56) < 0.05 && b.IntoWind == (b.Brc, 27) &&
-              mw.Contains($"expected BRC {Mag(279.1)}, altimeter two niner five three"), $"Träger in den Wind: {bw.IntoWind} -> {mw}");
+        check(Math.Abs(bw.IntoWind.Brc - 282.7) < 0.1 && Math.Abs(bw.IntoWind.Kt - 7.7) < 0.05 && b.IntoWind == (b.Brc, 27) &&   // exact: 270 + 9.1 + 3.6 (own headwind), 7.7 kt for 27 kt down the angled deck
+              mw.Contains($"expected BRC {Mag(bw.IntoWind.Brc)}, altimeter two niner five three"), $"Träger in den Wind: {bw.IntoWind} -> {mw}");
         // Enter suggestion per stage (A76)
         var sg = new Carrier();
         string Sg(Telemetry? t) => sg.Suggest(t)?.Text ?? "-";
@@ -950,7 +989,8 @@ class Carrier
         var ch1 = Tk(c1, "Enfield 1-1", hold, 400) + "/" + Tk(c1, "Enfield 1-1", hold, 481);
         var sya = S(c1, "Enfield 1-1", "Enfield 1-1, see you at angels", hold, 482);
         var ch2 = Tk(c2, "Enfield 1-2", hold, 481) + "/" + Tk(c2, "Enfield 1-2", far, 601) + "/" + Tk(c2, "Enfield 1-2", hold, 602);   // 35 NM away: no Charlie yet
-        check(ch1.StartsWith("/Tower: Enfield one one, signal Charlie. | : Träger: Sinken zum Initial: 3 NM hinter dem Heck, 800 ft, Kurs 354, 350 kt") && sya == "Tower: Enfield one one, roger." && ch2.StartsWith("//Tower: Enfield one two, signal Charlie."), $"Träger: Charlie nach Stack, Zeit und Holding -> {ch1} | {sya} | {ch2}");
+        check(ch1.StartsWith("/Tower: Enfield one one, signal Charlie. | : Träger: Sinken zum Initial: 3 NM hinter dem Heck, 800 ft, Kurs 354, 350 kt") && sya == "Tower: Enfield one one, roger."
+              && ch2.StartsWith(": Träger: Angels 2 ist frei: im Holding auf Angels 2 sinken.//Tower: Enfield one two, signal Charlie."), $"Träger: Charlie nach Stack, Zeit und Holding -> {ch1} | {sya} | {ch2}");   // the stack moves down once 1-1 has left
         var ini = Tk(c1, "Enfield 1-1", At(-3 * NM, 0, 800), 600);
         var g34 = At(-0.75 * NM * Math.Cos(9.1 * Math.PI / 180), 0.75 * NM * Math.Sin(9.1 * Math.PI / 180), 350);
         var g50 = At(-0.5 * NM * Math.Cos(9.1 * Math.PI / 180), 0.5 * NM * Math.Sin(9.1 * Math.PI / 180), 350);
@@ -979,7 +1019,7 @@ class Carrier
         S(da, "Enfield 2-1", "Marshal, Enfield 2-1, checking in", away, 1000);
         S(db, "Enfield 2-2", "Marshal, Enfield 2-2, checking in", hold, 1000);
         var dl = Tk(da, "Enfield 2-1", away, 2400) + "/" + Tk(db, "Enfield 2-2", hold, 2400) + "/" + Tk(da, "Enfield 2-1", away, 2401);
-        check(dl.StartsWith("Marshal: Enfield two one, signal Delta, expected Charlie zero one./Tower: Enfield two two, signal Charlie.") && dl.EndsWith("/") && da.Stage == 1 && db.Stage == 2,
+        check(dl.StartsWith("Marshal: Enfield two one, signal Delta, expected Charlie zero four./Tower: Enfield two two, signal Charlie.") && dl.EndsWith("/") && da.Stage == 1 && db.Stage == 2,
               $"Träger A20: Charlie an den Ersten im Holding, Delta -> {dl}");
         da.Leave(); db.Leave();
         // A21: stage 1, 60 NM away -> recovery ends (Gone for OnBoat), "switch Strike" or with AWACS "switch Overlord"; 49 NM stays; check-in from 100 NM (above) stays
@@ -1161,7 +1201,7 @@ class Carrier
         Traffic Ai(int id, Telemetry p) => new(id, "FA-18C_hornet", p.X, p.Z, p.AltMsl, p.Hdg, p.Ias, "AI " + id, "cv", p.AltMsl > Nimitz.H + 8, 2);
         Air = new[] { Ai(91, G(120, 0, 5)) };   // stands on the landing area
         var fd = Pass(d => G(d, 0, 70));
-        var ch = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 990 };   // Charlie time just reached, not exceeded (A20)
+        var ch = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 1170 };   // time to leave the stack (Charlie at the ramp minus 3 min) just reached, not exceeded (A20)
         Stack("CVN").Insert(0, ch);
         Air = new[] { Ai(93, At(-2 * NM, 0, 800)), Ai(94, At(-3 * NM, 0, 800)) };
         var chAi = Tk(ch, "Enfield 1-1", hold, 1000);
@@ -1182,20 +1222,20 @@ class Carrier
               string.Join(",", dv) == "AI 92", $"Träger KI: {fd} | Charlie {chAi}/{chFree} | umleiten {string.Join(",", dv)}");
         // R135: ship still turning into the wind (BRC 40° off the target) -> no Charlie on time, Charlie after the turn or at the latest 5 min later
         var (bsv, bTurn) = (Boats, b with { Wz = 10, Hdg = 240 * Math.PI / 180 });
-        var cvt = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 990 };
+        var cvt = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 1170 };   // leaves the stack at 990 (Charlie at the ramp minus 3 min)
         Stack("CVN").Insert(0, cvt);
         Boats = new() { bTurn };
-        var cvw = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one two", charlieAt = 1080 };   // R276: second in holding
+        var cvw = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one two", charlieAt = 1260 };   // R276: second in holding
         Stack("CVN").Insert(1, cvw);
         var turnCalls = new List<string>();
         for (int s = 1000; s < 1290; s++) turnCalls.AddRange(new[] { Tk(cvt, "Enfield 1-1", hold, s), Tk(cvw, "Enfield 1-2", hold, s) }.Where(x => x != ""));   // R276: by the second, not 1000 -> 1291
         string crTurn = string.Join("/", turnCalls), crLate = Tk(cvt, "Enfield 1-1", hold, 1290);
         var r276 = (cvt.charlieAt, cvw.charlieAt, cvw.Stage, Stack("CVN").IndexOf(cvw), deckDelta.Contains("CVN"));
-        cvt.Leave(); cvw.Leave(); cvt = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 990 }; Stack("CVN").Insert(0, cvt);
+        cvt.Leave(); cvw.Leave(); cvt = new Carrier { Stage = 1, boat = "CVN", cs = "Enfield one one", charlieAt = 1170 }; Stack("CVN").Insert(0, cvt);
         Boats = new() { bTurn with { Hdg = bTurn.ExpBrc * Math.PI / 180 } };
         string crDone = Tk(cvt, "Enfield 1-1", hold, 1001);
         cvt.Leave(); Boats = bsv;
-        check(crTurn == "Marshal: 99, signal Delta." && r276 == (990, 1080, 1, 0, false) && crLate.StartsWith("Tower: Enfield one one, signal Charlie.") && crDone.StartsWith("Tower: Enfield one one, signal Charlie."),
+        check(crTurn == "Marshal: 99, signal Delta." && r276 == (1170, 1260, 1, 0, false) && crLate.StartsWith("Tower: Enfield one one, signal Charlie.") && crDone.StartsWith("Tower: Enfield one one, signal Charlie."),
               $"Träger R135/R276: Charlie erst im Wind, im Holding nur \"99, signal Delta\" -> {crTurn} | {r276} | {crLate}/{crDone}");
         // N30: AI at 0.7 NM aft -> one ball call (Hornet, fuel 5.4 from 0.5 tank), not repeated; bolter once; player in the groove -> silent
         Traffic Cv(int id, double d, string cs = "", double fuel = 0.5) => Ai(id, G(d, 0, 70) with { AltMsl = d > 0 ? 40 : 100 }) with { Group = "AI 95", Cs = cs, Fuel = fuel };
@@ -1282,7 +1322,7 @@ class Carrier
         var mk1 = S(k1, "Enfield 1-1", "Marshal, Enfield 1-1, checking in, state 6.0", far, 0);
         var mk2 = S(k2, "Enfield 1-2", "Marshal, Enfield 1-2, checking in", far, 0);
         check(cII == 2 && cIII == 3 && cNight == 3 && cSummer == 1 && cWinter == 3 && cNoSun == 1 && mk1 == "Marshal: Enfield one one, Marshal, case three recovery, CV-1 approach, expected final bearing three four five, " +
-              "altimeter two niner niner two. Marshal mother's one six five radial, 21 DME, angels 6. Expected approach time zero five. | : Träger: Zum Marshal-Punkt: Radial 165, 21 DME (TACAN 73X), Angels 6; dort Holding, zur Approach-Zeit „commencing“ melden." &&
+              "altimeter two niner niner two, mother's weather, ceiling 700 feet, visibility 10 miles. Marshal mother's one six five radial, 21 DME, angels 6. Expected approach time zero five. | : Träger: Zum Marshal-Punkt: Radial 165, 21 DME (TACAN 73X), Angels 6; dort Holding, zur Approach-Zeit „commencing“ melden." &&
               mk2.Contains("22 DME, angels 7. Expected approach time zero six."), $"Träger Case III: Marshal -> {cII}/{cIII}/{cNight} {mk1} | {mk2}");
         // A73: at EAT farther than 5 NM from the Marshal point (radial FB+180, 21 DME) and outside the DME: new time (once); #17/R224: at the fix Marshal transmits nothing at EAT,
         // after 1 min once "report commencing", after 2 min new time and violation; "commencing" -> R225 Marshal "radar contact, final bearing"
@@ -1628,6 +1668,7 @@ class Carrier
         }
         var (wEv, wNo) = (Wire(2, 2), Wire(0, 6));
         check(wEv.StartsWith("/: LSO: ") && wEv.Contains(" 2-wire, ") && wNo.StartsWith("/: LSO: ") && wNo.Contains(" 3-wire, "), $"Träger R27: Wire aus DCS -> {wEv} | ohne Ereignis {wNo}");
+        CycleSelfTest(check, b, At);   // recovery windows, Charlie at the ramp, stack, tank, priority, wind over deck, night, 99 final bearing
         Boats = new(); Clock = -1; stack.Clear(); said.Clear(); deckDelta.Clear(); Alternate = altOld;
     }
 }
