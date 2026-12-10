@@ -42,6 +42,7 @@ static partial class Program
         if (baseCarrier is { } bc) (Carrier.OpsMode, Carrier.WinStart, Carrier.WinLen, Carrier.WinEvery) = bc;
         baseCarrier = null;
         missionSectors = new();
+        FlightPlans.SetMission(null);   // #79
         Tower.CenterSectors = Cfg.CenterSectors.Concat(OwnSectors).ToList();
         if (notams) SetNotams();
         Log("[Mission] options from the mission dropped, config.jsonc values again");
@@ -90,6 +91,11 @@ static partial class Program
             {
                 if (key == "CarrierWindowStart") Carrier.WinStart = min; else if (key == "CarrierWindowLength") Carrier.WinLen = min; else Carrier.WinEvery = min;
                 notes.Add($"{key}={min}");
+            }
+            else if (key == "FlightPlans" && v.ValueKind == JsonValueKind.Object)   // #79: flight plans of the mission (win over flightplans.jsonc)
+            {
+                foreach (var b in FlightPlans.SetMission(v)) notes.Add("FlightPlans: " + b);
+                notes.Add("flight plans " + string.Join(", ", FlightPlans.MissionNames));
             }
             else notes.Add($"{key} ignored (unknown or wrong type)");
         }

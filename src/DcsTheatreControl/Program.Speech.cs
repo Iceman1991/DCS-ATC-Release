@@ -63,7 +63,8 @@ static partial class Program
             names = Fields.SelectMany(f => new[] { f.Name, f.Callsign }).Concat(PromptNames(role, h)).Concat(PromptNames(null, h)).Concat(Pilots.Values.Select(x => x.Callsign)).Append(cs).ToList();
             prompt = WhisperPrompt(role, via ?? (h?.Lead ?? h)?.Active?.F ?? Fields[0], Fields, PromptNames(role, h),
                                    (h?.SlotCallsign is { Length: > 0 } sc && sc != cs ? $"{sc}, {cs}" : cs)   // slot call sign too ("Trident 5-1" with own "Victory 9-1")
-                                   + (role == "Carrier" && h?.Modex is { Length: > 0 } mx ? $", {mx}" : ""));   // #12: board number on the carrier frequencies ("Marshal, 103, ...")
+                                   + (role == "Carrier" && h?.Modex is { Length: > 0 } mx ? $", {mx}" : ""),   // #12: board number on the carrier frequencies ("Marshal, 103, ...")
+                                   h?.Tel != null && role is null or "Ground" or "Tower" or "Approach" or "Departure" ? LlmFallback.Entries(WheelFits(h)).Select(x => x.Text).ToList() : null);   // #89: calls that fit now
         }
         var model = Path.Combine(Root, "models", "ggml-small.en.bin");   // small: significantly fewer mishearings than base, ~1.7 s instead of 0.5 s
         if (!File.Exists(model)) model = Path.Combine(Root, "models", "ggml-base.en.bin");
@@ -158,18 +159,24 @@ static partial class Program
 
     /// LF1: Whisper prompt for the role of the receiving frequency (null = unknown: airfield plus AWACS/tanker). whisper.cpp keeps only the last
     /// n_text_ctx/2 = 224 prompt tokens, so phrases first, then the five nearest other airfields, mission call names, own stations, the sender's callsign last.
-    internal static string WhisperPrompt(string? role, Airfield f, IEnumerable<Airfield> fields, IEnumerable<string> names, string cs)
+    /// #89 (rmac7664, AI_RADIO "candidate context"): fits = radio wheel entries of the controllers that fit the pilot's phase now; up to 6 of them as phrases after the fixed ones
+    /// (whisper.cpp drops the beginning of a long prompt first, names and callsign stay at the end).
+    internal static string WhisperPrompt(string? role, Airfield f, IEnumerable<Airfield> fields, IEnumerable<string> names, string cs, IEnumerable<string>? fits = null)
     {
         if (PromptPhrases.TryGetValue(role ?? "", out var ph)) return $"{ph} {string.Join(", ", names.Append(cs).Distinct())}.";
         string Fn(Airfield x) => x.Name.Replace('-', ' ') + (x.Name.Contains(x.Callsign) ? "" : $" ({x.Callsign})");   // "Mineralnye Vody (Minvody)"
         var crps = f.Charted ? string.Join(", ", f.Crp.Keys.Select(k => Airfield.Say(k).Replace("C R P", "CRP"))   // chart CRP names ("black sea", "river west"), named fixes ("Craig")
             .Concat(f.Routes.Values.SelectMany(r => r.Pts.Where(p => !Airfield.Silent(p.Fix)).Select(p => Airfield.Say(p.Fix)).Prepend(Airfield.Say(r.Name) + " recovery").Concat((r.Say ?? Array.Empty<string>()).Select(Airfield.Say))))
             .Concat(f.Departures.Values.Select(r => Airfield.SayName(r.Name) + " departure")).Distinct()) : "CRP South";
-        return $"Request startup. Request taxi. Ready for departure runway 25. Airborne, switching to departure. Inbound, {crps}. " +
-               "Initial 07, overhead, break, downwind. Final, touch and go. Request ILS approach. Runway vacated. Roger. Wilco. " +
-               (role == null ? "Request picture. Request rejoin. " : "") +
+        const string fixedPh = "Request startup. Request taxi. Ready for departure runway 25. Airborne, switching to departure. Inbound, {0}. Initial 07, overhead, break, downwind. Final, touch and go. Request ILS approach. Runway vacated. Roger. Wilco. ";
+        var cands = (fits ?? Array.Empty<string>()).Select(x => x[(x.IndexOf(':') + 1)..].Trim()).Where(x => x.Length is > 3 and < 45)
+            .Select(x => char.ToUpperInvariant(x[0]) + x[1..] + ".").Where(x => !fixedPh.Contains(x, StringComparison.OrdinalIgnoreCase)).Distinct().Take(6).ToList();
+        var rest = (role == null ? "Request picture. Request rejoin. " : "") +
                string.Join(", ", fields.OrderBy(x => Dist(x.X, x.Z, f.X, f.Z)).Take(6).Reverse().Select(Fn).Where(n => !f.StationOf("Tower").StartsWith(n))   // the five nearest and the own airfield (unless its stations already say it)
                    .Concat(names).Concat(Airfield.Roles.Select(f.StationOf)).Append(cs).Distinct()) + ".";
+        var head = string.Format(fixedPh, crps);
+        foreach (var c in cands) if ((head.Length + c.Length + 1 + rest.Length + 2) / 3 < 215) head += c + " ";   // ponytail: chars/3 as in PromptTest; whisper keeps 224 tokens
+        return head + rest;
     }
 
     /// LF1: call names of the mission for the role (under TowerLock): AWACS (own as Ops names it, plus all with a mission frequency), tankers, Center, JTAC;
@@ -234,6 +241,15 @@ static partial class Program
             if (Tokens(max.P) >= 200 || !all.All(x => x.P.EndsWith(" Trident 5-1, Victory 9-1.")) || !kut.EndsWith("Kutaisi Tower, Kutaisi Approach, Kutaisi Departure, Trident 5-1, Victory 9-1.")
                 || !kut.Contains("Senaki") || kut.Contains("Anapa") || !aw.EndsWith("Darkstar, Springfield, Dodge, Colt, Trident, Trident 5-1, Victory 9-1.") || !aw.Contains("Bullseye") || aw.Contains("Overlord"))
                 throw new Exception($"LF1 Whisper-Prompt: längster {Tokens(max.P)} Token ({max.F} {max.R}): {max.P} / Kutaisi Tower: {kut} / AWACS: {aw}");
+            // #89: wheel entries that fit as phrases after the fixed ones (max 6, none twice, not the fixed "Request taxi"), longest prompt still under whisper's 224 tokens
+            var fitsT = new[] { "Ground: request taxi", "Tower: ready for departure, request unrestricted climb", "Tower: ready for departure, closed pattern", "Ground: request IFR clearance", "Tower: request scramble departure",
+                                "Ground: alert five", "Tower: ready for departure, practice approach", "Ground: request runway crossing" };
+            var withF = fields.Select(f => WhisperPrompt("Tower", f, fields, PromptNames("Tower", null), "Trident 5-1, Victory 9-1", fitsT)).MaxBy(x => x.Length)!;
+            var kf = WhisperPrompt("Ground", fields.First(f => f.Name == "Kutaisi"), fields, PromptNames("Ground", null), "Trident 5-1", fitsT);
+            if (Tokens(withF) >= 224 || !kf.Contains("Wilco. Ready for departure, closed pattern. Request IFR clearance. ") || kf.Contains("unrestricted climb")   // too long for a prompt phrase
+                || Regex.Matches(kf, "Request taxi").Count != 1 || !kf.EndsWith("Trident 5-1.") || WhisperPrompt("Tower", fields[0], fields, PromptNames("Tower", null), "Trident 5-1") != WhisperPrompt("Tower", fields[0], fields, PromptNames("Tower", null), "Trident 5-1", null))
+                throw new Exception($"#89 Whisper-Prompt mit passenden Funkrad-Rufen: {Tokens(withF)} Token / {kf}");
+            Console.WriteLine($"OK   #89 Whisper-Prompt: passende Funkrad-Rufe nach den festen Sätzen (höchstens 6, keine doppelt, gekürzt auf das Token-Budget), längster {Tokens(withF)} Token unter 224");
             Console.WriteLine($"OK   LF1 Whisper-Prompt: {fields.Count} Plätze x 12 Rollen unter 200 Token (längster {Tokens(max.P)}, {max.F} {max.R}), Kutaisi nur 5 Nachbarn, " +
                               "Stationen, Slot- und eigenes Rufzeichen am Ende, 4 andere Spieler, AWACS mit Darkstar ohne Overlord");
         }

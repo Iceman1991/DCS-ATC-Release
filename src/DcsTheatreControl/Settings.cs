@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -876,7 +876,8 @@ static class Settings
                 var dcs = Path.Combine(Program.SavedGamesDcs(), "Scripts", "DcsTheatreControl");
                 var ml = string.Join(",", mods.Where(m => m.Box.Checked).Select(m => m.Id).Append("m2").Append("m3").Append("m4").Append("m5"));   // before config.jsonc: its reload reads modules.txt; m2 = list knows jtac, m3 = center, m4 = gci/csar/checkride/wingman/mission (without m4 they count as on)
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "modules.txt"), ml);
-                if (Directory.Exists(dcs)) File.WriteAllText(Path.Combine(dcs, "DcsTheatreControlModules.txt"), ml);
+                foreach (var d in Program.Dedicated ? Program.ServerScriptDirs(dcs, Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\DCS Theatre Control", "ServerInstances", null) as string) : new[] { dcs }.Where(Directory.Exists))
+                    File.WriteAllText(Path.Combine(d, "DcsTheatreControlModules.txt"), ml);   // dedicated server: every instance of the installer (forum: Killg0re NL)
                 if (!active.Checked && Directory.Exists(dcs)) File.WriteAllText(offFile, "DCS Theatre Control aus / off: DCS Theatre Control Einstellungen / settings -> DCS Theatre Control aktiv / active\n");
                 else if (active.Checked && File.Exists(offFile)) File.Delete(offFile);
                 string text = File.ReadAllText(Program.ConfigPath), before = text;

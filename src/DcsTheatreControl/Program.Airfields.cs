@@ -260,7 +260,7 @@ static partial class Program
         var bad = new List<string>();
         // #28 (log): "Buechel AB" is the DCS airfield "Buchel": ü/ue, ö/oe, ä/ae and ß/ss count as u, o, a, s on both sides
         static string N(string s) => Regex.Replace(Regex.Replace(s.ToLowerInvariant().Replace("ü", "u").Replace("ö", "o").Replace("ä", "a").Replace("ß", "s"), "([uoa])e", "$1").Replace("ss", "s"), "[^a-z0-9]", "");
-        foreach (var f in fields) { f.Own.Clear(); f.Off = false; }
+        foreach (var f in fields) { f.Own.Clear(); f.Names.Clear(); f.Off = false; }
         Carrier.StationFreqs.Clear();
         OwnSectors = new();
         bool only = false;
@@ -305,6 +305,19 @@ static partial class Program
             }
             foreach (var (role, v) in roles.EnumerateObject().Select(x => (x.Name, x.Value)))
             {
+                if (role.Equals("Names", StringComparison.OrdinalIgnoreCase))   // Discord (Jaeger): own station names ("Approach": "Nellis Control")
+                {
+                    if (v.ValueKind != JsonValueKind.Object) { bad.Add(L($"[ATC] frequencies.jsonc: {hit[0].Name} \"Names\" ist kein {{ \"Approach\": \"Nellis Control\" }} – ignoriert", $"[ATC] frequencies.jsonc: {hit[0].Name} \"Names\" is not {{ \"Approach\": \"Nellis Control\" }} – ignored")); continue; }
+                    foreach (var x in v.EnumerateObject())
+                    {
+                        var nr = Airfield.Roles.FirstOrDefault(y => y.Equals(x.Name, StringComparison.OrdinalIgnoreCase));
+                        var nm = x.Value.ValueKind == JsonValueKind.String ? Regex.Replace(x.Value.GetString()!, @"\s+", " ").Trim() : "";
+                        if (nr != null && Regex.IsMatch(nm, "^[A-Za-z][A-Za-z0-9 '-]{1,39}$")) { hit[0].Names[nr] = nm; continue; }
+                        bad.Add(L($"[ATC] frequencies.jsonc: {hit[0].Name} Names \"{x.Name}\": {x.Value} – {(nr == null ? "unbekannter Lotse (Ground, Tower, Approach, Departure)" : "kein Name (Buchstaben, 2–40 Zeichen)")}, ignoriert",
+                                  $"[ATC] frequencies.jsonc: {hit[0].Name} Names \"{x.Name}\": {x.Value} – {(nr == null ? "unknown controller (Ground, Tower, Approach, Departure)" : "no name (letters, 2–40 characters)")}, ignored"));
+                    }
+                    continue;
+                }
                 var r = Airfield.Roles.Append("ATIS").FirstOrDefault(x => x.Equals(role, StringComparison.OrdinalIgnoreCase));
                 var mhz = v.ValueKind == JsonValueKind.Number ? new[] { v.GetDouble() }
                         : v.ValueKind == JsonValueKind.Array && v.EnumerateArray().All(x => x.ValueKind == JsonValueKind.Number) ? v.EnumerateArray().Select(x => x.GetDouble()).ToArray() : null;
@@ -324,13 +337,33 @@ static partial class Program
         // Own controller frequency at two airfields or = map frequency of another: FreqRoute takes the first airfield with own frequencies, the others cannot be reached on it (warning only)
         var order = fields.OrderBy(f => f.Own.Count == 0).ToList();
         foreach (var x in fields.SelectMany(f => f.Own.Where(o => o.Key != "ATIS").SelectMany(o => o.Value)).Distinct())
-            if (order.Where(g => g.FreqsOf("*")?.Any(y => Math.Abs(y - x) < 0.01) == true).Select(g => g.Name).ToList() is { Count: > 1 } on)
+            if (order.Where(g => g.FreqsOf("*")?.Any(y => Math.Abs(y - x) < 0.01) == true).ToList() is { Count: > 1 } onF && onF.Select(g => StationsOn(g, x)).Distinct().Count() > 1   // Discord (Jaeger): same own station name = one radar for several fields, no warning
+                && onF.Select(g => g.Name).ToList() is var on)
             {
                 var (mhz, rest) = (x.ToString("0.0##", CultureInfo.InvariantCulture), string.Join(", ", on.Skip(1)));
                 bad.Add(L($"[ATC] frequencies.jsonc: {mhz} MHz bei {string.Join(" und ", on)} – ein Ruf darauf erreicht nur {on[0]}, {rest} auf dieser Frequenz nicht erreichbar",
                           $"[ATC] frequencies.jsonc: {mhz} MHz at {string.Join(" and ", on)} – a call on it reaches only {on[0]}, {rest} not reachable on this frequency"));
             }
         return bad;
+    }
+
+    /// Station names of the controllers of f on mhz ("Nellis Control"), the key for one radar serving several fields.
+    internal static string StationsOn(Airfield f, double mhz) =>
+        string.Join("|", Airfield.Roles.Where(r => f.FreqsOf(r)?.Any(y => Math.Abs(y - mhz) < 0.01) == true).Select(f.StationOf).Distinct().Order());
+
+    /// Discord (Jaeger, 2026-12-08): own station name in a call ("Nellis Control, Enfield 1-1, inbound") -> the map station name of the field it belongs to ("Creech Approach, …"),
+    /// so routing and the controller logic work as for "Creech Approach". Several fields with that name: the called frequency's field, the player's current field, then the nearest.
+    /// Not after "contact" (readback of a handover). Longest name first.
+    internal static string OwnNames(string text, Telemetry? tel, Airfield? via, Airfield? cur)
+    {
+        var all = Fields.SelectMany(f => Airfield.Roles.Select(r => (F: f, R: r, N: f.NameOf(r)))).Where(x => x.N != null).ToList();
+        if (all.Count == 0) return text;
+        foreach (var (f, role, name) in all.OrderByDescending(x => x.N!.Length).ThenBy(x => x.F != via).ThenBy(x => x.F != cur).ThenBy(x => tel == null ? 0 : Dist(tel.X, tel.Z, x.F.X, x.F.Z)))
+        {
+            var rx = $@"(?<!\bcontact\W+)\b{string.Join(@"\W+", Regex.Split(name!.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b";
+            if (Regex.IsMatch(text, rx, RegexOptions.IgnoreCase)) return Regex.Replace(text, rx, f.DefaultStation(role), RegexOptions.IgnoreCase);
+        }
+        return text;
     }
 
     // ------------------------------------------------------------ frequencies.jsonc: own airfield frequencies (server setting, separate from config.jsonc)
@@ -408,11 +441,11 @@ static partial class Program
     static readonly string FreqHeader = """
         // DCS Theatre Control: own airfield frequencies / eigene Platzfrequenzen
         // EN: Remove the // in front of an airfield line and change the numbers; the lines show what DCS Theatre Control uses today (DCS map, ATIS and config.jsonc).
-        //     Name as in DCS (upper/lower case, hyphens, spaces do not matter); controllers ATIS, Ground, Tower, Departure, Approach; one frequency in MHz or a list [UHF, VHF].
+        //     Name as in DCS (upper/lower case, hyphens, spaces do not matter); controllers ATIS, Ground, Tower, Departure, Approach; one frequency in MHz or a list [UHF, VHF]; "Names" = own station names.
         //     Lines under "// ===== Map =====" apply on that map only. On a server they apply to all players. Applied right after saving; errors are listed in atc-log.txt.
         //     New maps and airfields are added as commented lines, your lines are never changed.
         // DE: Vor einer Platzzeile die // entfernen und die Zahlen ändern; die Zeilen zeigen, was DCS Theatre Control heute nutzt (DCS-Karte, ATIS und config.jsonc).
-        //     Name wie in DCS (Groß/Klein, Bindestrich, Leerzeichen egal); Lotsen ATIS, Ground, Tower, Departure, Approach; eine Frequenz in MHz oder eine Liste [UHF, VHF].
+        //     Name wie in DCS (Groß/Klein, Bindestrich, Leerzeichen egal); Lotsen ATIS, Ground, Tower, Departure, Approach; eine Frequenz in MHz oder eine Liste [UHF, VHF]; "Names" = eigene Stationsnamen.
         //     Zeilen unter "// ===== Karte =====" gelten nur auf dieser Karte. Auf einem Server gelten sie für alle Spieler. Gilt sofort nach dem Speichern; Fehler stehen in atc-log.txt.
         //     Neue Karten und Plätze werden als auskommentierte Zeilen ergänzt, deine Zeilen bleiben unverändert.
         {
@@ -443,6 +476,17 @@ static partial class Program
         "",
     };
 
+    /// Discord (Jaeger): commented example for own station names, also added to older files
+    static readonly string[] NamesExamples =
+    {
+        "  // EN: Own station names per controller (Ground, Tower, Approach, Departure), e.g. Creech has only a Tower and Nellis Control does Approach/Departure.",
+        "  //     Departure without its own name and frequency uses the Approach name. Same name and frequency at several airfields = one radar: a call goes to the caller's airfield.",
+        "  // DE: Eigene Stationsnamen je Lotse (Ground, Tower, Approach, Departure), z. B. hat Creech nur einen Tower und Nellis Control macht Approach/Departure.",
+        "  //     Departure ohne eigenen Namen und eigene Frequenz nutzt den Approach-Namen. Gleicher Name und gleiche Frequenz an mehreren Plätzen = ein Radar: ein Ruf geht an den Platz des Rufenden.",
+        "  // \"Creech\": { \"Tower\": 360.6, \"Approach\": 385.4, \"Names\": { \"Approach\": \"Nellis Control\" } },",
+        "",
+    };
+
     /// Content of frequencies.jsonc: add missing maps (section) and airfields (line with "// id N"), change nothing else; only an unchanged generated line
     /// of the running map gets the exact DCS name from the mission (exact), Radio.lua does not always know it.
     internal static string FreqFile(string? old, IDictionary<string, Dictionary<int, (double Uhf, double Vhf, string Cs, string Name)>> maps, string theatre, Dictionary<int, string> exact)
@@ -458,6 +502,7 @@ static partial class Program
         var lines = (old ?? FreqHeader).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();
         if (!lines.Any(l => l.Contains("\"CenterSectors\"")) && lines.FindIndex(l => l.Trim() == "{") is >= 0 and var o) lines.InsertRange(o + 1, FreqExamples);   // #18: also into older files
         if (!lines.Any(l => l.Contains("\"OnlyListed\"")) && lines.FindIndex(l => l.Trim() == "{") is >= 0 and var o2) lines.InsertRange(o2 + 1, OnlyExamples);
+        if (!lines.Any(l => l.Contains("\"Names\"")) && lines.FindIndex(l => l.Trim() == "{") is >= 0 and var o3) lines.InsertRange(o3 + 1, NamesExamples);   // Discord (Jaeger): own station names
         bool Head(string l) => Regex.IsMatch(l, @"^\s*// ===== .+ =====");
         int Close() => lines.FindLastIndex(l => l.TrimStart().StartsWith('}')) is >= 0 and var c ? c : lines.Count;
         foreach (var (map, ids) in maps)

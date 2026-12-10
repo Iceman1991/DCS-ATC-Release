@@ -435,7 +435,11 @@ public partial class Tower
     /// Route of the chart (charts.jsonc "routes") named in the transmission, compared by sound: doubled letters count once (Whisper hears "Mint" for MINTT),
     /// y = i and an e at the end of a word is dropped (#28 log: "request strike recovery" for the route STRYK; #23 log: "request Arco" for ARCOE).
     static string Sq(string s) => Regex.Replace(Regex.Replace(s.Replace('y', 'i'), @"([a-z])\1+", "$1"), @"(?<=[a-z])e(?=r?(?![a-z]))", "");   // #40: "fitter" for FYTTR (-er at the end of a word = -r)
-    Airfield.Route? RouteOf(string n) => Named(F.Routes, n);
+    Airfield.Route? RouteOf(string n) => Named(F.Routes, n) ?? PlanRecovery(n);
+    /// #79: back from the handover (checked in again: "inbound", "checking in", "for recovery", "flight plan"): the recovery of the flight plan at this airfield, without naming it.
+    Airfield.Route? PlanRecovery(string n) =>
+        FlightPlans.Returning.Contains(callsign) && FlightPlans.Active.TryGetValue(callsign, out var a) && a.Leg.Recovery is { } r && F.Routes.TryGetValue(r, out var ro)
+        && (a.Plan.To == "" || FlightPlans.FieldOf(All, a.Plan.To) == F) && Has(n, "inbound", "checking in", "check in", "with you", "recovery", @"flight ?plan", "rtb", "returning", "for landing") ? ro : null;
     /// Route named in the transmission; several variants under one name (charts.jsonc array): the one for the runway in use first.
     /// Forum Lt_Jaeger 2026-12-01: `ifr` (departures only) prefers the variant whose "ifr" key fits; runway first, so an excluded only-variant still falls back to today's pick.
     Airfield.Route? Named(Dictionary<string, Airfield.Route> d, string n, bool? ifr = null) =>

@@ -169,7 +169,7 @@ local function start()
     end
     evt(string.format("SAY;%.3f;%d;%d;%s;%s;%s;%s", freq, side, gid, fx, voice, clean(from), text))
   end
-  -- B3: a mission sets DCSTC_CONFIG = { Frequencies = {...}, CenterSectors = {...}, Notams = {...}, CarrierOps = "cyclic", CarrierWindowStart/Length, CarrierCycle } (own global: the mission must NOT create DCSTC itself). Checked every 5 s; when it
+  -- B3: a mission sets DCSTC_CONFIG = { Frequencies = {...}, CenterSectors = {...}, Notams = {...}, CarrierOps = "cyclic", CarrierWindowStart/Length, CarrierCycle, FlightPlans = {...} } (own global: the mission must NOT create DCSTC itself). Checked every 5 s; when it
   -- appears or changes, ONE "CFG;<json>" line goes to the app, which applies it on top of config.jsonc for this mission only. Mission authors write it: bad entries are dropped (one log line), never an error.
   do
     local last
@@ -178,7 +178,7 @@ local function start()
     local function build(c)
       local out, warn = {}, {}
       local function bad(what) warn[#warn + 1] = what end
-      local known = { Frequencies = 1, CenterSectors = 1, Notams = 1, CarrierOps = 1, CarrierWindowStart = 1, CarrierWindowLength = 1, CarrierCycle = 1 }
+      local known = { Frequencies = 1, CenterSectors = 1, Notams = 1, CarrierOps = 1, CarrierWindowStart = 1, CarrierWindowLength = 1, CarrierCycle = 1, FlightPlans = 1 }
       for k in pairs(c) do if not known[k] then bad("unknown key " .. tostring(k)) end end
       if type(c.Frequencies) == "table" then
         local l = {}
@@ -220,6 +220,26 @@ local function start()
       for _, k in ipairs({ "CarrierWindowStart", "CarrierWindowLength", "CarrierCycle" }) do
         if num(c[k], 0, 1440) then out[#out + 1] = string.format('"%s":%d', k, math.floor(c[k] + 0.5)) elseif c[k] ~= nil then bad(k) end
       end
+      if type(c.FlightPlans) == "table" then   -- #79: { callsigns = { ["SPEAR-6"] = "NORTH RANGES" }, flightplans = { ["NORTH RANGES"] = { route = "FLEX.FYTTR..BTY..*RANGE*..BTY.APEX", level = 190, ... } } }, checked by the app
+        local n = 0
+        local function enc(v, d)
+          n = n + 1
+          if n > 2000 or d > 4 then return "null" end
+          if type(v) == "string" then return str(v) end
+          if type(v) == "number" then return (v == v and v > -1e9 and v < 1e9) and string.format("%.6g", v) or "null" end
+          if type(v) == "boolean" then return tostring(v) end
+          if type(v) ~= "table" then return "null" end
+          local l = {}
+          if #v > 0 then
+            for i = 1, math.min(#v, 50) do l[#l + 1] = enc(v[i], d + 1) end
+            return "[" .. table.concat(l, ",") .. "]"
+          end
+          for k, x in pairs(v) do if type(k) == "string" and #k <= 60 then l[#l + 1] = str(k) .. ":" .. enc(x, d + 1) end end
+          table.sort(l)
+          return "{" .. table.concat(l, ",") .. "}"
+        end
+        out[#out + 1] = '"FlightPlans":' .. enc(c.FlightPlans, 0)
+      elseif c.FlightPlans ~= nil then bad("FlightPlans is not a table") end
       return "{" .. table.concat(out, ",") .. "}", warn
     end
     timer.scheduleFunction(function(_, t)

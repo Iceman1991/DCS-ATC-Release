@@ -53,7 +53,13 @@ public class Airfield
         : role == "Departure" ? FreqsOf("Approach")
         : role is "Ground" or "Tower" or "Approach" && HasFreq ? new[] { Uhf, Vhf }.Where(x => x > 0).ToArray() : null;
     public string Station => StationOf("Tower");
-    public string StationOf(string role) => (Callsign != "" ? Callsign : Name.Replace('-', ' ')) + " " + role;
+    public string StationOf(string role) => NameOf(role) ?? DefaultStation(role);
+    /// Station name from the map ("Creech Approach"), without an own name.
+    public string DefaultStation(string role) => (Callsign != "" ? Callsign : Name.Replace('-', ' ')) + " " + role;
+    /// Discord (Jaeger, 2026-12-08): own station name per controller from frequencies.jsonc "Names" ("Approach": "Nellis Control" at Creech, "Buechel Radar"), reset on every ApplyFreqs.
+    public Dictionary<string, string> Names = new();
+    /// Own name of a controller; Departure without own name and without own frequency takes the Approach name (one radar for both). null = map name.
+    public string? NameOf(string role) => Names.TryGetValue(role, out var n) ? n : role == "Departure" && !Own.ContainsKey("Departure") && Names.TryGetValue("Approach", out var a) ? a : null;
     public double X, Z, Elev;                 // Airfield reference point, elevation in m
     public double MagVar;                     // Degrees east
     public double PatternFt, MaxFt;           // Traffic pattern / control zone max. (MSL)

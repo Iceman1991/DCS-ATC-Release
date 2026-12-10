@@ -185,7 +185,7 @@ public partial class Tower
         if (ground && t != null && intent is "startup" or "taxi" or "clearance" or "taxiin" or "ready" && Dist(t.X, t.Z, CX, CZ) > LocalM)
         {
             lastIntent = "";
-            return new() { new Msg("Info", L($"Kein Platz-Ground hier ({F.Name} ist zu weit weg) – nach dem Start {F.Name} Approach rufen.", $"No airfield ground control here ({F.Name} is too far away) - call {F.Name} Approach after takeoff.")) };
+            return new() { new Msg("Info", L($"Kein Platz-Ground hier ({F.Name} ist zu weit weg) – nach dem Start {F.StationOf("Approach")} rufen.", $"No airfield ground control here ({F.Name} is too far away) - call {F.StationOf("Approach")} after takeoff.")) };
         }
         // Forum (call from the ground to a distant field): landing-flow call before departure (not a ground intent, "say again"/call-up/"contact Ground") -> far away: on the ground at the nearest field, call when airborne; at this field "ground_say"
         if (ground && t != null && Phase is Phase.Parked or Phase.StartupApproved or Phase.TaxiOut && intent is "unknown" or "ground_say" or "callup"
@@ -435,6 +435,7 @@ public partial class Tower
 
             case "clearance":   // V14: route clearance; destination = named airfield, otherwise out of the control zone
             {
+                if (ground && PlanClr(n, hdr, c, rwAck, rw) is { } pc) return pc;   // #79: flight plan named ("request clearance, flight plan NORTH RANGES") or filed for the callsign
                 var df = ClrDest(n, ground);
                 bool vfr = ground && Has(n, "vfr");   // #73 (LtJaeger): "request VFR clearance / departure to Three Lakes Range via FYTTR": no IFR lock, radar service up to the last point of the departure
                 if (vfr && Ifr && !stayPattern) return Neg(VfrUnable(hdr));
@@ -1099,6 +1100,9 @@ public partial class Tower
         if (Phase == Phase.TaxiOut && (Has(n, "hold short") || Squawk != null && Regex.Replace(NoCs(n), @"\D", "").Contains(Squawk))
             || Phase == Phase.TaxiIn && taxiInTold && Has(n, "taxi") && !Has(n, "runway", "active", "departure", "holding point", "take off", "takeoff")) return true;
         var l = Normalize(last.Text);
+        // #89 (rmac7664: "Wichita 5-1, Gulf Alpha." after "taxi ... via Gulf Alpha" -> "say again"): the taxi route alone is the readback of the taxi clearance
+        if (Regex.Match(l, @"\btaxi\b.*?\bvia ((?:[a-z]+ ?)+)") is { Success: true } via && NoCs(n).Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } tws
+            && tws.All(x => x is "via" or "and" or "taxi" or "taxiway" || via.Groups[1].Value.Split(' ').Contains(x)) && tws.Any(x => x is not ("via" or "and" or "taxi" or "taxiway"))) return true;
         if (RwySlot(n) is { } r && RwySlot(l) is { } lr && r != lr) return false;   // other runway: no readback (reply corrects)
         static string? After(string s, string p) => Regex.Match(s, $@"\b{p}\b((?: \d+{(p == "altimeter" ? "| point(?= \\d)" : "")})*)") is { Success: true } m ? Regex.Replace(m.Groups[1].Value, @"\D", "") : null;   // "altimeter 29.92" = "2 9 9 2"
         return new[] { Phase is Phase.TaxiOut or Phase.TaxiIn ? "hold short" : "hold(?:ing)? short", "hold(?:ing)? position", "giv(?:e|ing) way", "line up", "contact", "vacate", "when vacated", "when ready", "expect", "squawk(?:ing)?", "qnh", "altimeter", "until established", "frequency change", "own navigation", "maintain vfr" }   // TaxiOut: "holding short runway 25" reports at the holding point, Ground's "Hold short, contact Tower" is read back only as "hold short" (R111); LA06: likewise taxiing in
@@ -1115,7 +1119,7 @@ public partial class Tower
     /// Forum 0.9.7: acknowledgement without readback of a controller transmission: only the own callsign (AIM 4-2-3) and/or "approved", "starting up", "rolling", "taxiing", "lining up" …
     /// station: the station name may stand in front ("Kutaisi Departure, Enfield 1-1"); forum 0.15: "okay"/"thanks" are acknowledgements too
     bool AckOnly(string n, bool station = false, bool any = false) => (any || last != null) &&
-        Regex.Replace(NoCs(n), @"\b(?:roger|copy|copied|wilco|affirm(?:ative)?|approved|understood|got it|okay|ok|thanks|thank you|starting(?: up| engines?)?|rolling|taxiing|lining up|switching(?: over)?|push(?:ing)?(?: (?:to )?(?:ground|tower|approach|departure|radar))?"
+        Regex.Replace(NoCs(n), @"\b(?:roger|copy|copied|wilco|(?:i |we )?(?:sure |certainly |definitely )?will(?: do| report| call)?|affirm(?:ative)?|approved|understood|got it|okay|ok|thanks|thank you|starting(?: up| engines?)?|rolling|taxiing|lining up|switching(?: over)?|push(?:ing)?(?: (?:to )?(?:ground|tower|approach|departure|radar))?"
             + (station ? "|ground|tower|approach|departure|radar|" + string.Join("|", $"{F.Name}-{F.Callsign}".ToLowerInvariant().Split('-', ' ', StringSplitOptions.RemoveEmptyEntries).Select(Regex.Escape)) : "") + @")\b", " ").Trim() == "";
     /// Issue #49 (Guardian/Ascot logs): "And 511, copy." / "Enfield 2-1 copy." at weak recognition: an ack word plus only a garbled callsign (word + digits, "and", digits) is still an ack
     bool AckGarbled(string n) => last != null && Regex.IsMatch(n, @"\b(?:roger|copy|copied|wilco|got it|understood)\b") &&
@@ -1174,7 +1178,8 @@ public partial class Tower
             if (Has(n, "taxi")) return "taxi";   // A6: before "start" ("engines started, request taxi"); "request startup and taxi" is answered by case "taxi" too
             if (StartReq(n) && Phase is Phase.Parked or Phase.StartupApproved) return "startup";   // otherwise e.g. the takeoff clearance would be lost
             if (Phase == Phase.TaxiOut && lastTel is { } ct && CrossNext(ct) is { } cx && NearRwy(ct, cx) && Has(n, "cross", "ready", "departure", "take off", "takeoff", "hold(?:ing)? short", "holding point")) return "cross";   // Forum 0.9.7: at the parallel runway holding point
-            if (Has(n, "ready", "departure", "take off", "takeoff", "hold(?:ing)? short", "holding point", "unrestricted", "spiral") || F.Backtrack.Contains(Runway) && Has(n, "back ?track")) return "ready";   // "request backtrack" where the holding point leads onto the middle of the runway
+            if (Has(n, "ready", "departure", "take off", "takeoff", "hold(?:ing)? short", "holding point", "unrestricted", "spiral") || F.Backtrack.Contains(Runway) && Has(n, "back ?track")
+                || Phase == Phase.TaxiOut && Has(n, @"number (?:one|1)\b")) return "ready";   // #89 (rmac7664): "number one, runway three left" at the holding point   // "request backtrack" where the holding point leads onto the middle of the runway
             if (Has(n, "inbound", "landing", "final", "initial")) return "ground_say";
         }
         else
@@ -1352,6 +1357,55 @@ public partial class Tower
     /// R43: end of the IFR route to another airfield = handover to its Approach instead of "radar service terminated"; null = other sign-off (mission AWACS, CRP, VFR)
     /// R218: also without a departure vector (own heading after "request heading"): handover to the route clearance destination, "radar service terminated" only VFR, after "cancel IFR" or to AWACS.
     /// Center: with the position (15 NM) an IFR route to a far airfield or none goes to the Center, a destination within 50 NM to its Approach right away.
+    /// #79 (LtJaeger): flight plan clearance on the ground. The plan named in the call, or (a plain "request clearance" without destination, departure or VFR) the one filed for the callsign.
+    /// From the plan: departure, fixes up to the handover marker (clearance limit = last fix before it), destination, cruise level, IFR/VFR; null = no plan (normal clearance).
+    List<Msg>? PlanClr(string n, string hdr, string c, string rwAck, string rw)
+    {
+        FlightPlans.Refresh(Program.Log);
+        var fp = FlightPlans.Named(n) ?? (!Has(n, "vfr", "flight ?plan") && ClrDest(n, true) == null && DepOf(n, null) == null ? FlightPlans.ForCallsign(callsign) : null);
+        if (fp == null) return Has(n, @"flight ?plan") ? Neg($"{c}, negative, no flight plan on file{(Regex.Match(n, @"\bflight ?plan (.+)$") is { Success: true } m ? " " + m.Groups[1].Value : "")}, say request.") : null;
+        var from = FlightPlans.FieldOf(All, fp.From);
+        if (fp.From != "" && from != F) return Neg($"{c}, negative, flight plan {Airfield.SayName(fp.Name)} departs from {(from?.Name ?? fp.From).Replace('-', ' ')}, say request.");
+        var to = fp.To == "" ? F : FlightPlans.FieldOf(All, fp.To);
+        var leg = FlightPlans.Parse(fp.Route, F, to ?? F, All);
+        if (to == null || leg.Bad.Length > 0)
+        {
+            Reason = ($"Flugplan {fp.Name}: {(to == null ? $"Ziel \"{fp.To}\" unbekannt" : "unbekannte Punkte " + string.Join(", ", leg.Bad))}",
+                      L($"Flugplan {fp.Name}: {(to == null ? $"Ziel \"{fp.To}\" nicht auf dieser Karte" : "Punkte " + string.Join(", ", leg.Bad) + " stehen in keiner Karte (charts.jsonc)")}",
+                        $"Flight plan {fp.Name}: {(to == null ? $"destination \"{fp.To}\" not on this map" : "points " + string.Join(", ", leg.Bad) + " are on no chart (charts.jsonc)")}"));
+            return Neg($"{c}, unable flight plan {Airfield.SayName(fp.Name)}, say request.");
+        }
+        var dr = FlightPlans.DepRoute(leg, F, All, rw);
+        if (dr != null && leg.Departure != null && !dr.Rwy.Contains(rw))
+            return Neg($"{c}, negative, {Airfield.SayName(leg.Departure)} departure is for runway {string.Join(" and ", dr.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use. Say request.");
+        bool vfr = fp.Rules == "VFR" || fp.Rules == "" && Has(n, "vfr");
+        if (vfr && Ifr && !stayPattern) return Neg(VfrUnable(hdr));
+        fplan = (fp, leg);
+        FlightPlans.Active[callsign] = (fp, leg);
+        FlightPlans.Returning.Remove(callsign);
+        toRange = null;
+        dest = to != F ? to : null;
+        depClr = !vfr; vfrDep = vfr;
+        depFt = ClimbFt(rw);
+        cruiseFt = fp.Level > 0 ? FlightPlans.LevelFt(fp) : CruiseLevel();
+        if ((dr?.Pts.Where(p => p.Cross is "at or above" or "between").Select(p => p.Ft).DefaultIfEmpty(0).Max() ?? 0) is var need && need > depFt) cruiseFt = Math.Max(cruiseFt, depFt = Math.Ceiling(need / 1000) * 1000);
+        depRoute = dr; depSaid = dr;
+        var lastFix = dr?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix) && p.Cross != "hdg").Fix;
+        var lim = leg.Hand != null && lastFix != null ? Airfield.SayLimit(lastFix) : to != F ? $"{to!.Name.Replace('-', ' ')} airport" : lastFix != null ? Airfield.SayLimit(lastFix) : "out of the control zone";
+        var via = leg.Departure != null ? $"via the {Airfield.SayName(leg.Departure)} departure, " : "";
+        var fixes = (leg.Hand != null ? leg.Out.SkipLast(1) : leg.Out).Where(f => !Airfield.Silent(f)).Select(Airfield.Say).ToList();   // the last fix before the handover is the clearance limit
+        var route = fixes.Count > 0 ? $"then {string.Join(", ", fixes)}, " : "";
+        var hl = dr != null && leg.Departure != null && HdgTxt(dr) is { Length: > 0 } hx ? hx + ", " : "";
+        var dep = F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}";
+        if (vfr)
+            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, squawk {Digits(TakeSquawk())}.");
+        return Say($"{hdr}, {rwAck}cleared to {lim} {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, climb and maintain {AltNum(depFt)}, " +
+                   $"{(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}{dep}, squawk {Digits(TakeSquawk())}.");
+    }
+
+    /// #79: the plan's handover ("contact Nellis Control three eight five decimal four"), null = none.
+    string? PlanHandoff() => fplan is { } fp && fp.Plan.Agency != "" ? $"contact {fp.Plan.Agency}{(fp.Plan.AgencyFreq > 0 ? " " + FreqSay(fp.Plan.AgencyFreq) : "")}." : null;
+
     string? IfrHandoff(Telemetry? t = null)
     {
         if (!depClr || AwacsContact != null) return null;

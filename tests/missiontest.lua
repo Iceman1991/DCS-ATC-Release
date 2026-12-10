@@ -1109,6 +1109,20 @@ do
   DCSTC_CONFIG = nil; run(T + 6)
   assert(ok == 'CFG;{"CarrierOps":"cyclic","CarrierWindowStart":15,"CarrierCycle":90}' and bad == "CFG;{}", "Träger Fenster aus der Mission: " .. tostring(ok) .. " / " .. tostring(bad))
 end
+-- #79: DCSTC_CONFIG.FlightPlans goes to the app as JSON (strings, numbers, lists, nested tables; keys sorted), the app checks the content
+do
+  local function cfgs() local l = {} for _, x in ipairs(events) do if x:find("^CFG;") then l[#l + 1] = x end end return l end
+  local n0 = #cfgs()
+  DCSTC_CONFIG = { FlightPlans = { callsigns = { ["SPEAR-6"] = "NORTH RANGES" },
+    flightplans = { ["NORTH RANGES"] = { rules = "IFR", from = "KLSV", route = "FLEX.FYTTR..BTY..*RANGE*..BTY.APEX", level = 190, handover_freq = 385.4, tankers = { "AR641A" } } } } }
+  run(T + 6)
+  local l = cfgs()
+  assert(#l == n0 + 1 and l[#l] == 'CFG;{"FlightPlans":{"callsigns":{"SPEAR-6":"NORTH RANGES"},"flightplans":{"NORTH RANGES":{"from":"KLSV","handover_freq":385.4,"level":190,"route":"FLEX.FYTTR..BTY..*RANGE*..BTY.APEX","rules":"IFR","tankers":["AR641A"]}}}}',
+    "#79: FlightPlans im CFG: " .. tostring(l[#l]))
+  DCSTC_CONFIG = { FlightPlans = "x" }; run(T + 6)
+  assert(cfgs()[#cfgs()] == "CFG;{}", "#79: FlightPlans ohne Tabelle faellt weg: " .. tostring(cfgs()[#cfgs()]))
+  DCSTC_CONFIG = nil; run(T + 6)
+end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}
 io.open = function(p) opened[#opened + 1] = p end

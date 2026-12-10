@@ -76,6 +76,12 @@ public partial class Tower
             return climbOut == "tactical" ? $"{c}, after departure spiral climb overhead, remain within 3 miles, unrestricted{top}, then own navigation, {clr}"
                                           : $"{c}, after departure unrestricted climb{top}, own navigation, {clr}";
         }
+        if (fplan is { } fpl && depRoute is { } fr && depSaid == fr && fr.Rwy.Contains(Runway) && !IsHeli)   // #79: Ground read the flight plan: name the departure (or the first fix) and "flight plan route"
+        {
+            var f0 = NextSpoken(fr, 0);
+            (depAt, nav, navName) = (0, (fr.Pts[0].X, fr.Pts[0].Z), f0 ?? "");
+            return $"{c}, after departure {(fpl.Leg.Departure != null ? $"fly the {Airfield.SayName(fpl.Leg.Departure)} departure" : $"proceed direct {f0}")}, then flight plan route, {clr}";
+        }
         if (depRoute is { } dr && dr.Rwy.Contains(Runway) && !IsHeli)   // charts.jsonc departure: fixes with altitudes, then own navigation (IFR: climb to the cleared altitude)
         {
             var sp = NextSpoken(dr, 0);   // #57: silent points are flown, not said; none spoken at all: "fly the X departure"

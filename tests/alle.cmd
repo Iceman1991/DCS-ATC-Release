@@ -12,6 +12,7 @@ call :run selftest %EXE% --selftest || exit /b 1
 call :run anflugtest %EXE% --anflugtest || exit /b 1
 call :run mptest %EXE% --mptest * * || exit /b 1
 call :run patchtest powershell -NoProfile -ExecutionPolicy Bypass -File tests\patchtest.ps1 || exit /b 1
+call :run servertest powershell -NoProfile -ExecutionPolicy Bypass -File tests\servertest.ps1 || exit /b 1
 if not exist "%LUAE%" (
   echo Teilpruefung: C#-Tests OK. Vier DCS-Lua-Suiten uebersprungen.
   echo Fehlende Datei: "%LUAE%". DCS_ROOT auf den DCS-Installationsordner setzen.

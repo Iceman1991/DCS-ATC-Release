@@ -35,7 +35,7 @@ static partial class Program
         var role = cry != null ? cry.Value.Role : SrsRole(p, tx.FreqMHz);
         Airfield? via = cry?.Via;   // airfield frequency: this airfield, controller by content (Ground/Tower/Approach) or the one with its own frequency
         (Airfield? Via, string? Role) shared = (null, null);   // station frequency an airfield also uses (Krasnodar 251.0 = AWACS 251.0): the call decides, otherwise ask
-        if (cry == null && role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC" or "OCS")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role);
+        if (cry == null && role is not ("AWACS" or "Tanker" or "Range" or "Carrier" or "JTAC" or "OCS")) lock (TowerLock) (via, role) = FreqRoute(tx.FreqMHz, role, p);
         else if (cry == null) lock (TowerLock) shared = FreqRoute(tx.FreqMHz, null);
         role ??= via == null ? "Tower" : null;
         var (text, conf) = Transcribe(SaveWav(tx.Pcm), p, role: shared.Via != null ? null : role ?? "Tower", via: via ?? shared.Via);   // LF1: prompt of the frequency (shared: airfield plus AWACS/tanker)
@@ -171,10 +171,14 @@ static partial class Program
 
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
-    static (Airfield? Via, string? Role) FreqRoute(double mhz, string? role)
+    /// Discord (Jaeger): several fields with the same own station name on the frequency (Creech Approach "Nellis Control" on the Nellis Approach frequency) = one radar:
+    /// the sender's current field among them, otherwise the nearest.
+    static (Airfield? Via, string? Role) FreqRoute(double mhz, string? role, Pilot? p = null)
     {
         bool On(Airfield f, string r) => f.FreqsOf(r)?.Any(x => Math.Abs(x - mhz) < 0.01) == true;
         if (Fields.OrderBy(f => f.Own.Count == 0).FirstOrDefault(f => On(f, "*")) is not { } via) return (null, role);
+        if (p != null && StationsOn(via, mhz) is var key && Fields.Where(f => f.Own.Count > 0 && On(f, "*") && StationsOn(f, mhz) == key).ToList() is { Count: > 1 } radar)
+            via = (p.Lead ?? p).Active?.F is { } cur && radar.Contains(cur) ? cur : (p.Lead ?? p).Tel is { } t ? radar.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))! : via;
         var rs = Airfield.Roles.Where(r => On(via, r) && (r != "Departure" || via.Own.ContainsKey(r))).ToList();   // Departure without its own = Approach
         return (via, rs.Count == 1 ? rs[0] : null);
     }
@@ -595,6 +599,7 @@ static partial class Program
             Trace("ANFRAGE", $"{src} {p.Callsign} (unit {p.Id}) via {via?.Name ?? "-"} menu {fromMenu} conf {conf:0.00} aktiv {(p.Lead ?? p).Active?.F.Name ?? "-"} {(p.Lead ?? p).Active?.Phase} Pin {(p.Lead ?? p).Pinned?.F.Name ?? "-"}: {text}");
             if (Ops.Disregard(Tower.Normalize(text.Contains(':') ? text[(text.IndexOf(':') + 1)..] : text), p.Callsign)) return;   // #49: "disregard" / "correction" withdraws the last call: no reply, no "say again", for every controller
             tracedReq[p.Unit] = (text, Now());
+            text = OwnNames(text, (p.Lead ?? p).Tel, via, (p.Lead ?? p).Active?.F);   // Discord (Jaeger): "Nellis Control" -> "Creech Approach"
             int colon = text.IndexOf(':');
             string? to = colon > 0 ? text[..colon].Trim() : null;
             var spoken = colon > 0 ? text[(colon + 1)..].Trim() : text;

@@ -446,7 +446,9 @@ public partial class Tower
             var end = AwacsContact is { } aw ? $"contact {aw}." : depClr ? "frequency change approved." : SquawkVfr() + "frequency change approved.";
             var head = ifr ? $"{(navName != "" ? $"proceed direct {navName}, " : "")}resume own navigation. Radar service terminated" : "radar service terminated";
             var ho = IfrHandoff(t);
+            if (PlanHandoff() is { } ph) { (ho, head) = (null, "radar service terminated"); end = ph; FlightPlans.Returning.Add(callsign); }   // #79: handover marker of the flight plan, the return leg comes after the next check-in
             var bye = Say(ho != null ? $"{c}, {ho}" : $"{c}, {head}, {end}", "Approach");   // still as Departure (Dep)
+            fplan = null;
             depClr = vfrDep = false; nav = null; handedOff = false; Released = true;
             return bye;
         }
@@ -951,7 +953,7 @@ public partial class Tower
         return $"{vis}{cl}.{(visM < 550 || ceil < 200 ? " Say intentions." : "")}";
     }
     void Park() { if (lastTel is { } pk) spot ??= (pk.X, pk.Z);   // ramp only (ParkSpot off): where he stopped is his stand from now on
-        wxTold = false; special = null; Phase = Phase.Parked; exitDir = null; entry = null; Separate = false; depClr = vfrDep = false; dest = null; toRange = null; Following = false; cenName = null; cenTo = null; lowTold = lowAck = false; Squawk = null; cruiseFt = 0; climbOut = null; iffTold = emSq = 0; depRoute = depSaid = null; }
+        wxTold = false; special = null; Phase = Phase.Parked; exitDir = null; entry = null; Separate = false; depClr = vfrDep = false; dest = null; toRange = null; Following = false; cenName = null; cenTo = null; lowTold = lowAck = false; Squawk = null; cruiseFt = 0; climbOut = null; iffTold = emSq = 0; depRoute = depSaid = null; fplan = null; }
 
     /// R128: identification by code (FAA JO 7110.65 5-3-3): "radar contact" only once the code is observed; idAt = time, idFf = flight following instead of departure report.
     double idAt = -1; bool idFf;

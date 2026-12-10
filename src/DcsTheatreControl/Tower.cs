@@ -76,6 +76,7 @@ public partial class Tower
     Airfield.Route? arrRoute; int routeAt;   // charts.jsonc route being flown, index of the next fix; only valid while entry is its "to" (Rt)
     Airfield.Route? Rt => arrRoute != null && entry == arrRoute.To && Phase == Phase.Inbound ? arrRoute : null;
     static string CrpSay(string k) => Airfield.Say(k);
+    (FlightPlans.Plan Plan, FlightPlans.Leg Leg)? fplan;   // #79: flight plan of the clearance (until the handover)
     Airfield.Route? depRoute, depSaid; int depAt; (double X, double Z) legEnd;   // #73: legEnd = where the last heading leg ended; depSaid: departure the IFR clearance named (#31: the takeoff clearance then only names it again; not saved, like depRoute)   // charts.jsonc departure (on request with taxi or ready), index of the next fix; until the last fix (DRt)
     Airfield.Route? DRt => depRoute != null && (Phase is Phase.TaxiOut or Phase.HoldShort || Phase is Phase.ClearedTakeoff or Phase.Departing or Phase.Away && nav != null) ? depRoute : null;   // released (nav null): no longer flown
     /// #57: index / spoken name of the first point from i on that is not silent (-1 / null = none left).

@@ -1,7 +1,7 @@
 ﻿; DCS Theatre Control Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-Theatre-Control-Setup.exe und (ISCC /DSmall) dist\DCS-Theatre-Control-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.95.0-beta"
+#define AppVer "0.96.0-beta"
 #define Src ".."
 
 [Setup]
@@ -74,10 +74,22 @@ de.NoDcs=Saved Games\DCS wurde nicht gefunden. Bitte deinen DCS-Ordner in Saved 
 en.NoDcs=Saved Games\DCS was not found. Please select your DCS folder in Saved Games (contains Config and Scripts):
 de.TaskDesktop=Desktop-Symbol für die Einstellungen
 en.TaskDesktop=Desktop icon for the settings
-de.TaskServer=Dedicated Server (DCS_server.exe auf diesem PC): Hook und Missionsskript auch in dessen Saved-Games-Ordner, MissionScripting.lua des Servers anpassen
-en.TaskServer=Dedicated server (DCS_server.exe on this PC): hook and mission script also into its Saved Games folder, patch the server's MissionScripting.lua
-de.ServerSaved=Saved-Games-Ordner des Dedicated Servers (z. B. DCS.server, DCS.dcs_serverrelease oder der Name nach -w):
-en.ServerSaved=Saved Games folder of the dedicated server (e.g. DCS.server, DCS.dcs_serverrelease or the name after -w):
+de.TaskServer=Dedicated Server (DCS_server.exe auf diesem PC): Hook und Missionsskript auch in die Saved-Games-Ordner gewählter Server-Instanzen, MissionScripting.lua des Servers anpassen
+en.TaskServer=Dedicated server (DCS_server.exe on this PC): hook and mission script also into the Saved Games folders of chosen server instances, patch the server's MissionScripting.lua
+de.ServerSaved=Saved-Games-Ordner einer Server-Instanz (z. B. DCS.server, DCS.dcs_serverrelease oder der Name nach -w):
+en.ServerSaved=Saved Games folder of a server instance (e.g. DCS.server, DCS.dcs_serverrelease or the name after -w):
+de.InstCaption=Server-Instanzen
+en.InstCaption=Server instances
+de.InstDesc=In welchen Saved-Games-Ordnern soll DCS Theatre Control laufen?
+en.InstDesc=Which Saved Games folders should run DCS Theatre Control?
+de.InstSub=Jede Instanz des Dedicated Servers hat einen eigenen Saved-Games-Ordner (Startparameter -w <Name>). Angehakt: Hook und Missionsskript werden dort eingerichtet. Abgewählt: DCS Theatre Control wird dort entfernt (deine DcsTheatreControlOptions.lua bleibt).
+en.InstSub=Each instance of the dedicated server has its own Saved Games folder (start parameter -w <name>). Ticked: hook and mission script are set up there. Unticked: DCS Theatre Control is removed there (your DcsTheatreControlOptions.lua stays).
+de.InstAdd=Ordner hinzufügen ...
+en.InstAdd=Add folder ...
+de.InstNone=Bitte mindestens eine Server-Instanz anhaken oder unter "Aufgaben" den Dedicated Server abwählen.
+en.InstNone=Please tick at least one server instance, or untick the dedicated server under "Tasks".
+de.InstFail=Server-Instanzen konnten nicht eingerichtet werden (PowerShell, Code %1). Setup bitte erneut ausführen.
+en.InstFail=Could not set up the server instances (PowerShell, code %1). Please run the setup again.
 de.ServerDcs=Installationsordner des Dedicated Servers (enthält bin\DCS_server.exe):
 en.ServerDcs=Installation folder of the dedicated server (contains bin\DCS_server.exe):
 de.TypeFull=Vollständig (alle Module)
@@ -176,10 +188,11 @@ Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlWing.lua"; DestDi
 Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"; DestDir: "{code:SavedGames}\Scripts\DcsTheatreControl"; Check: HasClient; Flags: onlyifdoesntexist uninsneveruninstall
 ; Own-aircraft telemetry (AoA for the LSO); Export.lua includes it via pcall
 Source: "{#Src}\export\DcsTheatreControlExport.lua"; DestDir: "{code:SavedGames}\Scripts"; Check: HasClient; Flags: ignoreversion
-; Dedicated server: hook and mission script in its Saved Games (no Export.lua: no own aircraft)
-Source: "{#Src}\mod\Scripts\Hooks\DcsTheatreControlHook.lua"; DestDir: "{code:ServerSaved}\Scripts\Hooks"; Check: WantServer; Flags: ignoreversion
-Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua"; DestDir: "{code:ServerSaved}\Scripts\DcsTheatreControl"; Check: WantServer; Flags: ignoreversion
-Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"; DestDir: "{code:ServerSaved}\Scripts\DcsTheatreControl"; Check: WantServer; Flags: onlyifdoesntexist uninsneveruninstall
+; Dedicated server: hook and mission script for its instances (no Export.lua: no own aircraft). DcsTheatreControl-Server.ps1 copies them into each chosen Saved Games folder (CurStepChanged)
+Source: "{#Src}\mod\DcsTheatreControl-Server.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Src}\mod\Scripts\Hooks\DcsTheatreControlHook.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
+Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
+Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
 
 [Tasks]
 Name: "server"; Description: "{cm:TaskServer}"; Flags: unchecked
@@ -188,8 +201,9 @@ Name: "desktopicon"; Description: "{cm:TaskDesktop}"; Flags: unchecked
 [Registry]
 ; Location of Saved Games\DCS for the app (language switch), reinstall and uninstall
 Root: HKCU; Subkey: "Software\DCS Theatre Control"; ValueType: string; ValueName: "SavedGames"; ValueData: "{code:SavedGames}"; Flags: uninsdeletekey
-; Dedicated server: Saved Games (app, uninstall) and install folder (DcsTheatreControl-Patch.ps1, also "Nach DCS-Update reparieren")
+; Dedicated server: Saved Games of the first instance (app fallback without the hook's report), all instances (setup, uninstall, settings window) and install folder (DcsTheatreControl-Patch.ps1, also "Nach DCS-Update reparieren")
 Root: HKCU; Subkey: "Software\DCS Theatre Control"; ValueType: string; ValueName: "ServerSavedGames"; ValueData: "{code:ServerSaved}"; Check: WantServer
+Root: HKCU; Subkey: "Software\DCS Theatre Control"; ValueType: string; ValueName: "ServerInstances"; ValueData: "{code:InstList}"; Check: WantServer
 Root: HKCU; Subkey: "Software\DCS Theatre Control"; ValueType: string; ValueName: "ServerDcs"; ValueData: "{code:ServerDcs}"; Check: WantServer
 
 [Icons]
@@ -225,16 +239,11 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 Type: filesandordirs; Name: "{app}\tmp"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlPath.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlLang.txt"
-Type: files; Name: "{code:ServerSaved}\Scripts\DcsTheatreControl\DcsTheatreControlPath.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlVersion.txt"
-Type: files; Name: "{code:ServerSaved}\Scripts\DcsTheatreControl\DcsTheatreControlVersion.txt"
-Type: files; Name: "{code:ServerSaved}\Scripts\DcsTheatreControl\DcsTheatreControlLang.txt"
 Type: files; Name: "{app}\lang.txt"
 Type: files; Name: "{app}\modules.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlModules.txt"
-Type: files; Name: "{code:ServerSaved}\Scripts\DcsTheatreControl\DcsTheatreControlModules.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlOff.txt"
-Type: files; Name: "{code:ServerSaved}\Scripts\DcsTheatreControl\DcsTheatreControlOff.txt"
 Type: files; Name: "{code:SavedGames}\Kneeboard\ATC-*.png"
 ; Leftovers under the DCS-ATC names (the old Saved Games files are removed in code, see CurUninstallStepChanged)
 Type: files; Name: "{app}\DcsAtc.exe"
@@ -244,7 +253,8 @@ Type: files; Name: "{autodesktop}\DCS-ATC Settings.lnk"
 
 [Code]
 const ExportLine = 'pcall(function() local l=require(''lfs''); dofile(l.writedir()..[[Scripts\DcsTheatreControlExport.lua]]) end)   -- DCS Theatre Control';
-var Saved, ServerSave, ServerDir: String;
+var Saved, ServerSave, ServerDir, InstOld: String;   { InstOld: server instances of the previous setup (| list), deselected ones lose the files }
+    InstPage: TInputOptionWizardPage;
     ServerOnly, TaskSet, CompSet, OldExe: Boolean;   { ServerOnly: no Saved Games\DCS but a dedicated server -> install there only; OldExe: DcsAtc.exe existed in the app folder before this setup copied files }
 
 { Value of HKCU\Software\DCS Theatre Control, else of the key from before the rename (HKCU\Software\DCS-ATC) }
@@ -285,8 +295,8 @@ begin
   Result := Saved;
 end;
 
-{ Dedicated server: previously chosen folder, else DCS.server or (newer server installers) DCS.dcs_serverrelease, DCS.release_server, DCS.openbeta_server }
-function ServerSaved(Param: String): String;
+{ Dedicated server, first guess: previously chosen folder, else DCS.server or (newer server installers) DCS.dcs_serverrelease, DCS.release_server, DCS.openbeta_server }
+function DefaultServer(): String;
 var Base: String;
 begin
   if ServerSave = '' then
@@ -299,6 +309,28 @@ begin
       else ServerSave := Base + '\DCS.server';
     end;
   Result := ServerSave;
+end;
+
+{ Ticked server instances, separated by | (forum: Killg0re NL, several instances with -w <name>) }
+function InstList(Param: String): String;
+var i: Integer;
+begin
+  Result := '';
+  if InstPage <> nil then
+    for i := 0 to InstPage.CheckListBox.Items.Count - 1 do
+      if InstPage.Values[i] then begin
+        if Result <> '' then Result := Result + '|';
+        Result := Result + InstPage.CheckListBox.Items[i];
+      end;
+end;
+
+{ Saved Games of the dedicated server: the first ticked instance, before the page exists the first guess }
+function ServerSaved(Param: String): String;
+var L: String;
+begin
+  L := InstList('');
+  if Pos('|', L) > 0 then L := Copy(L, 1, Pos('|', L) - 1);
+  if L <> '' then Result := L else Result := DefaultServer();
 end;
 
 { Dedicated server install folder (MissionScripting.lua): previously chosen, registry, else picked on the tasks page }
@@ -369,13 +401,97 @@ function NextButtonClick(CurPageID: Integer): Boolean;
 var Dir: String;
 begin
   Result := True;
-  if (CurPageID = wpSelectTasks) and WantServer() then begin
-    Dir := ServerSaved('');
-    if BrowseForFolder(CustomMessage('ServerSaved'), Dir, True) then ServerSave := RemoveBackslashUnlessRoot(Dir);
+  if (InstPage <> nil) and (CurPageID = InstPage.ID) then begin
+    if InstList('') = '' then begin
+      MsgBox(CustomMessage('InstNone'), mbError, MB_OK);
+      Result := False;
+      Exit;
+    end;
     if not FileExists(ServerDcs('') + '\bin\DCS_server.exe') then begin
       Dir := ExpandConstant('{commonpf64}\Eagle Dynamics');
       if BrowseForFolder(CustomMessage('ServerDcs'), Dir, False) then ServerDir := RemoveBackslashUnlessRoot(Dir);
     end;
+  end;
+end;
+
+function InstIndex(Dir: String): Integer;
+var i: Integer;
+begin
+  Result := -1;
+  for i := 0 to InstPage.CheckListBox.Items.Count - 1 do
+    if CompareText(InstPage.CheckListBox.Items[i], Dir) = 0 then Result := i;
+end;
+
+{ Instance on the page (once), ticked or not }
+procedure AddInst(Dir: String; Tick: Boolean);
+var i: Integer;
+begin
+  Dir := RemoveBackslashUnlessRoot(Trim(Dir));
+  if Dir = '' then Exit;
+  i := InstIndex(Dir);
+  if i < 0 then i := InstPage.Add(Dir);
+  if Tick then InstPage.Values[i] := True;
+end;
+
+procedure InstAddClick(Sender: TObject);
+var Dir: String;
+begin
+  Dir := ExpandConstant('{usersavedgames}');
+  if BrowseForFolder(CustomMessage('ServerSaved'), Dir, True) then AddInst(Dir, True);
+end;
+
+{ Server instances page: the previous setup's instances (ticked), every Saved Games\DCS* folder of a server (Config\serverSettings.lua or "server" in the name, unticked),
+  the first guess (ticked on an update from before the page, server task already set, or a server-only PC). Silent setups keep the previous choice. }
+procedure InitializeWizard();
+var Base, L, D: String; R: TFindRec; B: TNewButton; Any: Boolean;
+begin
+  InstPage := CreateInputOptionPage(wpSelectTasks, CustomMessage('InstCaption'), CustomMessage('InstDesc'), CustomMessage('InstSub'), False, False);
+  if RegStr('ServerInstances', InstOld) then begin
+    L := InstOld;
+    while L <> '' do begin
+      if Pos('|', L) > 0 then begin D := Copy(L, 1, Pos('|', L) - 1); Delete(L, 1, Pos('|', L)); end
+      else begin D := L; L := ''; end;
+      AddInst(D, True);
+    end;
+  end else if RegStr('ServerSavedGames', D) then InstOld := D;   { installation from before the page: its one folder }
+  Any := InstList('') <> '';
+  if not Any then AddInst(DefaultServer(), True);
+  Base := ExpandConstant('{usersavedgames}');
+  if FindFirst(Base + '\DCS*', R) then begin
+    try
+      repeat
+        if (R.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (CompareText(R.Name, 'DCS') <> 0) and (CompareText(R.Name, 'DCS.openbeta') <> 0) and
+           (FileExists(Base + '\' + R.Name + '\Config\serverSettings.lua') or (Pos('SERVER', Uppercase(R.Name)) > 0)) then AddInst(Base + '\' + R.Name, False);
+      until not FindNext(R);
+    finally
+      FindClose(R);
+    end;
+  end;
+  B := TNewButton.Create(InstPage);
+  B.Parent := InstPage.Surface;
+  B.Caption := CustomMessage('InstAdd');
+  B.Width := ScaleX(140);
+  B.Height := ScaleY(23);
+  InstPage.CheckListBox.Height := InstPage.Surface.Height - InstPage.CheckListBox.Top - B.Height - ScaleY(8);
+  B.Top := InstPage.CheckListBox.Top + InstPage.CheckListBox.Height + ScaleY(8);
+  B.Left := InstPage.CheckListBox.Left;
+  B.OnClick := @InstAddClick;
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (InstPage <> nil) and (PageID = InstPage.ID) and not WantServer();
+end;
+
+{ DcsTheatreControl-Server.ps1: files into the ticked instances, out of the deselected ones (Remove) }
+procedure ServerFiles(Install, Remove, Mods: String; Quiet: Boolean);
+var Rc: Integer;
+begin
+  if (Install = '') and (Remove = '') then Exit;
+  if not Exec('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\DcsTheatreControl-Server.ps1') + '" -App "' + ExpandConstant('{app}') +
+              '" -Install "' + Install + '" -Remove "' + Remove + '" -Lang ' + ActiveLanguage + ' -Modules "' + Mods + '" -Version "{#AppVer}"', '', SW_HIDE, ewWaitUntilTerminated, Rc) or (Rc <> 0) then begin
+    Log('DcsTheatreControl-Server.ps1: ' + IntToStr(Rc));
+    if not Quiet then SuppressibleMsgBox(FmtMessage(CustomMessage('InstFail'), [IntToStr(Rc)]), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -394,7 +510,7 @@ begin
     Exit;
   end;
 #endif
-  ServerOnly := not DirExists(SavedGames('')) and DirExists(ServerSaved(''));
+  ServerOnly := not DirExists(SavedGames('')) and DirExists(DefaultServer());
   if not DirExists(SavedGames('')) and not ServerOnly then begin
     Dir := ExpandConstant('{usersavedgames}');
     Result := BrowseForFolder(CustomMessage('NoDcs'), Dir, False);
@@ -460,6 +576,16 @@ begin
   RemoveDir(OldD);
 end;
 
+procedure RemoveOldSavedAll(L: String; MoveUser: Boolean);
+var D: String;
+begin
+  while L <> '' do begin
+    if Pos('|', L) > 0 then begin D := Copy(L, 1, Pos('|', L) - 1); Delete(L, 1, Pos('|', L)); end
+    else begin D := L; L := ''; end;
+    if DirExists(D) then RemoveOldSaved(D, MoveUser);
+  end;
+end;
+
 { Registry from before the rename: take over values the new key does not have (server paths when the server task is not ticked), then delete the old key }
 procedure MoveOldRegistry();
 var Name, V, Tmp: String; i: Integer;
@@ -520,7 +646,7 @@ begin
   Ff := App + '\tools\ffmpeg';
   if FileExists(Ff + '\ffmpeg-stock.exe') and FileCopy(Ff + '\ffmpeg-stock.exe', Ff + '\ffmpeg.exe', False) then DeleteFile(Ff + '\ffmpeg-stock.exe');
   if DirExists(SavedGames('')) then CleanAddonSaved(SavedGames(''));
-  if DirExists(ServerSaved('')) then CleanAddonSaved(ServerSaved(''));
+  if WantServer() and DirExists(ServerSaved('')) then CleanAddonSaved(ServerSaved(''));
   T := GetEnv('TEMP');
   if T <> '' then begin
     CleanAddonTemp(T);
@@ -531,13 +657,13 @@ end;
 
 { App path for the DCS hook (starts DcsTheatreControl.exe with every mission); language and modules for the app (lang.txt, modules.txt) and F10 menu (DcsTheatreControlLang.txt, DcsTheatreControlModules.txt) }
 procedure CurStepChanged(CurStep: TSetupStep);
-var Mods: String;
+var Mods: String; Rc: Integer;
 begin
   if CurStep = ssInstall then begin
     OldExe := FileExists(ExpandConstant('{app}\DcsAtc.exe'));   { before the files are copied: decides the DcsAtc.exe copy }
     CleanAddon();   { before RemoveOldSaved: looks for the addon's files in Scripts\DcsAtc }
     if HasClient() then RemoveOldSaved(SavedGames(''), True);
-    if WantServer() then RemoveOldSaved(ServerSaved(''), True);
+    if WantServer() then RemoveOldSavedAll(InstList(''), True);
   end;
   if CurStep = ssPostInstall then begin
     MoveOldRegistry();
@@ -550,12 +676,15 @@ begin
       SaveStringToFile(SavedGames('') + '\Scripts\DcsTheatreControl\DcsTheatreControlModules.txt', Mods, False);
       ExportLua(True);
     end;
-    if WantServer() then begin   { Dedicated server: the hook starts the app with every server mission }
-      ForceDirectories(ServerSaved('') + '\Scripts\DcsTheatreControl');
-      SaveStringToFile(ServerSaved('') + '\Scripts\DcsTheatreControl\DcsTheatreControlPath.txt', ExpandConstant('{app}\DcsTheatreControl.exe'), False);
-      SaveStringToFile(ServerSaved('') + '\Scripts\DcsTheatreControl\DcsTheatreControlVersion.txt', '{#AppVer}', False);
-      SaveStringToFile(ServerSaved('') + '\Scripts\DcsTheatreControl\DcsTheatreControlLang.txt', ActiveLanguage, False);
-      SaveStringToFile(ServerSaved('') + '\Scripts\DcsTheatreControl\DcsTheatreControlModules.txt', Mods, False);
+    { Dedicated server: the hook starts the app with every server mission. Ticked instances get the files, deselected ones (and all, when the server task is unticked) lose them }
+    if WantServer() then ServerFiles(InstList(''), InstOld, Mods, WizardSilent())
+    else if InstOld <> '' then begin
+      ServerFiles('', InstOld, Mods, WizardSilent());
+      RegDeleteValue(HKCU, 'Software\DCS Theatre Control', 'ServerInstances');
+      RegDeleteValue(HKCU, 'Software\DCS Theatre Control', 'ServerSavedGames');
+      if FileExists(ServerDcs('') + '\bin\DCS_server.exe') then   { server install folder: the line in MissionScripting.lua out as well (admin prompt) }
+        ShellExec('runas', 'powershell.exe', '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\DcsTheatreControl-Patch.ps1') + '" -Remove -Dcs "' + ServerDcs('') + '"', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+      RegDeleteValue(HKCU, 'Software\DCS Theatre Control', 'ServerDcs');
     end;
     SaveStringToFile(ExpandConstant('{app}\lang.txt'), ActiveLanguage, False);
     SaveStringToFile(ExpandConstant('{app}\modules.txt'), Mods, False);
@@ -563,11 +692,16 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var L: String;
 begin
   if CurUninstallStep = usUninstall then begin
     ExportLua(False);
     if DirExists(SavedGames('')) then RemoveOldSaved(SavedGames(''), False);
-    if DirExists(ServerSaved('')) then RemoveOldSaved(ServerSaved(''), False);
+    if not RegStr('ServerInstances', L) then RegStr('ServerSavedGames', L);
+    if L <> '' then begin
+      RemoveOldSavedAll(L, False);
+      ServerFiles('', L, '', UninstallSilent());
+    end;
     RegDeleteKeyIncludingSubkeys(HKCU, 'Software\DCS-ATC');
   end;
 end;

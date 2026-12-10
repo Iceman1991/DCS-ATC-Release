@@ -2782,9 +2782,10 @@ DCS Theatre Control can run on the PC of a DCS dedicated server (`DCS_server.exe
 4. Run `DCS-Theatre-Control-Setup.exe`. On the task page, tick **"Dedicated server"**:
    - On a PC with **only** a dedicated server (no `Saved Games\DCS`), the box is ticked for you, and setup installs only for the server.
    - On a PC that also has the game, tick the box yourself. The game installation is set up as usual as well.
-5. Confirm the server's **Saved Games folder**. If you start the server with `-w <name>`, choose `Saved Games\<name>`.
+   - Unticking the box later removes DCS Theatre Control from all server instances and takes its line out of the server's `MissionScripting.lua`.
+5. On the next page, **"Server instances"**, tick the Saved Games folder of every server instance that should run DCS Theatre Control. Each instance you start with `-w <name>` has its own folder `Saved Games\<name>`. Setup lists every server folder it finds there; **"Add folder ..."** adds one it didn't find. Unticking an instance removes DCS Theatre Control from it again (hook, mission script and the files setup wrote; your `DcsTheatreControlOptions.lua` stays). Run setup again any time to change the list. DCS Theatre Control serves one running server at a time, so with several instances running at once, tick only the one it should work on.
 6. If setup can't find the server's installation folder (the one that contains `bin\DCS_server.exe`), it asks you for it.
-7. Setup puts the hook and the mission script into the server's Saved Games folder, under `Scripts\Hooks` and `Scripts\DcsTheatreControl`. It also adds one line to the server's `Scripts\MissionScripting.lua`, which loads only the DCS Theatre Control script. The step that asks for the wheel and push-to-talk keys is skipped when no game is installed.
+7. Setup puts the hook and the mission script into the Saved Games folder of each ticked instance, under `Scripts\Hooks` and `Scripts\DcsTheatreControl`. It also adds one line to the server's `Scripts\MissionScripting.lua`, which loads only the DCS Theatre Control script. The step that asks for the wheel and push-to-talk keys is skipped when no game is installed.
 
 **Running**
 
@@ -2854,6 +2855,13 @@ By default each airfield uses the frequency that DCS gives it on the map, the on
   "Wunstorf": { "Tower": 250.5 },
   ```
 - **Controllers you don't list stay on the map frequency.** If you don't list Departure, Approach handles departures as before.
+- **Own station names:** `"Names": { "Approach": "Nellis Control" }` in an airfield line gives a controller (Ground, Tower, Approach, Departure) its own name. The controller then speaks with this name ("Enfield one one, Nellis Control, identified …"), Tower hands you off to it ("contact Nellis Control three eight five decimal four"), and a call that starts with the name ("Nellis Control, Enfield 1-1, inbound") reaches it. Departure without its own name and without its own frequency uses the Approach name. Example for Creech, which has only a Tower while Nellis Control handles Approach and Departure:
+  ```jsonc
+  // ===== Nevada =====
+  "Nellis": { "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
+  "Creech": { "Tower": 360.6, "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
+  ```
+  Several airfields with the same name and the same frequency are one radar: there is no "same frequency" warning, and a call on it goes to the airfield you are working with (otherwise the nearest one). Names are letters, digits, spaces, apostrophes and hyphens, 2 to 40 characters.
 - **Changes apply as soon as you save** the file. No restart is needed.
 - **Invalid entries are ignored**, and each one gets a line in `atc-log.txt`, for example:
   ```
@@ -3099,6 +3107,57 @@ The chart editor is a page in the browser that writes reporting points and route
 - The page only reads; it does not change `charts.jsonc`. Your additions stay in the browser until you remove them (×).
 - Finer differences (a point as entry for one runway only, the pattern side, taxiways) are edited in the text as described above.
 
+### Flight plans (flightplans.jsonc)
+
+A flight plan tells ATC your whole route, so "request clearance" is enough and the controller follows you along it. This is stage 1, suggested by Lt_Jaeger (#79).
+
+**Where plans come from**
+
+- **`flightplans.jsonc`** next to `config.jsonc` (`%LOCALAPPDATA%\Programs\DCS Theatre Control\flightplans.jsonc`). Create it yourself; changes apply on the next clearance request, errors are listed in `atc-log.txt`.
+- **The mission**, in the same format as `DCSTC_CONFIG.FlightPlans` (see [For mission builders](#for-mission-builders)). Mission plans win over plans with the same name in the file.
+
+```jsonc
+{
+  "callsigns": { "SPEAR-6": "NORTH RANGES" },   // flight Spear 6 (Spear 6-1, 6-2 …) gets this plan without naming it; "Spear 6-1" = only that aircraft
+  "flightplans": {
+    "NORTH RANGES": {
+      "rules": "IFR",                       // optional: IFR or VFR; without it your request decides ("request VFR clearance")
+      "from": "Nellis",                     // airfield name or ICAO code; the plan is only cleared there
+      "to": "Nellis",                       // optional, default = from
+      "route": "FLEX.FYTTR..BTY..*RANGE*..BTY.APEX",
+      "level": 190,                         // cruise level (flight level), optional
+      "handover_agency": "Nellis Control",  // who takes you at the handover marker
+      "handover_freq": 385.4,
+      "tankers": ["AR641A"]                 // optional, stage 1: only noted
+    }
+  }
+}
+```
+
+**The route string**
+
+- `FLEX.FYTTR` at the start: departure procedure from the chart of the `from` airfield (charts.jsonc `departures`). If several names are departures, the last one is flown.
+- `..BTY..`: direct leg to a named point. Points are looked up in every chart of the map (CRPs, route and departure points, holding points).
+- `*RANGE*`: handover marker. At the end of the departure, after the last point before the marker, Departure says "radar service terminated, contact Nellis Control three eight five decimal four".
+- `BTY.APEX` at the end: recovery from the chart of the `to` airfield (charts.jsonc `routes`), with `BTY` as its transition.
+
+**How it sounds**
+
+```
+Nellis Ground, Spear 6-1, request clearance
+  Spear six one, Nellis Ground, cleared to Bty via the Fyttr departure, flight plan North Ranges, climb and maintain 7000,
+  expect flight level one niner zero ten minutes after departure, departure frequency …, squawk …
+Nellis Tower, Spear 6-1, ready for departure
+  Spear six one, after departure fly the Fyttr departure, then flight plan route, runway two one left, … cleared for takeoff.
+  … (Departure flies you to BTY) …
+  Spear six one, radar service terminated, contact Nellis Control three eight five decimal four.
+  … (range work) …
+Nellis Approach, Spear 6-1, checking in, inbound
+  Spear six one, Nellis Approach, …, cleared Apex recovery runway two one left, proceed direct …
+```
+
+You can also name a plan: "request clearance, flight plan North Ranges" (digits may be spoken singly: "flight plan range two three four"). A plan whose points are on no chart, or that departs from another airfield, is refused with a hint in the text window. Stage 1 does not yet fly the points after the handover marker, does not use the transition fix of the recovery and only notes the tankers.
+
 ### Kneeboard pages
 
 At every mission start DCS Theatre Control puts its kneeboard pages into `Saved Games\DCS\Kneeboard`. DCS shows them in the kneeboard of every aircraft. The pages: radio, airfields with frequencies, patterns and CRPs, arrival and departure routes, navaids, AWACS and tankers, and two pages with the radio phrases for tanker, carrier, wingmen, JTAC and range. The frequencies are those of the running mission.
@@ -3226,6 +3285,7 @@ DCSTC_CONFIG = {
 | `CenterSectors` | extra Center or GCI/CRC stations, same fields as `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` or `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), at most 20 |
 | `Notams` | NOTAM lines per airfield, as the `Notams` option in `config.jsonc`, at most 10 per airfield |
 | `CarrierOps`, `CarrierWindowStart`, `CarrierWindowLength`, `CarrierCycle` | carrier recovery for this mission: `"flex"` or `"cyclic"` and the window minutes, as in `config.jsonc` (see [Recovery windows](#recovery-windows-cyclic-ops)) |
+| `FlightPlans` | flight plans of this mission, same format as `flightplans.jsonc` (`callsigns`, `flightplans`); they win over plans with the same name in the file (see [Flight plans](#flight-plans-flightplansjsonc)) |
 
 Everything else is ignored, with one line in `dcs.log` (`DCS Theatre Control: DCSTC_CONFIG ignored: ...`); wrong types or values only drop that entry. The change is sent once when `DCSTC_CONFIG` appears or changes (checked every 5 seconds). The log of DCS Theatre Control shows what was taken over in one line starting `[Mission] options from the mission:`. A frequency set this way is announced and used by the controllers; a new SRS frequency is only monitored after a restart of DCS Theatre Control, so prefer frequencies DCS Theatre Control already listens on.
 

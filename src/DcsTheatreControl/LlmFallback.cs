@@ -51,6 +51,9 @@ static class LlmFallback
         "Entries:\n" + string.Join("\n", entries.Select((e, i) => $"{i + 1}. {e.Text[(e.Text.IndexOf(':') + 2)..]} ({e.Text[..e.Text.IndexOf(':')]}){(e.Dest ? " [destination]" : "")}")) +
         "\nAirfields: " + string.Join(", ", dests);
 
+    /// #89 (rmac7664): the numbered list the model was offered, one line for atc-debug.txt (was the right entry even in there?)
+    internal static string Offered(IReadOnlyList<Entry> entries) => entries.Count == 0 ? "-" : string.Join(" | ", entries.Select((e, i) => $"{i + 1}. {e.Text}{(e.Dest ? " [destination]" : "")}"));
+
     internal static string User(string transcript, string station, string phase, bool ground) =>
         $"Controller: {station}. Aircraft {(ground ? "on the ground" : "airborne")}, phase {phase}.\nPilot said: \"{transcript}\"";
 
@@ -111,6 +114,7 @@ static class LlmFallback
         void Go()
         {
             var t0 = Environment.TickCount64;
+            Program.Trace("LLM", $"{cs}: angeboten {Offered(entries)}");
             var raw = Ask(system, user);
             var p = Parse(raw, entries, dests, Program.Cfg.LlmMinConfidence);
             Program.Log(FormattableString.Invariant($"[LLM] {cs}: \"{transcript}\" -> {(p == null ? "keine Zuordnung" : $"\"{p.Text}\" ({p.Conf:0.00})")}, {Environment.TickCount64 - t0} ms"));
@@ -131,6 +135,8 @@ static class LlmFallback
             Parse("""{"entry": 0, "confidence": 0.9}""", gnd, dests, 0.6), Parse("""{"entry": 7, "confidence": 0.9}""", gnd, dests, 0.6), Parse("```json\n{\"entry\": \"1\", \"confidence\": 0.95, \"destination\": \"Mars\"}\n```", gnd, dests, 0.6),
             Parse("no idea", gnd, dests, 0.6));
         var sys = System(gnd, dests);
+        if (Offered(gnd) != "1. Ground: request startup | 2. Ground: request IFR clearance [destination]" || Offered(Array.Empty<Entry>()) != "-")
+            throw new Exception($"LLM-Fallback #89: angebotene Liste fürs Debug-Log: {Offered(gnd)}");
         if (all.Count < 20 || !all.Any(e => e.Text == "Tower: request S F O") || all.Any(e => !Regex.IsMatch(e.Text, "^(Ground|Tower|Approach|Center): "))
             || gnd.Count != 2 || gnd[0].Text != "Ground: request startup" || !gnd[1].Dest || gnd[0].Dest
             || p1?.Text != "Ground: request IFR clearance to Batumi" || p2 != null || p3 != null || p4 != null || p5?.Text != "Ground: request startup" || p6 != null
@@ -190,6 +196,6 @@ static class LlmFallback
             l.Stop();
             (Program.Cfg.LlmApiUrl, Program.Cfg.LlmApiKey, Program.Cfg.AsrApiKey, Program.Cfg.LlmModel, Program.Cfg.LlmTimeoutMs) = (url, key, asr, model, tmo);
         }
-        Console.WriteLine("OK   F2 LLM-Fallback (#81): Einträge aus dem Funkrad (nur Lotsen, nur passende), Antwort mit Schwelle/Bereich/Ziel, nur bei \"say again\" (nicht verstanden oder unsicher), Anfrage mit AsrApi-Schlüssel und JSON-Format, Zeitüberschreitung -> keine Zuordnung");
+        Console.WriteLine("OK   F2 LLM-Fallback (#81): Einträge aus dem Funkrad (nur Lotsen, nur passende), Antwort mit Schwelle/Bereich/Ziel, nur bei \"say again\" (nicht verstanden oder unsicher), Anfrage mit AsrApi-Schlüssel und JSON-Format, Zeitüberschreitung -> keine Zuordnung, angebotene Liste im Debug-Log (#89)");
     }
 }

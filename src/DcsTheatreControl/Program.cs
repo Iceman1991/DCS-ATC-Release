@@ -1,4 +1,4 @@
-global using static DcsTheatreControl.Ui;
+﻿global using static DcsTheatreControl.Ui;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
@@ -221,7 +221,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ServerInstancesTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); StationNamesTest(); Tower.FlightPlanTest(); Tower.AckTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS Theatre Control erneut starten.", "\nCorrect the file, save it and restart DCS Theatre Control.");
@@ -620,7 +620,7 @@ static partial class Program
     /// Dedicated server without a player at the PC: DCS_server runs, the game does not (both on one PC = player present, as before).
     internal static bool ServerOnly(IEnumerable<string> running) =>
         running.Contains("DCS_server", StringComparer.OrdinalIgnoreCase) && !running.Contains("DCS", StringComparer.OrdinalIgnoreCase);
-    static bool Dedicated;   // background operation: no radio wheel/overlay/key hook/microphone, Host() = nobody
+    internal static bool Dedicated;   // background operation: no radio wheel/overlay/key hook/microphone, Host() = nobody
     static bool DedicatedNow() => Cfg.Dedicated || ServerOnly(RunningDcs());
 
     static IEnumerable<string?> DcsDirs()
@@ -675,6 +675,10 @@ static partial class Program
     internal static string ServerSavedGames(string sg, params string?[] known) =>
         known.Select(d => d?.Trim()).FirstOrDefault(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)) is { } k ? Path.TrimEndingDirectorySeparator(k)
         : ServerDirs.Select(n => Path.Combine(sg, n)).FirstOrDefault(Directory.Exists) ?? Path.Combine(sg, ServerDirs[0]);
+    /// Forum (Killg0re NL): Scripts\DcsTheatreControl of the current instance and of every server instance the installer set up (HKCU ServerInstances, | list), existing ones only.
+    internal static IEnumerable<string> ServerScriptDirs(string current, string? instances) =>
+        (instances ?? "").Split('|').Select(d => d.Trim().TrimEnd('\\', '/')).Where(d => d != "").Select(d => Path.Combine(d, "Scripts", "DcsTheatreControl")).Prepend(current)
+            .Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists);
     internal static readonly string[] ServerDirs = { "DCS.server", "DCS.dcs_serverrelease", "DCS.release_server", "DCS.openbeta_server" };
 
     internal static string? ShellFolder(string? v) => string.IsNullOrWhiteSpace(v) ? null : Environment.ExpandEnvironmentVariables(v);   // REG_EXPAND_SZ: %USERPROFILE%\…

@@ -1,0 +1,47 @@
+using System.Text.RegularExpressions;
+
+namespace DcsTheatreControl;
+
+public partial class Tower
+{
+    /// #89 (rmac7664, Nellis server log): standard acknowledgements and readbacks stay silent instead of "say again": "I sure will" after "report ready to taxi",
+    /// the taxiway alone after the taxi clearance ("Gulf Alpha"), the frequency after a handover ("3-7-5, decimal zero" was taken as "ready"); "number one" at the holding point is ready for departure.
+    public static void AckTest()
+    {
+        var err = new List<string>();
+        void Chk(bool ok, string what) { Console.WriteLine((ok ? "OK   " : "FAIL ") + what); if (!ok) err.Add(what); }
+        var none = Array.Empty<Traffic>();
+        string J(IEnumerable<Msg> ms) => ms.Count() == 0 ? "(still)" : string.Join(" / ", ms.Select(m => $"{m.Role}: {m.Text}"));
+        var all0 = All;
+        var k = Airfield.Kutaisi();
+        var e = k.End("25");
+        var ramp = k.Ramps[0];
+        Telemetry Park() => new(k.Elev, 0, 0, e.Hdg * Math.PI / 180, ramp.X, ramp.Z, 0, 0, 760);
+        var hp = e.At(150, 100);
+        Telemetry Hp() => new(k.Elev, 0, 0, e.Hdg * Math.PI / 180, hp.X, hp.Z, 0, 0, 760);
+        try
+        {
+            All = new List<Airfield> { k };
+            var w = new Tower(k, "Wichita 5-1") { FieldWind = (-e.Dx * 5, -e.Dz * 5) };
+            w.Tick(Park(), none, 0);
+            var st = w.OnTranscript("Kutaisi Ground, Wichita 5-1, request startup", Park(), none, 5);
+            var ack = w.OnTranscript("Wichita 5-1, I sure will.", Park(), none, 12);
+            Chk(ack.Count == 0, $"#89 \"I sure will\" nach {J(st)} -> {J(ack)}");
+            var tx = w.OnTranscript("Kutaisi Ground, Wichita 5-1, ready to taxi", Park(), none, 40);
+            Console.WriteLine("     Rollfreigabe: " + J(tx));
+            var tw = Regex.Match(tx.FirstOrDefault()?.Text ?? "", @"via ([A-Za-z]+(?: [A-Za-z]+)?)").Groups[1].Value;
+            var rb = w.OnTranscript($"Wichita 5-1, {tw}.", Park(), none, 60);
+            Chk(tw != "" && rb.Count == 0, $"#89 Rollweg \"{tw}\" als Readback -> {J(rb)}");
+            var fq = w.OnTranscript("Wichita 5-1, 2-6-5, decimal zero.", Park(), none, 70);
+            Chk(fq.Count == 0, $"#89 Frequenz-Readback nach \"contact Tower\" -> {J(fq)}");
+            var tq = w.OnTranscript("Wichita 5-1, Bravo.", Park(), none, 75);
+            Chk(tq.Count > 0, $"#89 fremder Rollweg ist kein Readback -> {J(tq)}");
+            (w.Phase, w.Runway) = (Phase.TaxiOut, "25");
+            var n1 = w.OnTranscript("Kutaisi Tower, Wichita 5-1, number one, runway two five", Hp(), none, 120);
+            Chk(n1.Any(m => m.Text.Contains("cleared for take") || m.Text.Contains("line up") || m.Text.Contains("hold short") || m.Text.Contains("hold position")) && !n1.Any(m => m.Text.EndsWith("say again.")),
+                $"#89 \"number one\" am Haltepunkt = bereit -> {J(n1)}");
+        }
+        finally { All = all0; }
+        if (err.Count > 0) throw new Exception($"#89 Quittungen: {err.Count} Fehler");
+    }
+}

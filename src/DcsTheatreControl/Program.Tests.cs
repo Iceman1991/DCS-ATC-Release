@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -428,6 +428,23 @@ static partial class Program
     }
 
     /// Self-test: settings window writes config.jsonc (comments stay, missing keys added), callsign normalized.
+    /// Forum (Killg0re NL): modules from the settings window go to every server instance of the installer, current one first, missing folders skipped
+    static void ServerInstancesTest()
+    {
+        var sv = Directory.CreateTempSubdirectory("dcstc-inst").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(sv, "Inst1", "Scripts", "DcsTheatreControl"));
+            Directory.CreateDirectory(Path.Combine(sv, "Inst2", "Scripts", "DcsTheatreControl"));
+            var cur = Path.Combine(sv, "Inst2", "Scripts", "DcsTheatreControl");
+            var sd = ServerScriptDirs(cur, $" {Path.Combine(sv, "Inst1")}\\|{Path.Combine(sv, "fehlt")}||{Path.Combine(sv, "Inst2")}").ToList();
+            if (sd.Count != 2 || sd[0] != cur || sd[1] != Path.Combine(sv, "Inst1", "Scripts", "DcsTheatreControl") || ServerScriptDirs(cur, null).Single() != cur)
+                throw new Exception("Server-Instanzen: Modulliste nicht in jede Instanz");
+        }
+        finally { Directory.Delete(sv, true); }
+        Console.WriteLine("OK   Server-Instanzen: Module aus dem Einstellungsfenster in jede Instanz des Installers (aktuelle zuerst, fehlende Ordner übersprungen)");
+    }
+
     static void ConfigTest()
     {
         var c = "{\n  \"Callsign\": \"Enfield 1-1\",\n  \"Volume\": 0.6,   // leiser\n  \"Atis\": true\n}";
