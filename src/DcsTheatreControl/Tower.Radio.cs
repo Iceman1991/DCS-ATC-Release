@@ -1106,6 +1106,11 @@ public partial class Tower
         // #89 (rmac7664: "Wichita 5-1, Gulf Alpha." after "taxi ... via Gulf Alpha" -> "say again"): the taxi route alone is the readback of the taxi clearance
         if (Regex.Match(l, @"\btaxi\b.*?\bvia ((?:[a-z]+ ?)+)") is { Success: true } via && NoCs(n).Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } tws
             && tws.All(x => x is "via" or "and" or "taxi" or "taxiway" || via.Groups[1].Value.Split(' ').Contains(x)) && tws.Any(x => x is not ("via" or "and" or "taxi" or "taxiway"))) return true;
+        // #79 (Lt_Jaeger, log Nellis 17:41: "Foxtrot Alpha holding short" right after "taxi ... via Foxtrot, Alpha. Hold short runway 03L" -> "contact Tower"):
+        // taxi route plus "hold(ing) short" (and the runway) far from the holding point is the readback; at the holding point it stays the report
+        if (Phase == Phase.TaxiOut && !AtHold(lastTel) && Has(n, "hold(?:ing)? short") && Regex.Match(l, @"\btaxi\b.*?\bvia ((?:[a-z]+ ?)+)") is { Success: true } via2
+            && NoCs(n).Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } tw2 && tw2.Any(x => via2.Groups[1].Value.Split(' ').Contains(x) && x is not ("and" or "taxi"))
+            && tw2.All(x => x is "via" or "and" or "taxi" or "taxiway" or "hold" or "holding" or "short" or "runway" or "left" or "right" or "center" || x.All(char.IsDigit) || via2.Groups[1].Value.Split(' ').Contains(x))) return true;
         if (RwySlot(n) is { } r && RwySlot(l) is { } lr && r != lr) return false;   // other runway: no readback (reply corrects)
         static string? After(string s, string p) => Regex.Match(s, $@"\b{p}\b((?: \d+{(p == "altimeter" ? "| point(?= \\d)" : "")})*)") is { Success: true } m ? Regex.Replace(m.Groups[1].Value, @"\D", "") : null;   // "altimeter 29.92" = "2 9 9 2"
         return new[] { Phase is Phase.TaxiOut or Phase.TaxiIn ? "hold short" : "hold(?:ing)? short", "hold(?:ing)? position", "giv(?:e|ing) way", "line up", "contact", "vacate", "when vacated", "when ready", "expect", "squawk(?:ing)?", "qnh", "altimeter", "until established", "frequency change", "own navigation", "maintain vfr" }   // TaxiOut: "holding short runway 25" reports at the holding point, Ground's "Hold short, contact Tower" is read back only as "hold short" (R111); LA06: likewise taxiing in

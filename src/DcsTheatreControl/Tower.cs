@@ -283,6 +283,8 @@ public partial class Tower
     public double CallFreq;  // LA11: SRS frequency of the current call (Program.Request), 0 = menu/unknown
     public string? AwacsContact;   // "Overlord two five one decimal zero": own AWACS/GCI of the mission, handoff after departure (Program), null = none
     public bool Following;   // V15: flight following (radar service en route), moves along on airfield change (Program)
+    /// #79 (Lt_Jaeger, log 18:08): flight plan of the clearance until its handover (Program.Pick keeps the airfield beyond 25 NM, like the Center service).
+    public bool OnPlan => fplan != null;
     public bool Radar => handedOff || depClr || Following || transitFt != null || heliArr > 0;   // R47: Departure, Flight Following or transit (N3) still looks after the flight (Program.Pick keeps the airfield)
     double? transitFt; bool transitIn; string transitDir = "", transitBy = "Approach";   // N3: transit cleared (minimum altitude) / already in the zone / direction / releasing controller
     public readonly HashSet<string> TransitTold = new();   // N3: players in the pattern who have been informed of the transit (Program)

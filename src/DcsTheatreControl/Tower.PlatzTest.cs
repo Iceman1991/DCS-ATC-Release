@@ -423,6 +423,13 @@ public partial class Tower
                 if (!far.Any(m => m.Text.Contains("fly heading"))) far.AddRange(wo.Tick(Off(-6 * NM), none, zs += 60));
                 Chk(!near.Any(m => m.Text.Contains("fly heading")) && far.Any(m => m.Text.Contains("fly heading") && m.Text.Contains("to Bravo")) && !far.Any(m => m.Text.Contains("Arc")),
                     "#57 Kurskorrektur erst ab 4 NM neben der Route: " + J(near) + " / " + J(far));
+                // #79 (Lt_Jaeger, log Nellis 17:46-17:48: "fly heading three five five, 47/41/34 miles to Dream" every 45 s while he flew 355): flying the given heading, no repeat
+                var o6 = Off(-6 * NM); var g6 = wo.nav!.Value;
+                Telemetry Toward(double dh) => o6 with { Hdg = (Bearing(o6.X, o6.Z, g6.X, g6.Z) + dh) * Math.PI / 180 };
+                var rep = wo.Tick(Toward(0), none, zs += 60).Concat(wo.Tick(Toward(0), none, zs += 60)).ToList();
+                var turn = wo.Tick(Toward(40), none, zs += 60).ToList();
+                Chk(!rep.Any(m => m.Text.Contains("fly heading")) && turn.Any(m => m.Text.Contains("fly heading")),
+                    "#79 Kurs wird geflogen: keine Wiederholung, erst bei Abweichung neu: " + J(rep) + " / " + J(turn));
             }
             {   // #73 (LtJaeger, Nellis): an IFR chart departure keeps the radar service past 15 NM up to its last fix (no "resume own navigation" at 15 NM), then one sign-off
                 var (lastFix, beyond) = (e.At(-e.Len - 25 * NM, 0), e.At(-e.Len - 28 * NM, 0));

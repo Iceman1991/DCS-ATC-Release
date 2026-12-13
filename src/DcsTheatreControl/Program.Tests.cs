@@ -1898,10 +1898,21 @@ static partial class Program
             (pd.LastFq, pd.Fresh) = (null, null);
             TuneD("327000000"); Pick(pd, null); TuneD("385400000");
             var away79 = Pick(pd, null)?.F.Name;
+            // #79 (Lt_Jaeger, log 18:08 "jetzt Creech"): on the flight plan before its handover the departure stays with the flight beyond 25 NM, even when another airfield on the same frequency is closer
+            var fpF = typeof(Tower).GetField("fplan", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            fpF.SetValue(kd, (new FlightPlans.Plan("GATE 1", "IFR", "Kutaisi", "Kutaisi", "A..*B*", 200, "Blackjack", 377.8, Array.Empty<string>()),
+                              new FlightPlans.Leg(null, new[] { "A", "B" }, "B", Array.Empty<string>(), null, Array.Empty<string>(), Array.Empty<string>())));
+            pd.Tel = new(6000, 6000, 200, 0, kut.X + 0.9 * (sen.X - kut.X), kut.Z + 0.9 * (sen.Z - kut.Z), 0, 0, 0);
+            pd.Active = kd; (pd.LastFq, pd.Fresh) = (new[] { 385.4 }, null);
+            var plan79 = Pick(pd, null)?.F.Name;
+            fpF.SetValue(kd, null);
+            var noPlan79 = Pick(pd, null)?.F.Name;
             Srs = null;
             (kut.Own, sen.Own) = own0;
             if (dep79 != "Kutaisi" || away79 != "Senaki") throw new Exception($"#79 Pick: Departure-Frequenz = Approach eines näheren Platzes: im Abflug {dep79}, danach {away79}");
             Console.WriteLine("OK   #79 Pick: Übergabe an die eigene Departure-Frequenz (zugleich Approach eines näheren Platzes) bleibt beim Abflugplatz");
+            if (plan79 != "Kutaisi" || noPlan79 != "Senaki") throw new Exception($"#79 Pick: auf dem Flugplan vor der Übergabe, 30 NM entfernt: {plan79}, ohne Flugplan {noPlan79}");
+            Console.WriteLine("OK   #79 Pick: auf dem Flugplan bleibt der Abflugplatz bis zur Übergabe zuständig, auch jenseits von 25 NM");
 
             // geteilte Frequenz (Platz = AWACS): ohne Stationsnamen Rückfrage, Name entscheidet und gilt für weitere Sprüche ohne Namen
             Take();

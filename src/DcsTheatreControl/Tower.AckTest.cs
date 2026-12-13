@@ -40,6 +40,15 @@ public partial class Tower
             var n1 = w.OnTranscript("Kutaisi Tower, Wichita 5-1, number one, runway two five", Hp(), none, 120);
             Chk(n1.Any(m => m.Text.Contains("cleared for take") || m.Text.Contains("line up") || m.Text.Contains("hold short") || m.Text.Contains("hold position")) && !n1.Any(m => m.Text.EndsWith("say again.")),
                 $"#89 \"number one\" am Haltepunkt = bereit -> {J(n1)}");
+            // #79 (Lt_Jaeger, log Nellis): "Foxtrot Alpha holding short" right after the taxi clearance is the readback, not the report at the holding point
+            var j = new Tower(k, "Raider 1-1") { FieldWind = (-e.Dx * 5, -e.Dz * 5) };
+            j.Tick(Park(), none, 0);
+            var jt = j.OnTranscript("Kutaisi Ground, Raider 1-1, request taxi", Park(), none, 10);
+            var jw = Regex.Match(jt.FirstOrDefault()?.Text ?? "", @"via ([A-Za-z]+(?:,? [A-Za-z]+)?)").Groups[1].Value.Replace(",", "");
+            var jr = j.OnTranscript($"{jw} holding short, Raider 1-1.", Park(), none, 30);
+            Chk(jw != "" && jr.Count == 0, $"#79 \"{jw} holding short\" nach der Rollfreigabe ({J(jt)}) = Readback -> {J(jr)}");
+            var jh = j.OnTranscript($"{jw} holding short, Raider 1-1.", Hp(), none, 200);
+            Chk(jh.Count > 0, $"#79 \"{jw} holding short\" am Haltepunkt bleibt die Meldung -> {J(jh)}");
         }
         finally { All = all0; }
         if (err.Count > 0) throw new Exception($"#89 Quittungen: {err.Count} Fehler");
