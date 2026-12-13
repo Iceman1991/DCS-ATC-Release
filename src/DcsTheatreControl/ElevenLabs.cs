@@ -219,7 +219,7 @@ static class ElevenLabs
             }
         }) { IsBackground = true };
         srv.Start();
-        var wav = Path.Combine(Path.GetTempPath(), "dcstc-eleven.wav");
+        var wav = Path.Combine(Program.Tmp, "dcstc-eleven.wav");
         var hints = new List<string>();
         try
         {

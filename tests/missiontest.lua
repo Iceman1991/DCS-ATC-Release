@@ -51,7 +51,7 @@ trigger = { action = { outText = function(t, d) OUT[#OUT + 1] = { 0, t, d } end,
 atmosphere = { getWind = function() return vec(1, 1) end, getTemperatureAndPressure = function() return 288, 101325 end }
 landX = nil   -- Land from this x coordinate (CVTURN test), otherwise water (3)
 land = { getHeight = function() return 0 end, getSurfaceType = function(v) return landX and v.x >= landX and 1 or 3 end }
-AI = { Option = { Ground = { id = { ROE = 0 }, val = { ROE = { WEAPON_HOLD = 4 } } }, Air = { id = { SILENCE = "silence", PROHIBIT_WP_PASS_REPORT = "nowp" } } } }
+AI = { Option = { Ground = { id = { ROE = "roe" }, val = { ROE = { WEAPON_HOLD = 4, OPEN_FIRE = 2 } } }, Air = { id = { SILENCE = "silence", PROHIBIT_WP_PASS_REPORT = "nowp" } } } }
 gSilent = {}   -- R304: radio silence per group (setOption SILENCE)
 gNoWp = {}   -- R312: waypoint report prohibited per group
 Airbase = { Category = { AIRDROME = 0, SHIP = 2 } }
@@ -183,11 +183,16 @@ env.mission.triggers = { zones = { { name = "Range Alpha", x = 20000, y = 0, rad
   { name = "TASK CAS Alpha", x = -40000, y = 0, radius = 2000, properties = { { key = "Brief", value = "Support troops; near Gori" }, { key = "Objective 2", value = "Return safely" },   -- #66: O lines
     { key = "objective1", value = "Destroy the armour" }, { key = "done_flag", value = "77" } } },
   { name = "task_sead red", x = -50000, y = 0, verticies = { { x = -50000, y = 3000 } }, properties = { { key = "flag", value = "12" } } },
-  { name = "TASK BOMBING Delta", x = 0, y = 0, radius = 100 }, { name = "Taskforce CAS", x = 0, y = 0, radius = 100 } } }
+  { name = "TASK BOMBING Delta", x = 0, y = 0, radius = 100 }, { name = "Taskforce CAS", x = 0, y = 0, radius = 100 },
+  { name = "Threat Range 270.5", x = 60000, y = 0, radius = 2000 } } }   -- #92: threat range (zone index 3)
 tank = unit("Tank1", 20000, 0, nil, 1)
 function tank:getTypeName() return "T-72B" end
 tank2 = unit("Tank2", 26000, 0, nil, 1); function tank2:getTypeName() return "BMP-2" end   -- #56: target of the second range
-REDGROUND = { { getUnits = function() return { tank } end, getUnit = function() return tank end }, { getUnits = function() return { tank2 } end, getUnit = function() return tank2 end } }
+sam = unit("Sam1", 60000, 0, nil, 1); function sam:getTypeName() return "Kub 2P25 ln" end; sam.ammo = { { desc = { category = 1, missileCategory = 2 } } }   -- #92: SAM in the threat range
+THREATROE = {}   -- #92: ROE per group name as set by the mission
+REDGROUND = { { getUnits = function() return { tank } end, getUnit = function() return tank end }, { getUnits = function() return { tank2 } end, getUnit = function() return tank2 end },
+  { getUnits = function() return { sam } end, getUnit = function() return sam end, getName = function() return "SAM" end,
+    getController = function() return { setOption = function(_, id, v) if id == "roe" then THREATROE.SAM = v end end, getDetectedTargets = function() return {} end } end } }
 static1 = unit("Depot1", 20000, 2000, nil, 1); function static1:getTypeName() return "Warehouse" end; REDSTATIC = { static1 }   -- R369: static object and ship of the red side in the range
 ship1 = unit("Boat1", 20000, -2000, nil, 1); function ship1:getTypeName() return "Speedboat" end
 REDSHIPS = { { getUnits = function() return { ship1 } end, getUnit = function() return ship1 end, getName = function() return "RedBoat" end,
@@ -569,6 +574,7 @@ run(T + 5); run(T + 1.5); run(T + 1.5)
 assert(table.concat(SIG, ",") == "flare 1000 2000 1,smoke 1000 2000 3,flare 1000 2007 1,flare 1000 2014 1", "FLARE rot + oranger Rauch: " .. table.concat(SIG, ","))
 for k in pairs(SIG) do SIG[k] = nil end
 files["9-93.cmd"] = "FLARE;green;1000;2000;4.0;2;0.000;1.000"; files["9-94.cmd"] = "FLARE;yellow;-50;60;4.0;1;1.000;0.000"; run(T + 1); run(T + 5); run(T + 1.5)
+table.sort(SIG)   -- both flares are due at the same time: their order is the timer queue's (unstable sort), not part of the test
 assert(table.concat(SIG, ",") == "flare -50 60 3,flare 1000 2000 0,flare 1000 2007 0", "FLARE gruen/gelb: " .. table.concat(SIG, ","))
 -- F10 map: DRAW from the app -> circle, text and line marks (departure leg dashed); the next DRAW removes the previous drawing
 local MARKS, GONE = {}, {}
@@ -1122,6 +1128,27 @@ do
   DCSTC_CONFIG = { FlightPlans = "x" }; run(T + 6)
   assert(cfgs()[#cfgs()] == "CFG;{}", "#79: FlightPlans ohne Tabelle faellt weg: " .. tostring(cfgs()[#cfgs()]))
   DCSTC_CONFIG = nil; run(T + 6)
+end
+-- #92 (OwlRetnek): threat range: SAMs hold fire until a player checks in (THREAT from the app), then fire; their missile is destroyed 200 m before him (T event); check-out = hold again
+do
+  assert(stateFile():find("Z;60000;0;2000;Threat Range 270.5", 1, true), "#92: Z-Zeile der Threat Range fehlt")
+  assert(THREATROE.SAM == 4, "#92: SAM zu Beginn nicht auf Waffen halten: " .. tostring(THREATROE.SAM))
+  files["9-920.cmd"] = "THREAT;3;1;P1"; run(T + 1)
+  assert(THREATROE.SAM == 2, "#92: nach dem Einchecken feuert die SAM nicht: " .. tostring(THREATROE.SAM))
+  local pp = p1:getPoint()
+  local m = { p = vec(pp.x + 5000, pp.z), alive = true }
+  function m:getDesc() return { category = 1 } end
+  function m:getTypeName() return "weapons.missiles.SA3M9M" end
+  function m:isExist() return self.alive end
+  function m:getPoint() return self.p end
+  function m:destroy() self.alive = false end
+  fire({ id = world.event.S_EVENT_SHOT, initiator = sam, weapon = m })
+  run(T + 1)
+  assert(m.alive and not table.concat(events, " "):find("T;P1"), "#92: Rakete weit weg schon zerstört")
+  m.p = vec(pp.x + 150, pp.z); run(T + 1)
+  assert(not m.alive and has("T;P1;weapons.missiles.SA3M9M;3"), "#92: Rakete vor dem eingecheckten Spieler nicht zerstört: " .. table.concat(events, " "))
+  files["9-921.cmd"] = "THREAT;3;0;P1"; run(T + 1)
+  assert(THREATROE.SAM == 4, "#92: nach dem Auschecken wieder Waffen halten: " .. tostring(THREATROE.SAM))
 end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}

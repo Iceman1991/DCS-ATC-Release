@@ -253,7 +253,7 @@ public partial class Tower
                 if (!Following)   // with Flight Following no release (A51), radar service continues
                 {
                     var by = handedOff ? "Approach" : "Tower";
-                    var bye = Say($"{c}, leaving control zone, " + (AwacsContact is { } aw ? $"contact {aw}." : SquawkVfr() + OneOf("frequency change approved. Good day.", "frequency change approved, good day.", "frequency change approved. Goodbye.")), by);
+                    var bye = Say($"{c}, {(Faa ? $"leaving {ZoneOf}, radar service terminated" : "leaving control zone")}, " + (AwacsContact is { } aw ? $"contact {aw}." : SquawkVfr() + OneOf("frequency change approved. Good day.", "frequency change approved, good day.", "frequency change approved. Goodbye.")), by);
                     handedOff = false; Released = true;   // released: no second release at 15 NM, pin released (R47); only after Say (Dep)
                     return bye;
                 }
@@ -386,6 +386,7 @@ public partial class Tower
         // R7 · Reporting obligation #10: VFR departure after "report leaving the control zone": the pilot reports himself. 0.5 NM outside the zone (issue #1: not right at the edge)
         // or at the departure CRP without report remind once, 2 NM outside (at the earliest 30 s later) "I show you clear of the zone, radar service terminated" and into the debriefing
         if (zoneReport && (ground || Phase != Phase.Away || !handedOff || Following)) zoneReport = false;
+        else if (zoneReport && Faa) { if (Dist(t.X, t.Z, CX, CZ) > CtrM + 0.5 * NM || AtExit(t)) return LeaveZone(c, $"leaving {ZoneOf}, radar service terminated"); }   // #90: FAA: the controller calls the exit, the pilot reports nothing
         else if (zoneReport && Overdue(Dist(t.X, t.Z, CX, CZ) > CtrM + 0.5 * NM || AtExit(t), Dist(t.X, t.Z, CX, CZ) > CtrM + 2 * NM, 30, now, () => Say($"{c}, report leaving the control zone.", "Approach"), () =>
                  {
                      var lm = LeaveZone(c, "I show you clear of the zone, radar service terminated");
@@ -421,7 +422,7 @@ public partial class Tower
             if (leaveAt < 0 && !extended && fd > Math.Max(CtrM, Math.Max(minDist, np is { } ng ? Dist(CX, CZ, ng.X, ng.Z) : 0) + 3 * NM))
             {
                 leaveAt = fd;
-                return Say($"{c}, I show you leaving the control zone, say intentions.");
+                return Say(Faa ? $"{c}, leaving {Zone}, say intentions." : $"{c}, I show you leaving the control zone, say intentions.");
             }
         }
         else (minDist, leaveAt) = (-1, -1);
@@ -452,6 +453,8 @@ public partial class Tower
             depClr = vfrDep = false; nav = null; handedOff = false; Released = true;
             return bye;
         }
+
+        if (!ground && pubApp is { } pap && PubTick(t, now, pap, c) is { } pubm) return pubm;   // #91: published approach (IAF, clearance, handover at the FAF)
 
         // Navigation: target reached -> next instruction, otherwise heading on large deviation
         if (!ground && nav is { } goal)
@@ -498,7 +501,7 @@ public partial class Tower
             if (crpLeg && crpAsked && !crpWaved && d > 2 * NM)
             {
                 crpWaved = true; nav = null; (keepAt, keepRef, keepTold) = (now, Dist(goal.X, goal.Z, CX, CZ), false);
-                return Say($"{c}, say position, remain outside the control zone.", Owner());
+                return Say($"{c}, say position, remain outside {Zone}.", Owner());
             }
             // Break clearance only on the call "initial" (as in reality: "report initial" -> pilot reports -> break clearance "runway 25, report base"); at Initial arrived without call ask once (R31: only on the axis)
             if (Phase == Phase.Entering && navName == "initial" && d < NM && Approach(t.X, t.Z, rw) is var (ia, il) && ia <= Ini(rw) && il < InitialLat && !iniAsked) { iniAsked = true; return Say($"{c}, {F.StationOf("Tower")}, report initial."); }
@@ -535,7 +538,8 @@ public partial class Tower
         {
             keepTold = true;
             return ovhWaved ? Dev($"{c}, you are not cleared to join, leave the pattern immediately, say intentions.", $"Platzrunde ohne Freigabe {F.Name}", $"pattern entry without clearance {F.Name}", "Tower")
-                            : Dev($"{c}, you are inside the {F.Name.Replace('-', ' ')} control zone without clearance, leave the control zone immediately, say intentions.",
+                            : Dev(Faa ? $"{c}, you are inside {ZoneOf}{(F.Airspace == "B" ? " without clearance" : "")}, exit {Zone} immediately, say intentions."
+                                      : $"{c}, you are inside the {F.Name.Replace('-', ' ')} control zone without clearance, leave the control zone immediately, say intentions.",
                                   $"Kontrollzone ohne Freigabe {F.Name}", $"control zone entered without clearance {F.Name}", Owner());
         }
 
@@ -594,6 +598,7 @@ public partial class Tower
             double td = Dist(t.X, t.Z, CX, CZ);
             transitIn |= td < CtrM;
             // Reporting obligation #12: "report clear of the zone" at zone + 0.5 NM, without report from zone + 1 NM (at the earliest 30 s later) release and into the debriefing
+            if (transitIn && Faa && td > CtrM + 0.5 * NM) { transitFt = null; Released = true; return Say($"{c}, {ClearOfZone}, frequency change approved.", transitBy); }   // #90
             if (transitIn && Overdue(td > CtrM + 0.5 * NM, td > CtrM + NM, 30, now, () => Say($"{c}, report clear of the zone.", transitBy), () =>
                 {
                     transitFt = null; Released = true;
@@ -964,7 +969,8 @@ public partial class Tower
     string AirRc(Telemetry? t)
     {
         if (climbOut != null) return $"{Rc}{(t != null ? $", {Where(t)}" : "")}. {(climbOut == "tactical" ? "Continue spiral climb as cleared, then resume" : "Unrestricted climb approved, resume")} own navigation.";
-        if (DRt is { } dr && nav != null && t != null) return $"{Rc}, {Where(t)}. Continue {Airfield.SayName(dr.Name)} departure{(zoneReport ? ", report leaving the control zone" : depClr ? $", then climb and maintain {AltNum(Cruise)}" : "")}.";   // charts.jsonc departure being flown
+        if (DRt is { } dr && nav != null && t != null) return $"{Rc}, {Where(t)}. Continue {Airfield.SayName(dr.Name)} departure{(zoneReport && !Faa ? ", report leaving the control zone" : zoneReport ? "" : depClr ? $", then climb and maintain {AltNum(Cruise)}" : "")}.";   // charts.jsonc departure being flown
+        if (zoneReport && t != null && Faa) return $"{Rc}, {Where(t)}. {(devTold.Any(k => k.StartsWith("takeoff without clearance")) ? $"Remain at or below {AltNum(MaxFt)} until {ClearOfZone}" : "Continue as cleared")}.";   // #90: no report in the FAA wording
         if (zoneReport && t != null) return $"{Rc}, {Where(t)}. {(devTold.Any(k => k.StartsWith("takeoff without clearance")) ? "Report" : "Continue as cleared, report")} leaving the control zone.";   // R7: VFR still in the zone; Own log (Bagram 2026-11-27): no "as cleared" after a departure without clearance
         if (depClr && t != null && (dest != null ? (dest.X, dest.Z) : toRange != null ? (toRange.X, toRange.Z) : exitDir != null && Crp.TryGetValue(exitDir, out var xp) ? xp : ((double, double)?)null) is { } dg)
             return $"{Rc}, {Where(t)}. {Cap(Steer(t, dg, dest?.Name.Replace('-', ' ') ?? toRange?.Name ?? CrpSay(exitDir!)))}, climb and maintain {AltNum(Cruise)}.";
@@ -1417,7 +1423,7 @@ public partial class Tower
             if (intr is not (1 or 2)) return null;
             intr = 3;
             var ft = Math.Round(IndFt(t) / 100) * 100;
-            return Dev($"{c}, leaving the control zone.", $"Luftraumverletzung {F.Name}, {ft:0} ft, keine Antwort", $"airspace violation {F.Name}, {ft:0} ft, no reply", "Tower", !Unknown);
+            return Dev($"{c}, leaving {Zone}.", $"Luftraumverletzung {F.Name}, {ft:0} ft, keine Antwort", $"airspace violation {F.Name}, {ft:0} ft, no reply", "Tower", !Unknown);
         }
         var (al, lat) = Approach(t.X, t.Z, Runway);
         bool close = d < 2.5 * NM || al > 0 && al < 5 * NM && lat < 0.5 * NM;   // close to the airfield or across the final
@@ -1432,7 +1438,7 @@ public partial class Tower
             if (LandingCues(t) && OnFinal(t.X, t.Z, t.Hdg, t.Agl, Runway, 5 * NM)) return null;   // lands: without a call go around on final (Tick, reporting duty)
             intr = 2;
             double brg = rel?.Away ?? Bearing(CX, CZ, t.X, t.Z);   // by shortest way out; from final/departure path perpendicular away as in stage 1 (N51b: not out along the approach line into the traffic)
-            return Say($"{c}, turn {Lr(brg)} {HdgSay(brg)}, leave the control zone immediately{(PatternCount(traffic) > 0 ? ", traffic in the pattern" : "")}.", "Tower");
+            return Say($"{c}, turn {Lr(brg)} {HdgSay(brg)}, {(Faa ? $"exit {Zone}" : "leave the control zone")} immediately{(PatternCount(traffic) > 0 ? ", traffic in the pattern" : "")}.", "Tower");
         }
         if (Tactical || intr != 0 || rel is not { } rv) return null;
         (intr, intrAt) = (1, now);
@@ -1440,8 +1446,9 @@ public partial class Tower
         // N51b: immediately with redirect away from the conflict; if he visibly lands (landing features on final), only ask (without a call go around on final); R248: callsign unknown -> "identify yourself" (FAA JO 7110.65 2-1-26, AIM 5-6-13)
         if (why == "" && PatternCount(traffic) > 0) why = "traffic in the pattern";
         var go = LandingCues(t) && OnFinal(t.X, t.Z, t.Hdg, t.Agl, Runway, CtrM) ? Unknown ? ", identify yourself and state your intentions" : ", say intentions"
-               : (Unknown ? ", identify yourself" : "") + (why == "" ? "" : ", " + why) + (away is { } aw ? $", {(HdgDiff(aw, hdg) < 15 ? "fly" : $"turn {Lr(aw)}")} {HdgSay(aw, 10)}{(why.Contains("runway") ? " immediately" : "")}, remain clear of the control zone"
+               : (Unknown ? ", identify yourself" : "") + (why == "" ? "" : ", " + why) + (away is { } aw ? $", {(HdgDiff(aw, hdg) < 15 ? "fly" : $"turn {Lr(aw)}")} {HdgSay(aw, 10)}{(why.Contains("runway") ? " immediately" : "")}, remain clear of {Zone}"
                                                               : $", climb and maintain at or above {AltNum(Math.Floor((PatternFt + 1500) / 1000) * 1000 + 1000)}");
+        if (Faa) return Say($"{c}, you are entering {ZoneOf}{(Unknown ? "" : $"{(F.Airspace == "B" ? " without clearance" : "")}, {Where(t)}")}{go}.", "Tower");   // #90: C/D need two-way contact, not a clearance (14 CFR 91.129/91.130)
         return Say($"{c}, you are entering the {zone} control zone{(Unknown ? "" : $" without clearance, {Where(t)}")}{go}.", "Tower");   // Review l7: no radio-menu hint (in reality only the call)
     }
     /// N51b: conflict with airfield traffic at (x, z) in ft (displayed) on heading hdg (true °): final of the active runway (to the zone boundary, ±1.5 NM, ±1000 ft around the 3° glidepath

@@ -101,17 +101,20 @@ public partial class Tower
         if (!exitCh && exitDir != null)   // A92: without map (or without exit in the chart) departure direction instead of CRP
         {
             nav = null;
-            return $"{c}, after departure leave the control zone {exitDir}bound, not above {AltNum(MaxFt)}, {clr}";
+            return Faa ? $"{c}, {exitDir}bound departure approved, remain at or below {AltNum(MaxFt)} until {ClearOfZone}, {clr}"   // #90
+                       : $"{c}, after departure leave the control zone {exitDir}bound, not above {AltNum(MaxFt)}, {clr}";
         }
         if (!exitCh || exitDir == null)
         {
             nav = null;
-            return $"{c}, after departure own navigation, not above {AltNum(MaxFt)} until leaving the control zone, {clr}";
+            return Faa ? $"{c}, after departure own navigation, remain at or below {AltNum(MaxFt)} until {ClearOfZone}, {clr}"
+                       : $"{c}, after departure own navigation, not above {AltNum(MaxFt)} until leaving the control zone, {clr}";
         }
         nav = Crp[exitDir];
         navName = CrpSay(exitDir!);
         var xn = F.ExitNote.TryGetValue((Runway, exitDir), out var note) ? ", " + SayChart(note) : "";   // K24: hint of the chart ("then 354 to the C R P")
-        return $"{c}, after departure exit via {CrpSay(exitDir!)}{xn}, not above {AltNum(MaxFt)} until leaving the control zone, {clr}";
+        return Faa ? $"{c}, after departure exit via {CrpSay(exitDir!)}{xn}, remain at or below {AltNum(MaxFt)} until {ClearOfZone}, {clr}"
+                   : $"{c}, after departure exit via {CrpSay(exitDir!)}{xn}, not above {AltNum(MaxFt)} until leaving the control zone, {clr}";
     }
 
     /// Takeoff clearance, otherwise wait: emergency / landing traffic up to 4 NM -> hold short, runway occupied -> line up and wait (only behind a rolling aircraft with no approach traffic within 6 NM, A10),

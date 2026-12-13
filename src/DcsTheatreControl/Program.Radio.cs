@@ -452,7 +452,7 @@ static partial class Program
     /// Fellow player without own mission: radio wheel only. Requests go via the DCS hook (DcsTheatreControlHook.lua) as chat to the host.
     static int ClientMode()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Chat");
+        var dir = Path.Combine(Tmp, "DcsTheatreControl-Chat");
         Directory.CreateDirectory(dir);
         int n = 0;
         Wheel.Jtac = () => false;   // the wheel shows 9 entries: without mission data Carrier instead of JTAC (JTAC by voice over SRS)
@@ -502,6 +502,7 @@ static partial class Program
                 e.Length > 7 && int.TryParse(e[7], out var rz) ? rz : -1);   // flight time (older mission: no seventh field); #56: zone index (older mission: none)
             else if (e[0] == "H") p.Ops.OnGunHit(e.Length > 3 && int.TryParse(e[3], out var hz) ? hz : -1);
             else if (e[0] == "W" && e.Length >= 3 && int.TryParse(e[2], out var wire)) { p.Boat.OnWire(wire); Log($"[LSO] {p.Callsign}: DCS-Wertung {(e.Length > 3 ? e[3] : "")} (Wire {wire})"); }   // R27: LANDING_QUALITY_MARK
+            else if (e[0] == "T" && e.Length >= 3) calls = p.Ops.OnThreatKill(MeOf(p), e[2], e.Length > 3 && int.TryParse(e[3], out var tz) ? tz : -1);   // #92: simulated missile kill at a threat range
             else if (e[0] == "K") calls = p.Ops.OnKill(MeOf(p), Now(), e.Length > 3 && int.TryParse(e[3], out var kc) ? kc : -1, e.Length > 4 && int.TryParse(e[4], out var kz) ? kz : -1);   // #56: fifth field = zone; R369: fourth field = coalition of the destroyed object (older mission: none)
             else if (e[0] == "F" && e.Length >= 4)   // Aerial refueling
             {
@@ -1021,7 +1022,7 @@ static partial class Program
     internal static bool WingChatter(double mhz, Pilot? p, string text) =>
         (WingFq.Any(f => Math.Abs(f - mhz) < 0.005) || p != null && Warbirds.Cry.TryGetValue(p.Unit, out var c) && Warbirds.Channel(c, mhz) == 3) && (p == null || p != Host() || WingCmd(Tower.Normalize(text), p.Callsign) == null);
 
-    static readonly string WingFile =Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Wing.txt");   // DcsTheatreControlHook.lua performs the radio menu item, reply as event "WING;result;par;msg"
+    static string WingFile => Path.Combine(Tmp, "DcsTheatreControl-Wing.txt");   // DcsTheatreControlHook.lua performs the radio menu item, reply as event "WING;result;par;msg"
 
     static readonly ManualResetEventSlim menuReply = new(false);
     /// Open: radio menu shown; Dialog: DCS shows one of its own dialogs instead of the main menu; Stage: fsm state of its tanker dialog ("-" none). null = unknown (old script, no answer).
@@ -1293,6 +1294,7 @@ static partial class Program
             {
                 var oc = p.Ops.Tick(MeOf(p), TrafficFor(p), Now(), awacs: p.Lead == null && On("awacs"), lead: p.Lead?.Ops).ToList();
                 if (p.Ops.Cmds.Count > 0) { foreach (var cm in p.Ops.Cmds.ToList()) AiCmd(cm); p.Ops.Cmds.Clear(); }   // J4: MARK / LASE / LASEOFF
+                foreach (var tc in p.Ops.ThreatCmds(p.Unit)) AiCmd(tc);   // #92: threat range hot/cold for this player
                 foreach (var c in oc) AwacsNote(p, c);
                 outq.AddRange(oc.Select(c => OpsTx(p, c)));
                 foreach (var c in oc.Where(c => c.Role == "AWACS" && Urgent.IsMatch(c.Text)))   // KF84: not tuned to AWACS -> repeat on Guard

@@ -26,7 +26,7 @@ public partial class Tower
         try
         {
             All = new List<Airfield> { k };
-            var (plans, cs, bad) = FlightPlans.Load("""
+            var (plans, cs, bad, _) = FlightPlans.Load("""
                 {
                   // comments and a trailing comma are fine
                   "callsigns": { "ENFIELD-1": "NORTH RANGES", "COLT-2": "NOPE" },
@@ -74,6 +74,36 @@ public partial class Tower
                 "#79 Übergabe am Ende des Abflugs an Nellis Control: " + J(ho));
             var back = w.OnTranscript("Kutaisi Approach, Enfield 11, checking in, inbound", Air(far, 5000), none, 900);
             Chk(back.Any(m => m.Text.Contains("cleared Apex recovery")), "#79 Rückweg: nach dem Wiedereinchecken die Recovery aus dem Flugplan: " + J(back));
+
+            // #79 (LtJaeger, 2026-12-10): own waypoints in the plan file / mission, no chart entry needed; bad entries are named
+            var zp = e.At(-e.Len - 30 * NM, -5 * NM);
+            var (_, _, pbad, ppts) = FlightPlans.Load($$"""{ "points": { "ZULU": [{{zp.X.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, {{zp.Z.ToString(System.Globalization.CultureInfo.InvariantCulture)}}], "YANKEE": "42°10.0'N 042°20.0'E", "XRAY": "somewhere" } }""");
+            Chk(ppts.Count == 2 && pbad is [var pb1] && pb1.Contains("XRAY"), "#79 Wegpunkte: 2 gültig, XRAY abgelehnt: " + string.Join(" | ", pbad));
+            Chk(FlightPlans.Parse("FYTTR..ZULU..*X*", k, k, All).Bad is ["ZULU"], "#79 ohne Wegpunktliste ist ZULU unbekannt");
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse($$"""{ "points": { "zulu": [{{zp.X.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, {{zp.Z.ToString(System.Globalization.CultureInfo.InvariantCulture)}}], "YANKEE": "42°10.0'N 042°20.0'E" }, "flightplans": { "WP": { "from": "Kutaisi", "route": "FYTTR..ZULU..YANKEE..*X*" } } }""").RootElement);
+            var wl = FlightPlans.Parse("FYTTR..ZULU..YANKEE..*X*", k, k, All);
+            var wr = FlightPlans.DepRoute(wl, k, All, "25");
+            Chk(wl.Bad.Length == 0 && wr?.Pts.Select(p => p.Fix).SequenceEqual(new[] { "ALPHA", "ZULU", "YANKEE" }) == true && Math.Abs(wr.Pts[1].X - zp.X) < 1 && Math.Abs(wr.Pts[1].Z - zp.Z) < 1,
+                "#79 Wegpunkte aus der Mission: Route über ZULU ([x, z]) und YANKEE (Breite/Länge) ohne Chart-Eintrag: " + string.Join(",", wl.Bad) + " / " + string.Join(",", wr?.Pts.Select(p => p.Fix) ?? Array.Empty<string>()));
+
+            // #79 (LtJaeger, 2026-12-12): handover block over several points, both spellings; VFR "at or below"
+            var hb = FlightPlans.Parse("FYTTR..BTY..*DOG-S..DOG-C..DOG-N..R-61*..BTY.APEX", k, k, All);
+            var hb2 = FlightPlans.Parse("FYTTR..BTY..*DOG-S*..*DOG-C*..*R-61*..BTY.APEX", k, k, All);
+            Chk(hb is { Hand: "DOG-S..DOG-C..DOG-N..R-61", Out: ["BTY"], Back: [], Recovery: "APEX", Bad: [] } && hb2 is { Hand: "DOG-S..DOG-C..R-61", Bad: [] }
+                && FlightPlans.Parse("FYTTR..*A*..BTY..*B*", k, k, All) is { Hand: "A", Back: ["BTY"], Bad: ["*B*"] },
+                $"#79 Übergabeblock: {hb.Hand} ({string.Join(",", hb.Bad)}) / {hb2.Hand} ({string.Join(",", hb2.Bad)})");
+            var (lp, _, lbad, _) = FlightPlans.Load("""{ "flightplans": { "V1": { "rules": "VFR", "from": "Kutaisi", "route": "BTY", "level": { "below": 100 } }, "V2": { "from": "Kutaisi", "route": "BTY", "level": "at or below 95" }, "V3": { "from": "Kutaisi", "route": "BTY", "level": "high" } } }""");
+            Chk(lp["V1"] is { Level: 100, Below: true } && lp["V2"] is { Level: 95, Below: true } && lp["V3"] is { Level: 0, Below: false } && lbad is [var lb1] && lb1.Contains("V3"),
+                "#79 Höhe \"at or below\": " + string.Join(" | ", lbad));
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "flightplans": { "LOW RANGE": { "rules": "VFR", "from": "Kutaisi", "route": "FYTTR..BTY..*R234*", "level": { "below": 100 } } } }""").RootElement);
+            var rv = Hold().OnTranscript("Kutaisi Ground, Enfield 11, request clearance, flight plan low range", G0(), none, 10);
+            Chk(rv.Any(m => m.Text.Contains("cleared VFR departure") && m.Text.Contains("maintain at or below 10000")), "#79 VFR-Freigabe mit \"at or below\": " + J(rv));
+
+            // #79 (LtJaeger, 2026-12-12): short radio names per plan
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "flightplans": { "KLSV-FLEX-DOGBONE-R61": { "from": "Kutaisi", "route": "BTY", "say": ["R61", "dogbone north"] }, "KLSV-FLEX-R61-DOGBONE": { "from": "Kutaisi", "route": "BTY", "say": "dogbone south" } } }""").RootElement);
+            Chk(FlightPlans.Named(Normalize("request clearance to R61, flight plan"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance, flight plan dogbone south"))?.Name == "KLSV-FLEX-R61-DOGBONE"
+                && FlightPlans.Named(Normalize("request clearance, flight plan dogbone north"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance to R 61 flight plan"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance to R61")) == null,
+                "#79 Kurznamen \"say\" für den Funk: " + Normalize("request clearance to R61, flight plan"));
         }
         finally { All = all0; FlightPlans.SetMission(null); FlightPlans.Active.Clear(); FlightPlans.Returning.Clear(); }
         if (err.Count > 0) throw new Exception("Flugpläne: " + string.Join(" / ", err));

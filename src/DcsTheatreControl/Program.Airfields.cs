@@ -12,9 +12,9 @@ namespace DcsTheatreControl;
 static partial class Program
 {
     // ------------------------------------------------------------ Airfields (data from the mission script, Kutaisi from the map)
-    static readonly string AirfieldFile = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Airfields.txt");
+    static string AirfieldFile => Path.Combine(Tmp, "DcsTheatreControl-Airfields.txt");
     static DateTime airfieldStamp;
-    static readonly string StandFile = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Stands.txt");   // stand names (DcsTheatreControlHook.lua)
+    static string StandFile => Path.Combine(Tmp, "DcsTheatreControl-Stands.txt");   // stand names (DcsTheatreControlHook.lua)
     static DateTime standStamp;
     /// Test modes (--selftest, --anflugtest, --mptest, --asr-test, --srs-test): only the repo airfields.txt. Otherwise a test read the airfield data of the
     /// running mission (Persian Gulf instead of Caucasus, different results depending on the last mission) and thereby overwrote the checked-in airfields.txt.

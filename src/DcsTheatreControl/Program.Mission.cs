@@ -12,7 +12,7 @@ namespace DcsTheatreControl;
 static partial class Program
 {
     // ------------------------------------------------------------ Mission data (KutaisiATC.lua -> %TMP%\DcsTheatreControl-State.txt)
-    static readonly string StateFile = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-State.txt");
+    static string StateFile => Path.Combine(Tmp, "DcsTheatreControl-State.txt");
     static DateTime stateStamp, stateTime = DateTime.MinValue;
     static bool lsoWarm;
     static List<Traffic> Ai = new();

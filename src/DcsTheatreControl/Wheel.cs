@@ -444,7 +444,7 @@ sealed class Wheel : Form
     /// #30: the wheel as a window in the game (WheelInGame "window"): DCS's own GUI from the hook (DcsTheatreControlHook.lua), so the headset shows it too.
     /// PNG named by its content in %TEMP%\DcsTheatreControl-Wheel (same wheel = same file, DCS loads each picture once), show.txt names the file and
     /// the size as a fraction of the screen height; no show.txt = closed.
-    internal static readonly string GameDir = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Wheel");
+    internal static string GameDir => Path.Combine(Program.Tmp, "DcsTheatreControl-Wheel");
     internal static void ToGame(byte[]? png, double size)
     {
         var show = Path.Combine(GameDir, "show.txt");
@@ -528,7 +528,7 @@ sealed class Wheel : Form
             return;
         }
         Close2($"Auswahl {i + 1} {it.Label}");
-        if (it.Text == "settings") { AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--settings") { UseShellExecute = false, CreateNoWindow = true }); return; }   // Settings window (own process, the app takes over on saving)
+        if (it.Text == "settings") { AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--settings" + (Program.Instance != "" ? " --instance " + Program.Instance : "")) { UseShellExecute = false, CreateNoWindow = true }); return; }   // Settings window (own process, the app takes over on saving)
         if (it.Text != null) Task.Run(() => Program.Guard("Funkrad", () => send(it.Text)));
     }
 

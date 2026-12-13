@@ -95,6 +95,7 @@
   "Atis": true,      // ATIS-Dauersendung für Plätze mit Spielern im Umkreis von 40 NM
   "RunwayLights": "silent",   // Bahnbefeuerung nachts über das DCS-Theatre-Control-Menü: "silent" (Platz bleibt stumm), "dcs" (DCS-Lotse antwortet 15 s hörbar), "off"
   "AssignParkingSpot": true,   // false = Ground nennt nach der Landung nur die Rampe aus charts.jsonc ("taxi to Ramp West via ..."), keinen Stellplatz; du parkst, wo du willst. Plätze ohne benannte Rampe bekommen weiter einen Stellplatz
+  "AirspaceTerms": "auto",   // Luftraum-Wortlaut: "auto" = FAA ("Delta airspace", Lotse sagt das Verlassen an) auf Nevada/Marianas, sonst ICAO "control zone"; "faa"; "icao". Pro Platz: "airspace" in charts.jsonc
   "AirspaceWatch": true,   // Kontrollzonen überwachen (Einflug ohne Kontakt wird angerufen) und Verstöße ansagen ("possible pilot deviation", z. B. Start ohne Freigabe) und ins Debriefing; false = nur Sicherheitswarnungen
   "FinalInterceptNm": 0,   // Anflug: Approach lässt den Endanflug mindestens so viele NM vor der Schwelle (Sicht/Overhead: vor Initial) erreichen und übergibt dort an den Tower; 0 = Standard (ca. 8-10 NM, Sicht 4 NM vor Initial), z. B. 15 für Große wie die C-130, höchstens 30
   "AltimeterUnit": "auto",   // Höhenmesser-Einstellung im Funk: "auto" (nach eigenem Flugzeugtyp: westliche Typen "altimeter two niner niner two" in inHg, sonst "QNH one zero one three" in hPa; ATIS nennt beides), "hpa", "inhg"

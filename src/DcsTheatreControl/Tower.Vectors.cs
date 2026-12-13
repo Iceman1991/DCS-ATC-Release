@@ -765,6 +765,11 @@ public partial class Tower
         bool told = practice && goFt > 0;
         (missAt, missFt, lastGa) = (now, told ? goFt : Math.Max(ClimbFt(Runway), Math.Ceiling(IndFt(t) / 1000) * 1000), now);
         goFt = 0; dueAt = -1;   // Reporting duty: check-in with Approach due from now (#9)
+        if (!told && PubMissed is { } pm)   // #91: published missed approach
+        {
+            missFt = pm.Missed.Select(p => p.Cross == "between" ? p.Ft2 : p.Ft).Where(f => f > 0).DefaultIfEmpty(missFt).Max();
+            return Say($"{Cs()}, {pre} Fly the published missed approach, contact {Contact("Approach")}.", "Tower");
+        }
         return Say(told ? $"{Cs()}, contact {Contact("Approach")}." : $"{Cs()}, {pre} Fly runway heading, climb and maintain {AltNum(missFt)}, contact {Contact("Approach")}.", "Tower");
     }
     double dueAt = -1;   // Reporting duty (#8–#12): since when reminded of the mandatory report, -1 = not yet, MaxValue = consequence drawn
@@ -781,6 +786,12 @@ public partial class Tower
     List<Msg> MissedVec(Telemetry t, double now)
     {
         missAt = -1;
+        if (PubMissed is { } pm)   // #91: published missed approach: no vectors, the hold at its end as published
+        {
+            var hp = pm.Missed.LastOrDefault(p => p.HoldIn != null) ?? pm.Missed[^1];
+            pubFlown = null; nav = null; vec = null;
+            return Say($"{Cs()}, {F.StationOf("Approach")}, {OneOf("identified", "radar contact")}. Continue published missed approach, {(hp.HoldIn != null ? $"hold at {Airfield.SayName(hp.Fix)} as published" : $"proceed {Airfield.SayName(hp.Fix)}")}, maintain {AltNum(missFt)}, say intentions.", "Approach");
+        }
         var v = Cap(StartVectors(t, true, now, missFt));
         return Say($"{Cs()}, {F.StationOf("Approach")}, {OneOf("identified", "radar contact")}. {v}{(stayPattern ? "" : " Say intentions.")}", "Approach");
     }

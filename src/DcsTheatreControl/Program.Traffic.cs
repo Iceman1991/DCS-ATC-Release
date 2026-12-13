@@ -34,7 +34,8 @@ static partial class Program
         foreach (var fld in Fields.Where(f => !f.HasTerrain && f.Id > 0).Append(Airfield.Map).Where(f => f != Airfield.Map ? !f.HasTerrain : f.Name != Airfield.Theatre)) TerrainOf(fld);
     }
     /// Where TerrainOf reads from: the temp folder of the running app; --anflugtest points it at the committed snapshot tests\terrain.
-    static string TerrainDir = Path.GetTempPath();
+    static string? terrainDir;
+    static string TerrainDir { get => terrainDir ?? Tmp; set => terrainDir = value; }
     static bool TerrainOf(Airfield fld)
     {
         var file = Path.Combine(TerrainDir, $"DcsTheatreControl-Terrain-{Airfield.Theatre}-{(fld == Airfield.Map ? "map" : fld.Id)}.txt");   // map: coarse grid of the whole map (V15)

@@ -204,3 +204,33 @@ local withR, withoutR = stands(true), stands(false)
 check(withR == 'M;PersianGulf|S;4;3;F 3|R;4;126500000;251100000;38900000;4300000|', 'R-Zeile mit allen Frequenzen, S-Zeilen wie bisher: ' .. withR)
 check(withoutR == 'M;PersianGulf|S;4;3;F 3|', 'ohne getATCradiosData keine R-Zeile, S-Zeilen da: ' .. withoutR)
 print('OK   Hook Platzfrequenzen: R-Zeile je Platz aus DCS.getATCradiosData, ohne die Funktion nur S-Zeilen')
+-- Killg0re NL (Discord): several server instances at once. instance = "server 2!" in DcsTheatreControlOptions.lua of this instance -> exchange folder %TMP%\DcsTheatreControl-server2
+-- (session file there) and the app started with "--instance server2"; without it as before
+do
+  local opt = tmp .. '\\Scripts\\DcsTheatreControl\\DcsTheatreControlOptions.lua'
+  local pathTxt = tmp .. '\\Scripts\\DcsTheatreControl\\DcsTheatreControlPath.txt'
+  local function put(f, s) local h = assert(io.open(f, 'w')) h:write(s) h:close() end
+  put(opt, 'return { crew = false, instance = "server 2!" }')
+  put(pathTxt, 'C:\\DCSTC\\DcsTheatreControl.exe\n')
+  local ex, made, mk, at, exe0 = {}, {}, lfs.mkdir, lfs.attributes, os.execute
+  lfs.mkdir = function(d) made[#made + 1] = d end
+  lfs.attributes = function(p) return p == 'C:\\DCSTC\\DcsTheatreControl.exe' and {} or nil end
+  os.execute = function(c) ex[#ex + 1] = c end
+  local idir = tmp .. '\\DcsTheatreControl-server2'
+  os.execute = exe0; os.execute('mkdir "' .. idir .. '" 2>nul'); os.execute = function(c) ex[#ex + 1] = c end
+  dofile(hook)
+  pcall(cb.onSimulationStart)
+  local h = io.open(idir .. '\\DcsTheatreControl-Session.txt')
+  local s = h and h:read('*a') or ''
+  if h then h:close() end
+  local start = ex[#ex] or ''
+  check(made[1] == idir and s ~= '' and start:find('" --auto --instance server2', 1, true) ~= nil, 'Instanz: Ordner ' .. tostring(made[1]) .. ', Session "' .. s .. '", Start ' .. start)
+  put(opt, 'return { crew = false }')
+  ex = {}
+  dofile(hook)
+  pcall(cb.onSimulationStart)
+  check((ex[#ex] or ''):find('--auto"?$') ~= nil or (ex[#ex] or ''):sub(-6) == '--auto', 'ohne Instanz: Start ohne --instance: ' .. tostring(ex[#ex]))
+  os.remove(opt); os.remove(pathTxt)
+  lfs.mkdir, lfs.attributes, os.execute = mk, at, exe0
+  print('OK   Hook Instanz: eigener Austauschordner und --instance beim Start')
+end

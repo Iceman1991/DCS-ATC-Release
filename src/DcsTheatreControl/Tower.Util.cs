@@ -33,6 +33,14 @@ public partial class Tower
 
     public bool OnRunwayPos(double x, double z, double halfWidth = 30, double beyond = 50) => F.OnRunway(x, z, halfWidth, beyond);
 
+    /// #90 (rmac7664): airspace words. ICAO "control zone" / "the Kutaisi control zone" / "clear of the zone"; FAA (AIM 3-2, JO 7110.65 7-8/7-9) "Delta airspace" / "Nellis Delta airspace" / "clear of the Delta".
+    bool Faa => F.Faa;
+    string Zone => Faa ? $"{F.ClassWord} airspace" : "the control zone";
+    string ZoneOf => Faa ? $"{F.Name.Replace('-', ' ')} {F.ClassWord} airspace" : $"the {F.Name.Replace('-', ' ')} control zone";
+    string ClearOfZone => Faa ? $"clear of the {F.ClassWord}" : "clear of the zone";
+    /// #90: pilot's exit report in FAA words, also on ICAO fields: "clear of the Delta", "leaving the Delta", "leaving (Nellis) Delta airspace".
+    const string FaaZoneOut = @"(?:leaving|left|clear of|exiting) (?:the )?(?:(?:delta|charlie|bravo|echo)\b|\w+ (?:delta|charlie|bravo|echo) airspace)";
+
     /// The occupied runway (name of the landing direction) or null: the active one if occupied, otherwise the direction by heading (A38).
     string? RunwayAt(double x, double z, double hdgDeg, string active)
     {

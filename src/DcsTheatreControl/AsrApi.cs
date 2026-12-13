@@ -80,7 +80,7 @@ static class AsrApi
             }
         }) { IsBackground = true };
         srv.Start();
-        var wav = Path.Combine(Path.GetTempPath(), "dcstc-asrapi.wav");
+        var wav = Path.Combine(Program.Tmp, "dcstc-asrapi.wav");
         File.WriteAllBytes(wav, new byte[] { 82, 73, 70, 70, 1, 2, 3, 4 });
         try
         {

@@ -178,7 +178,7 @@ static class AsrServer
             }
         }) { IsBackground = true };
         srv.Start();
-        var wav = Path.Combine(Path.GetTempPath(), "dcstc-asrserver.wav");
+        var wav = Path.Combine(Program.Tmp, "dcstc-asrserver.wav");
         using (var w = new WaveFileWriter(wav, new WaveFormat(16000, 16, 1))) w.WriteSamples(new short[1600], 0, 1600);
         try
         {

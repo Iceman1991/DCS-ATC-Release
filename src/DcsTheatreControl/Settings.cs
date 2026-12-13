@@ -43,7 +43,7 @@ static class Settings
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        foreach (var f in new[] { "atc-log.txt", "atc-debug.txt", "config.jsonc", "frequencies.jsonc", "modules.txt" }) Add(f);
+        foreach (var f in new[] { Program.InstanceFile("atc-log.txt"), Program.InstanceFile("atc-debug.txt"), Program.InstanceFile("config.jsonc"), "frequencies.jsonc", "modules.txt" }) Add(f);
         foreach (var d in new[] { dir, Path.Combine(dir, "charts") })
             if (Directory.Exists(d))
                 foreach (var f in Directory.GetFiles(d, "charts*.jsonc")) Add(Path.GetRelativePath(dir, f));
@@ -59,7 +59,7 @@ static class Settings
     {
         try
         {
-            using var fs = new FileStream(Path.Combine(dir, "atc-log.txt"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var fs = new FileStream(Path.Combine(dir, Program.InstanceFile("atc-log.txt")), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             return new StreamReader(fs).ReadToEnd();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }

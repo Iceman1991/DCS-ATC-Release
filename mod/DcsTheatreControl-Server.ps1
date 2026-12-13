@@ -5,6 +5,7 @@
 #   -Lang, -Modules, -Version: written to the instance like the player PC (F10 menu language, modules, update check of the hook)
 # The line in the server's MissionScripting.lua loads the mission script only where the file is, so removing the files switches an instance off.
 # DcsTheatreControlOptions.lua stays on removal (the server owner's settings) and is never overwritten.
+# Several instances: every instance after the first gets instance = "<folder name>" in its options (own app per instance), unless it already has an instance line.
 param([string]$App, [string]$Install = '', [string]$Remove = '', [string]$Lang = 'en', [string]$Modules = '', [string]$Version = '')
 $ErrorActionPreference = 'Stop'
 function List($s) { @($s -split '\|' | ForEach-Object { $_.Trim().TrimEnd('\', '/') } | Where-Object { $_ } | Select-Object -Unique) }
@@ -25,7 +26,16 @@ foreach ($d in $ins) {
     New-Item -ItemType Directory -Force $s, $h | Out-Null
     Copy-Item -LiteralPath (Join-Path $App 'server\DcsTheatreControlHook.lua') -Destination $h -Force
     Copy-Item -LiteralPath (Join-Path $App 'server\DcsTheatreControlMission.lua') -Destination $s -Force
-    if (-not (Test-Path -LiteralPath (Join-Path $s 'DcsTheatreControlOptions.lua'))) { Copy-Item -LiteralPath (Join-Path $App 'server\DcsTheatreControlOptions.lua') -Destination $s }
+    $o = Join-Path $s 'DcsTheatreControlOptions.lua'
+    if (-not (Test-Path -LiteralPath $o)) { Copy-Item -LiteralPath (Join-Path $App 'server\DcsTheatreControlOptions.lua') -Destination $s }
+    if ($ins.IndexOf($d) -gt 0) {   # several instances run at once: each one after the first needs its own name (DCS.server2 -> server2)
+        $t = [IO.File]::ReadAllText($o)
+        $n = ((Split-Path $d -Leaf) -replace '^DCS\.', '') -replace '[^A-Za-z0-9_-]', ''
+        if (-not $n) { $n = 'server' + ($ins.IndexOf($d) + 1) }
+        if ($t -notmatch '(?m)^\s*instance\s*=' -and $t -match '(?m)^return\s*\{[ \t]*\r?$') {
+            [IO.File]::WriteAllText($o, ([regex]'(?m)^return\s*\{[ \t]*(\r?)$').Replace($t, "return {`$1`n  instance = `"$n`", -- set by setup: several server instances, each gets its own DCS Theatre Control`$1", 1), $ansi)
+        }
+    }
     [IO.File]::WriteAllText((Join-Path $s 'DcsTheatreControlPath.txt'), (Join-Path $App 'DcsTheatreControl.exe'), $ansi)
     [IO.File]::WriteAllText((Join-Path $s 'DcsTheatreControlVersion.txt'), $Version, $ansi)
     [IO.File]::WriteAllText((Join-Path $s 'DcsTheatreControlLang.txt'), $Lang, $ansi)

@@ -67,6 +67,15 @@ public class Airfield
     public Dictionary<string, (double X, double Z)> Crp = new();   // Compulsory reporting points (map only)
     public Ramp[] Ramps = Array.Empty<Ramp>();
     public string Icao = "";   // #32: chart "icao" (built in for the Caucasus), destination by ICAO code ("request IFR clearance to Echo Tango Mike November")
+    /// #90 (rmac7664): airspace around the field. chart "airspace": "B", "C", "D" or "E" = FAA class (Tower says "Nellis Delta airspace", the controller calls the exit),
+    /// "CTR" = ICAO control zone. Without it: config AirspaceTerms ("auto" = FAA class D on the US maps Nevada and Marianas, ICAO elsewhere; "faa"; "icao").
+    public string? AirspaceSet;
+    public static readonly string[] UsMaps = { "Nevada", "MarianaIslands" };
+    public string Airspace => AirspaceSet is "B" or "C" or "D" or "E" ? AirspaceSet : AirspaceSet == "CTR" ? ""
+        : (Program.Cfg.AirspaceTerms ?? "auto").ToLowerInvariant() switch { "faa" => "D", "icao" => "", _ => UsMaps.Contains(Theatre) ? "D" : "" };
+    public bool Faa => Airspace != "";
+    /// "Delta" / "Charlie" / "Bravo" / "Echo"; "" = ICAO.
+    public string ClassWord => Airspace switch { "B" => "Bravo", "C" => "Charlie", "D" => "Delta", "E" => "Echo", _ => "" };
     public bool RampOnly;   // forum (Lt_Jaeger): chart "ground": { "ramp_only": true }: after landing Ground names only the ramp here, no stand (all airfields: config AssignParkingSpot false)
     public Rollnetz? Net;                     // DCS taxi network (Rollnetz.LoadAll, from the user's DCS installation), null = none
     public Rollnetz? TaxiNet;                 // Developer request 2026-11-27: network of every airfield (also uncharted ones), only for RunwayTaxi; Net stays charted-only
@@ -378,6 +387,8 @@ public class Airfield
         static Dictionary<string, string> Strs(JsonElement e, string key) =>
             e.TryGetProperty(key, out var v) ? v.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!) : new();
         if (a.TryGetProperty("icao", out var ic)) Icao = ic.GetString()!.Trim().ToUpperInvariant();
+        if (a.TryGetProperty("airspace", out var asp))
+            AirspaceSet = asp.GetString()!.Trim().ToUpperInvariant() is var av && av is "B" or "C" or "D" or "E" or "CTR" ? av : throw new FormatException($"{Name}: \"airspace\": \"{asp.GetString()}\" (B, C, D, E or CTR)");
         if (a.TryGetProperty("pattern_ft", out var p)) PatternFt = p.GetDouble();
         if (a.TryGetProperty("arrdep_max_ft", out var m)) MaxFt = m.GetDouble();
         if (a.TryGetProperty("ctr_top_ft", out var ct)) ctrTopFt = ct.GetDouble();
@@ -466,10 +477,67 @@ public class Airfield
         if (a.TryGetProperty("ground", out g) && g.TryGetProperty("stands", out var stands))
             foreach (var s in stands.EnumerateArray())
                 if (s.GetProperty("dcs").GetString() is { } dn && s.GetProperty("chart").GetString() is { } cn && dn.All(char.IsAsciiDigit) && !cn.Contains('-')) StandChart[dn] = cn;
+        if (a.TryGetProperty("approaches", out var aps)) ParseApproaches(aps);
         return this;
     }
 
+    /// #91 (rmac7664): published instrument approach point. Cross/Ft/Ft2 as in routes; Faf = final approach fix, Map = missed approach point; HoldIn = inbound course of the published hold (magnetic), null = none.
+    public record ApPt(string Fix, double X, double Z, double Ft, string Cross, double Ft2, bool Faf = false, bool Map = false, double? HoldIn = null, string HoldTurn = "right");
+    /// #91: published approach (charts.jsonc "approaches"): runways, type (TACAN, VOR, NDB, RNAV), spoken names, IAF, the points to the MAP, the missed approach. Stage 1: arc and heading legs are skipped (the pilot flies them from the plate).
+    public record Appr(string Name, string[] Rwy, string Type, string[] Say, ApPt Iaf, ApPt[] Pts, ApPt[] Missed)
+    {
+        /// Final approach fix: the "faf" point, otherwise the last point before the MAP, otherwise the IAF.
+        public ApPt Faf => Pts.FirstOrDefault(p => p.Faf) ?? Pts.TakeWhile(p => !p.Map).LastOrDefault() ?? Iaf;
+    }
+    public Dictionary<string, Appr> Approaches = new(StringComparer.OrdinalIgnoreCase);
+
+    internal void ParseApproaches(JsonElement aps)
+    {
+        (double X, double Z)? Known(string fix)
+        {
+            if (Crp.FirstOrDefault(c => c.Key.Equals(fix, StringComparison.OrdinalIgnoreCase)) is { Key: not null } c) return c.Value;
+            foreach (var r in Routes.Values.Concat(Departures.Values))
+                if (r.Pts.FirstOrDefault(q => q.Fix.TrimStart('_').Equals(fix, StringComparison.OrdinalIgnoreCase) && q.Cross != "hdg") is { Fix: not null } q) return (q.X, q.Z);
+            if (Holds.FirstOrDefault(h => h.Key.Equals(fix, StringComparison.OrdinalIgnoreCase)) is { Key: not null } h) return (h.Value.X, h.Value.Z);
+            foreach (var ap in Approaches.Values)
+                if (ap.Pts.Concat(ap.Missed).Append(ap.Iaf).FirstOrDefault(q => q.Fix.Equals(fix, StringComparison.OrdinalIgnoreCase)) is { } q) return (q.X, q.Z);
+            return null;
+        }
+        foreach (var ae in aps.EnumerateObject())
+        {
+            var where = $"{Name} approach {ae.Name}";
+            ApPt? Pt(JsonElement p)
+            {
+                if (!p.TryGetProperty("fix", out var fj)) return null;   // stage 1: arc / heading legs are flown from the plate
+                var fix = fj.GetString()!.Trim();
+                var (x, z) = p.TryGetProperty("pos", out var pj) ? Pos(pj, fix) : Known(fix) ?? throw new FormatException($"{where}: fix \"{fix}\" has no \"pos\" and is no point of this airfield's chart");
+                var (cross, ft, ft2) = p.TryGetProperty("above", out var lo) && p.TryGetProperty("below", out var hi) ? ("between", lo.GetDouble(), hi.GetDouble())
+                    : p.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.Number ? ("at", at.GetDouble(), 0.0)
+                    : p.TryGetProperty("above", out lo) ? ("at or above", lo.GetDouble(), 0.0) : p.TryGetProperty("below", out hi) ? ("at or below", hi.GetDouble(), 0.0) : ("", 0.0, 0.0);
+                double? hin = null; var turn = "right";
+                if (p.TryGetProperty("hold", out var hj))
+                {
+                    if (hj.ValueKind == JsonValueKind.Object) { if (hj.TryGetProperty("inbound", out var ib)) hin = ib.GetDouble(); if (hj.TryGetProperty("turn", out var tj)) turn = tj.GetString() == "left" ? "left" : "right"; }
+                    else if (hj.ValueKind == JsonValueKind.True) hin = -1;   // published hold, course on the plate
+                }
+                return new ApPt(fix, x, z, ft, cross, ft2, p.TryGetProperty("faf", out var fa) && fa.ValueKind == JsonValueKind.True, p.TryGetProperty("map", out var mp) && mp.ValueKind == JsonValueKind.True, hin, turn);
+            }
+            var o = ae.Value;
+            var rws = o.TryGetProperty("rwy", out var rj) ? rj.EnumerateArray().Select(v => v.GetString()!).ToArray() : throw new FormatException($"{where}: \"rwy\" missing");
+            if (Ends.Count > 0 && rws.FirstOrDefault(r => Ends.All(e => e.Name != r)) is { } br) throw new FormatException($"{where}: runway \"{br}\" ({string.Join(", ", Ends.Select(e => e.Name))})");
+            var iaf = o.TryGetProperty("iaf", out var ij) ? Pt(ij) : null;
+            var pts = o.TryGetProperty("pts", out var pj2) ? pj2.EnumerateArray().Select(Pt).OfType<ApPt>().ToArray() : Array.Empty<ApPt>();
+            if (iaf == null && pts.Length == 0) throw new FormatException($"{where}: needs \"iaf\" or \"pts\"");
+            iaf ??= pts[0];
+            var mis = o.TryGetProperty("missed", out var mj) ? mj.EnumerateArray().Select(Pt).OfType<ApPt>().ToArray() : Array.Empty<ApPt>();
+            var type = o.TryGetProperty("type", out var tj2) ? tj2.GetString()!.Trim().ToUpperInvariant() : Regex.Match(ae.Name.ToUpperInvariant(), @"TACAN|VOR|NDB|RNAV|GPS|LOC").Value;
+            var say = o.TryGetProperty("say", out var sj) ? (sj.ValueKind == JsonValueKind.Array ? sj.EnumerateArray().Select(v => v.GetString()!).ToArray() : new[] { sj.GetString()! }) : Array.Empty<string>();
+            Approaches[ae.Name] = new Appr(ae.Name, rws, type, say, iaf, pts, mis);
+        }
+    }
+
     /// Point as printed ("42°15.924'N 042°30.086'E") or DCS [x, z].
+    internal static (double X, double Z) PointPos(JsonElement v, string what = "") => Pos(v, what);   // #79: flight plan waypoints
     static (double X, double Z) Pos(JsonElement v, string what = "")   // what: name of the point for the error message (F7)
     {
         if (v.ValueKind == JsonValueKind.Array) return (v[0].GetDouble(), v[1].GetDouble());

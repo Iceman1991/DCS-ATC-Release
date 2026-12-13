@@ -4,7 +4,11 @@
 --  Fellow players: DcsTheatreControl.exe puts wheel requests into %TMP%\DcsTheatreControl-Chat\*.txt, this hook sends them as chat "ATC>..." to the host.
 --  Host:       intercepts "ATC>..." (nobody sees it) and files the request for DcsTheatreControl.exe (%TMP%\DcsTheatreControl-Menu\*.txt, "@player|text").
 local lfs = require('lfs')
-local tmp = os.getenv('TMP') or os.getenv('TEMP') or ''
+-- Several DCS server instances on one PC at the same time: instance = "server2" in DcsTheatreControlOptions.lua of an instance gives it its own exchange folder
+-- %TMP%\DcsTheatreControl-server2 and its own app ("--instance server2"); without it everything stays in %TMP% (one instance).
+local inst = (function() local ok, o = pcall(function() return loadfile(lfs.writedir() .. 'Scripts\\DcsTheatreControl\\DcsTheatreControlOptions.lua')() end) return ok and type(o) == 'table' and type(o.instance) == 'string' and (o.instance:gsub('[^A-Za-z0-9_%-]', '')) or '' end)()
+local tmp = (os.getenv('TMP') or os.getenv('TEMP') or '') .. (inst ~= '' and '\\DcsTheatreControl-' .. inst or '')
+if inst ~= '' then lfs.mkdir(tmp) end
 local outDir, inDir = tmp .. '\\DcsTheatreControl-Chat', tmp .. '\\DcsTheatreControl-Menu'   -- '\\' required: Lua 5.1 turns '\D' into just 'D'
 local n, nextPoll = 0, 0
 local cb = {}
@@ -105,7 +109,7 @@ function cb.onSimulationStart()
   local exe = h and h:read('*l')
   if h then h:close() end
   if exe and exe ~= '' and lfs.attributes(exe) then   -- if it is already running, the second one exits immediately
-    os.execute('start "DCS Theatre Control" /min "' .. exe .. '" --auto')
+    os.execute('start "DCS Theatre Control" /min "' .. exe .. '" --auto' .. (inst ~= '' and ' --instance ' .. inst or ''))
   end
 end
 

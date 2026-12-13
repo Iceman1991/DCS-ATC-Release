@@ -8,16 +8,19 @@ namespace DcsTheatreControl;
 /// Route string in dot notation: "FLEX.FYTTR..BTY..*RANGE*..BTY.APEX"
 ///   single dot inside the first group = departure procedure of the from airfield (the last one the chart knows is flown, the other names are transitions),
 ///   single dot inside the last group = recovery of the to airfield (the last one the chart knows), the names before it are transition fixes,
-///   ".." = direct leg to the next fix, "*NAME*" = handover marker: control goes to the agency there and comes back when the pilot checks in again.
+///   ".." = direct leg to the next fix, "*NAME*" = handover marker: control goes to the agency there and comes back when the pilot checks in again;
+///   "*A..B..C*" (or "*A*..*B*..*C*") = handover block: everything between the stars is flown under the agency.
 /// Sources: flightplans.jsonc next to config.jsonc and, with priority, DCSTC_CONFIG.FlightPlans of the mission. Same format in both: { "callsigns": { "SPEAR-6": "NORTH RANGES" }, "flightplans": { … } }.
 static class FlightPlans
 {
-    public record Plan(string Name, string Rules, string From, string To, string Route, int Level, string Agency, double AgencyFreq, string[] Tankers);
+    public record Plan(string Name, string Rules, string From, string To, string Route, int Level, string Agency, double AgencyFreq, string[] Tankers, bool Below = false, string[]? Say = null);
     /// Parsed route: departure (chart name or null), fixes flown after it up to the handover marker, marker name, fixes after the handover, recovery, its transition fixes; Bad = names no chart knows.
     public record Leg(string? Departure, string[] Out, string? Hand, string[] Back, string? Recovery, string[] RecFixes, string[] Bad);
 
     static Dictionary<string, Plan> filePlans = new(StringComparer.OrdinalIgnoreCase), missionPlans = new(StringComparer.OrdinalIgnoreCase);
     static Dictionary<string, string> fileCs = new(StringComparer.OrdinalIgnoreCase), missionCs = new(StringComparer.OrdinalIgnoreCase);
+    /// #79 (LtJaeger, 2026-12-10): own waypoints of the plans ("points": { "BTY": "36°48.0'N 116°44.9'W" } or [x, z]), so a route point needs no chart entry; mission first, they win over chart points of the same name.
+    static Dictionary<string, JsonElement> filePts = new(StringComparer.OrdinalIgnoreCase), missionPts = new(StringComparer.OrdinalIgnoreCase);
     static DateTime fileAt;
     /// Plan a pilot was cleared with (key: callsign as the tower knows it), for the handover and the return leg at any airfield.
     public static readonly Dictionary<string, (Plan Plan, Leg Leg)> Active = new(StringComparer.OrdinalIgnoreCase);
@@ -44,8 +47,8 @@ static class FlightPlans
             var at = File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue;
             if (at == fileAt) return;
             fileAt = at;
-            var (p, c, bad) = at == DateTime.MinValue ? (new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new List<string>()) : Load(File.ReadAllText(FilePath));
-            (filePlans, fileCs) = (p, c);
+            var (p, c, bad, pt) = at == DateTime.MinValue ? (new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new List<string>(), new(StringComparer.OrdinalIgnoreCase)) : Load(File.ReadAllText(FilePath));
+            (filePlans, fileCs, filePts) = (p, c, pt);
             foreach (var b in bad) log("[ATC] flightplans.jsonc: " + b);
             if (p.Count > 0) log($"[ATC] flightplans.jsonc: {p.Count} flight plan(s): {string.Join(", ", p.Keys)}");
         }
@@ -55,22 +58,23 @@ static class FlightPlans
     /// Mission plans (DCSTC_CONFIG.FlightPlans), null = none; they win over the file.
     public static List<string> SetMission(JsonElement? root)
     {
-        if (root is not { } r) { missionPlans = new(StringComparer.OrdinalIgnoreCase); missionCs = new(StringComparer.OrdinalIgnoreCase); return new(); }
-        var (p, c, bad) = Load(r);
-        (missionPlans, missionCs) = (p, c);
+        if (root is not { } r) { missionPlans = new(StringComparer.OrdinalIgnoreCase); missionCs = new(StringComparer.OrdinalIgnoreCase); missionPts = new(StringComparer.OrdinalIgnoreCase); return new(); }
+        var (p, c, bad, pt) = Load(r);
+        (missionPlans, missionCs, missionPts) = (p, c, pt);
         return bad;
     }
 
-    public static (Dictionary<string, Plan>, Dictionary<string, string>, List<string>) Load(string json)
+    public static (Dictionary<string, Plan>, Dictionary<string, string>, List<string>, Dictionary<string, JsonElement>) Load(string json)
     {
         try { using var d = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }); return Load(d.RootElement.Clone()); }
-        catch (JsonException e) { return (new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new() { $"not valid JSON ({e.Message.Split('.')[0]}), no flight plans" }); }
+        catch (JsonException e) { return (new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new() { $"not valid JSON ({e.Message.Split('.')[0]}), no flight plans" }, new(StringComparer.OrdinalIgnoreCase)); }
     }
 
-    public static (Dictionary<string, Plan>, Dictionary<string, string>, List<string>) Load(JsonElement root)
+    public static (Dictionary<string, Plan>, Dictionary<string, string>, List<string>, Dictionary<string, JsonElement>) Load(JsonElement root)
     {
         var (plans, cs, bad) = (new Dictionary<string, Plan>(StringComparer.OrdinalIgnoreCase), new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), new List<string>());
-        if (root.ValueKind != JsonValueKind.Object) { bad.Add("not { \"flightplans\": { … } }, ignored"); return (plans, cs, bad); }
+        var pts = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        if (root.ValueKind != JsonValueKind.Object) { bad.Add("not { \"flightplans\": { … } }, ignored"); return (plans, cs, bad, pts); }
         static string S(JsonElement o, string k) => o.EnumerateObject().FirstOrDefault(x => x.Name.Equals(k, StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.String } v ? v.GetString()!.Trim() : "";
         static double D(JsonElement o, string k) => o.EnumerateObject().FirstOrDefault(x => x.Name.Equals(k, StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.Number } v ? v.GetDouble() : 0;
         foreach (var top in root.EnumerateObject())
@@ -83,33 +87,54 @@ static class FlightPlans
                     var rules = S(o, "rules").ToUpperInvariant();
                     if (rules is not ("" or "IFR" or "VFR")) { bad.Add($"flight plan \"{e.Name}\": rules \"{rules}\" is not IFR or VFR, ignored"); rules = ""; }
                     var lvl = D(o, "level");
+                    // #79 (LtJaeger, 2026-12-12): VFR "at or below": "level": { "below": 100 } or "level": "below 100"
+                    var below = false;
+                    if (o.EnumerateObject().FirstOrDefault(x => x.Name.Equals("level", StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.Object or JsonValueKind.String } lv)
+                    {
+                        var bm = lv.ValueKind == JsonValueKind.String ? Regex.Match(lv.GetString()!, @"^\s*(?:at\s+or\s+)?below\s+(\d+)\s*$", RegexOptions.IgnoreCase) : null;
+                        if (lv.ValueKind == JsonValueKind.Object && D(lv, "below") is > 0 and var bv) (lvl, below) = (bv, true);
+                        else if (bm is { Success: true }) (lvl, below) = (double.Parse(bm.Groups[1].Value, CultureInfo.InvariantCulture), true);
+                        else bad.Add($"flight plan \"{e.Name}\": level {lv.GetRawText()} (flight level like 190, or {{ \"below\": 100 }}), ignored");
+                    }
                     if (lvl is < 0 or > 600) { bad.Add($"flight plan \"{e.Name}\": level {lvl} (flight level, e.g. 190), ignored"); lvl = 0; }
                     var fq = D(o, "handover_freq");
                     if (fq != 0 && fq is < 30 or > 400) { bad.Add($"flight plan \"{e.Name}\": handover_freq {fq} not 30–400 MHz, ignored"); fq = 0; }
                     var tk = o.EnumerateObject().FirstOrDefault(x => x.Name.Equals("tankers", StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.Array } ta
                         ? ta.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : Array.Empty<string>();
-                    plans[e.Name.Trim()] = new Plan(e.Name.Trim(), rules, S(o, "from"), S(o, "to"), Regex.Replace(S(o, "route"), @"\s+", ""), (int)lvl, S(o, "handover_agency"), fq, tk);
+                    plans[e.Name.Trim()] = new Plan(e.Name.Trim(), rules, S(o, "from"), S(o, "to"), Regex.Replace(S(o, "route"), @"\s+", ""), (int)lvl, S(o, "handover_agency"), fq, tk, below,
+                        o.EnumerateObject().FirstOrDefault(x => x.Name.Equals("say", StringComparison.OrdinalIgnoreCase)).Value is { ValueKind: JsonValueKind.Array or JsonValueKind.String } sv
+                            ? (sv.ValueKind == JsonValueKind.String ? new[] { sv.GetString()! } : sv.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray()) : null);
                 }
             else if (top.Name.Equals("callsigns", StringComparison.OrdinalIgnoreCase) && top.Value.ValueKind == JsonValueKind.Object)
                 foreach (var e in top.Value.EnumerateObject())
                     if (e.Value.ValueKind == JsonValueKind.String) cs[e.Name.Trim()] = e.Value.GetString()!.Trim(); else bad.Add($"callsign \"{e.Name}\": not a flight plan name, ignored");
-            else bad.Add($"unknown key \"{top.Name}\" (callsigns, flightplans), ignored");
+            else if (top.Name.Equals("points", StringComparison.OrdinalIgnoreCase) && top.Value.ValueKind == JsonValueKind.Object)
+                foreach (var e in top.Value.EnumerateObject())
+                    if (e.Value is { ValueKind: JsonValueKind.Array } a && a.GetArrayLength() == 2 && a[0].ValueKind == JsonValueKind.Number && a[1].ValueKind == JsonValueKind.Number
+                        || e.Value.ValueKind == JsonValueKind.String && Regex.IsMatch(e.Value.GetString()!, @"\d+°[\d.]+'[NS]\s+\d+°[\d.]+'[EW]"))
+                        pts[e.Name.Trim()] = e.Value.Clone();
+                    else bad.Add($"point \"{e.Name}\": not \"36°48.0'N 116°44.9'W\" or [x, z], ignored");
+            else bad.Add($"unknown key \"{top.Name}\" (callsigns, flightplans, points), ignored");
         }
         foreach (var (k, v) in cs.ToList()) if (!plans.ContainsKey(v)) bad.Add($"callsign \"{k}\": flight plan \"{v}\" not in this file");
-        return (plans, cs, bad);
+        return (plans, cs, bad, pts);
     }
 
     public static IEnumerable<string> MissionNames => missionPlans.Keys;
     static IEnumerable<KeyValuePair<string, Plan>> AllPlans => missionPlans.Concat(filePlans.Where(x => !missionPlans.ContainsKey(x.Key)));
 
     /// Plan named in the call ("flight plan NORTH RANGES", "flightplan range 2 3 4"), longest name first; null = none named.
+    /// #79 (LtJaeger, 2026-12-12): "say": ["R61", "dogbone"] = short names for the radio; with "flight plan" anywhere in the call ("request clearance to R61, flight plan") they pick the plan.
     public static Plan? Named(string n)
     {
         if (!Regex.IsMatch(n, @"\bflight ?plan\b")) return null;
         static string W(string s) => Regex.Replace(s.ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim();
-        static string Digits(string s) => Regex.Replace(s, @"(?<=\d)(?=\d)", " ");   // "234" = "2 3 4" (Normalize writes digits single)
-        var tail = Digits(W(Regex.Match(n, @"\bflight ?plan\b(.*)$").Groups[1].Value));
-        return AllPlans.Select(x => x.Value).Where(p => Regex.IsMatch(" " + tail + " ", $@" {Regex.Escape(Digits(W(p.Name)))} ")).MaxBy(p => p.Name.Length);
+        static string Digits(string s) => Regex.Replace(s, @"(?<=\d)(?=\d)|(?<=[a-z])(?=\d)|(?<=\d)(?=[a-z])", " ");   // "234" = "2 3 4" (Normalize writes digits single), "r61" = "r 6 1"
+        var tail = " " + Digits(W(Regex.Match(n, @"\bflight ?plan\b(.*)$").Groups[1].Value)) + " ";
+        var whole = " " + Digits(W(n)) + " ";
+        bool In(string t, string name) => W(name) is { Length: > 0 } w && t.Contains($" {Digits(w)} ");
+        return AllPlans.Select(x => x.Value).Select(p => (p, l: In(tail, p.Name) ? p.Name.Length : (p.Say ?? Array.Empty<string>()).Where(a => In(whole, a)).Select(a => a.Length).DefaultIfEmpty(0).Max()))
+                       .Where(x => x.l > 0).OrderByDescending(x => x.l).Select(x => x.p).FirstOrDefault();
     }
 
     /// Plan of a callsign (mission first): "SPEAR-6" = every aircraft of flight Spear 6 (Spear 6-1, 6-2), "Spear 6-1" only that one.
@@ -124,8 +149,13 @@ static class FlightPlans
     /// Route string -> legs, with the departures of from and the recoveries of to; fix names are checked against every chart of the map (all).
     public static Leg Parse(string route, Airfield from, Airfield? to, IEnumerable<Airfield> all)
     {
-        var groups = route.Split("..", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // #79 (LtJaeger, 2026-12-12): handover block over several points ("*DOG-S..DOG-C..R-61*", also written "*DOG-S*..*DOG-C*"): the whole block is the agency's,
+        // its names are not checked; a second block elsewhere in the route is an error.
         var bad = new List<string>();
+        string? block = null;
+        route = Regex.Replace(route, @"\*\.\.\*", "..");
+        route = Regex.Replace(route, @"\*([^*]+)\*", m => { if (block == null) { block = m.Groups[1].Value; return "*\u0001*"; } bad.Add(m.Value); return ""; });
+        var groups = route.Split("..", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string? dep = null, rec = null, hand = null;
         var (outF, back, recFix) = (new List<string>(), new List<string>(), new List<string>());
         if (groups.Length == 0) return new(null, Array.Empty<string>(), null, Array.Empty<string>(), null, Array.Empty<string>(), new[] { route });
@@ -142,7 +172,7 @@ static class FlightPlans
         else if (lastIdx > 0) groups[lastIdx] = string.Join("..", lastG);   // no recovery: plain fixes
         foreach (var g in groups.Skip(1).Take(rec != null ? lastIdx - 1 : lastIdx).SelectMany(g => g.Split(new[] { '.' }, StringSplitOptions.RemoveEmptyEntries)))
         {
-            if (Regex.Match(g, @"^\*(.*)\*$") is { Success: true } m) { if (hand == null) hand = m.Groups[1].Value; else bad.Add(g); continue; }
+            if (Regex.Match(g, @"^\*(.*)\*$") is { Success: true } m) { if (hand == null) hand = m.Groups[1].Value == "\u0001" ? block : m.Groups[1].Value; else bad.Add(g); continue; }
             (hand == null ? outF : back).Add(g);
         }
         foreach (var f in outF.Concat(back).Concat(recFix)) if (Pos(all, f) == null) bad.Add(f);
@@ -157,6 +187,9 @@ static class FlightPlans
     public static (double X, double Z)? Pos(IEnumerable<Airfield> all, string fix)
     {
         var k = Key(fix);
+        foreach (var d in new[] { missionPts, filePts })
+            if (d.FirstOrDefault(x => Key(x.Key) == k) is { Key: not null } op)
+                try { return Airfield.PointPos(op.Value, op.Key); } catch (FormatException) { }   // lat/lon without the map's projection: try the charts
         foreach (var f in all)
         {
             if (f.Crp.FirstOrDefault(x => Key(x.Key) == k) is { Key: not null } c) return c.Value;

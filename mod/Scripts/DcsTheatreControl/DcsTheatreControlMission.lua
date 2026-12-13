@@ -67,7 +67,11 @@ end, nil, timer.getTime() + 0.1)
 local function start()
   local A = DCSTC
   A._heart = { t = -1e9, ok = true, dirLog = 0 }   -- F7: app heartbeat check (evt), lfs.dir error line
-  local TMP = os.getenv("TMP") or os.getenv("TEMP")
+  local TMP = (os.getenv("TMP") or os.getenv("TEMP")) .. (function()   -- instance = "server2" in DcsTheatreControlOptions.lua: own exchange folder (several server instances, see the hook)
+    local n = (function() local ok, o = pcall(function() return loadfile(lfs.writedir() .. "Scripts\\DcsTheatreControl\\DcsTheatreControlOptions.lua")() end) return ok and type(o) == "table" and type(o.instance) == "string" and (o.instance:gsub("[^A-Za-z0-9_%-]", "")) or "" end)()
+    return n ~= "" and "\\DcsTheatreControl-" .. n or ""
+  end)()
+  lfs.mkdir(TMP)   -- instance folder (the hook makes it too); %TMP% itself exists
   local dir = TMP .. "\\DcsTheatreControl-Menu"
   lfs.mkdir(dir)
   local function log(s) env.info("DCS Theatre Control: " .. s) end
@@ -879,7 +883,7 @@ local function start()
     if tostring(z.name or ""):lower():find("%f[%a]range%f[%A]") then   -- the word "range" anywhere ("Dogbone Range 268.5"), not "Orange"/"Ranger"
       local r = z.radius or 0
       for _, v in ipairs(z.verticies or {}) do r = math.max(r, math.sqrt((v.x - z.x) ^ 2 + (v.y - z.y) ^ 2)) end
-      RZS[#RZS + 1] = { x = z.x, z = z.y, r = r, name = clean(z.name) }
+      RZS[#RZS + 1] = { x = z.x, z = z.y, r = r, name = clean(z.name), threat = tostring(z.name):lower():find("%f[%a]threat%f[%A]") ~= nil }   -- #92: "Threat Range"
     end
   end
   HAS.range = #RZS > 0   -- R390: F10 shows Range only then
@@ -925,6 +929,52 @@ local function start()
         evt(string.format("R;%s;%s;%.0f;%d;%s;%.1f;%d", unit, wname, d, clock == 0 and 12 or clock, clean(tgt:getTypeName()), t - t0, zi))
       end, nil, timer.getTime() + 0.05)
     end
+    -- #92 (OwlRetnek): threat range, stage 1. Ground groups in a zone "Threat Range ..." hold fire; while a player is checked in there (THREAT command from the app)
+    -- the groups with surface-to-air missiles open fire, their missiles are destroyed 200 m before a checked-in player (T event = simulated kill). Guns stay on hold:
+    -- their hits cannot be undone. A player who did not check in is not protected. State in A._threat (the chunk is at the 200-locals limit).
+    A._threat = { on = {} }   -- on[zone 1-based] = { [unit name] = true }
+    A._threat.roe = function()
+      local ROE = AI.Option.Ground.val.ROE
+      for i, z in ipairs(RZS) do
+        if z.threat then
+          local on = A._threat.on[i] or {}
+          for n in pairs(on) do local pu = Unit.getByName(n) if not (pu and pu:isExist()) then on[n] = nil end end   -- player gone: no longer protected
+          local hot = next(on) ~= nil
+          for side = 1, 2 do
+            for _, g in ipairs(coalition.getGroups(side, Group.Category.GROUND) or {}) do pcall(function()
+              local inside, sam = false, false
+              for _, gu in ipairs(g:getUnits() or {}) do
+                local q = gu:getPoint()
+                if (q.x - z.x) ^ 2 + (q.z - z.z) ^ 2 < z.r ^ 2 then inside = true end
+                for _, a in ipairs(gu:getAmmo() or {}) do if (a.desc or {}).category == Weapon.Category.MISSILE then sam = true end end
+              end
+              if inside then g:getController():setOption(AI.Option.Ground.id.ROE, hot and sam and ROE.OPEN_FIRE or ROE.WEAPON_HOLD) end
+            end) end
+          end
+        end
+      end
+      return timer.getTime() + 10   -- late-activated groups, players gone
+    end
+    for _, z in ipairs(RZS) do if z.threat then timer.scheduleFunction(A._threat.roe, nil, timer.getTime() + 1) break end end
+    world.addEventHandler({ onEvent = function(_, e) pcall(function()
+      if e.id ~= world.event.S_EVENT_SHOT or not (e.weapon and e.initiator and e.initiator.getPoint) or (e.weapon:getDesc() or {}).category ~= Weapon.Category.MISSILE then return end
+      local ip, zi = e.initiator:getPoint(), nil
+      for i, z in ipairs(RZS) do if z.threat and (ip.x - z.x) ^ 2 + (ip.z - z.z) ^ 2 < z.r ^ 2 then zi = i end end
+      if not zi then return end
+      local w, wn = e.weapon, clean(e.weapon:getTypeName())
+      timer.scheduleFunction(function(_, t)
+        if not w:isExist() then return end
+        local p = w:getPoint()
+        for n in pairs(A._threat.on[zi] or {}) do
+          local pu = Unit.getByName(n)
+          if pu and pu:isExist() then
+            local q = pu:getPoint()
+            if (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2 < 200 ^ 2 then w:destroy() evt(string.format("T;%s;%s;%d", n, wn, zi - 1)) return end
+          end
+        end
+        return t + 0.05
+      end, nil, timer.getTime() + 0.05)
+    end) end })
     world.addEventHandler({ onEvent = function(_, e) pcall(function()
       local u = e.initiator
       if not (u and u.getPlayerName and u:getPlayerName()) then return end
@@ -2252,6 +2302,17 @@ local function start()
       return
     end
     if line:match("^DRAW;") then draw(line) return end
+    local ti, ton, tu = line:match("^THREAT;(%d+);([01]);(.+)$")   -- #92: player checked in (1) / out (0) at threat range ti (0-based)
+    if ti then
+      if A._threat then
+        local zi = tonumber(ti) + 1
+        A._threat.on[zi] = A._threat.on[zi] or {}
+        A._threat.on[zi][tu] = ton == "1" or nil
+        pcall(A._threat.roe)
+      end
+      log("Befehl " .. line)
+      return
+    end
     local fl = line:match("^FLAG;(.+);1$")   -- #66: a pilot reported a task complete -> the doneflag of its zone (only flags named in a task zone)
     if fl then
       for _, t in ipairs(A._tasks or {}) do if t.done == fl then pcall(trigger.action.setUserFlag, fl, 1) log("Befehl " .. line) return end end

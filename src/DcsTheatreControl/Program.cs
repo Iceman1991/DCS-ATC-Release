@@ -75,6 +75,7 @@ public class Config
     public bool AssignParkingSpot { get; set; } = true;   // forum (Lt_Jaeger): false = after landing Ground names only the ramp from charts.jsonc ("taxi to Ramp West via …"), no stand
     public bool IffCheck { get; set; } = false;      // FI1 (issue #2): controllers check the transponder from SRS (code, ident, 7600, AWACS "parrot sour"); 7700 is always noticed
     public double FinalInterceptNm { get; set; } = 0;  // Issue #45 (Guardian): Approach intercepts the final / hands over to Tower at least this many NM out (straight-in: from touchdown, visual/overhead: from initial); 0 = default (10/8 NM resp. 4 NM from initial)
+    public string? AirspaceTerms { get; set; } = "auto";   // #90 (rmac7664): "auto" = FAA airspace terms (Delta airspace, controller calls the exit) on Nevada and Marianas, ICAO "control zone" elsewhere; "faa"; "icao". Per airfield: charts.jsonc "airspace"
     public bool AirspaceWatch { get; set; } = true;    // monitor control zones (N2) and announce violations ("possible pilot deviation") and into the debrief (N4); off: safety warnings only
     public bool DebugLog { get; set; } = true;         // atc-debug.txt for bug reports (speech recognition, airfield selection, phases, telemetry every 10 s), at most 2 × 20 MB
     public bool AsrGpu { get; set; } = true;           // GPU1: speech recognition on a dedicated graphics card (Vulkan), CPU without one or if it fails; false = always CPU
@@ -203,6 +204,7 @@ static partial class Program
     static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        UseInstance(args);   // before anything reads %TEMP% files, the config or the logs
         SetErrorMode(0x0003);   // #8 (issue): SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX, inherited by child processes - a crashing ExternalAudio exits quietly instead of an "Unknown Hard Error" box over DCS
         if (args.Contains("--auto") && !args.Contains("--detached") && Detach(Environment.ProcessPath!, string.Join(" ", args.Append("--detached")))) return 0;   // #87: started by the hook, see Detach
         var lang = Path.Combine(AppContext.BaseDirectory, "lang.txt");   // Installer: UI language
@@ -221,7 +223,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ServerInstancesTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); StationNamesTest(); Tower.FlightPlanTest(); Tower.AckTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ServerInstancesTest(); ParallelInstancesTest(); ConfigTypoTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); StationNamesTest(); Tower.FlightPlanTest(); Tower.AckTest(); Tower.AirspaceTest(); Tower.ApproachTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS Theatre Control erneut starten.", "\nCorrect the file, save it and restart DCS Theatre Control.");
@@ -267,8 +269,9 @@ static partial class Program
         TraceOn = Cfg.DebugLog;   // live from here: debug log (tests above without file)
         Dedicated = DedicatedNow();
         Trace("START", $"{DateTime.Now:yyyy-MM-dd} DCS Theatre Control {System.Windows.Forms.Application.ProductVersion} {string.Join(" ", args)} | {MaskKey(JsonSerializer.Serialize(Cfg), "***")}");
+        try { Console.Title = ConsoleTitle(Update.Own); } catch (Exception) { }   // Discord Killg0re NL: version in the console title bar (no console when started hidden)
         bool auto = args.Contains("--auto");   // started by the DCS hook at mission start
-        using var single = new Mutex(true, "DcsTheatreControl", out bool first);
+        using var single = new Mutex(true, "DcsTheatreControl" + (Instance != "" ? "-" + Instance : ""), out bool first);   // one app per instance
         if (!first && !args.Contains("--say") && !args.Contains("--srs-test"))
         {
             if (auto) return 0;   // already running
@@ -309,7 +312,7 @@ static partial class Program
         StartSrs();
         Directory.CreateDirectory(Path.Combine(Root, "tmp"));
         CleanTmp(Path.Combine(Root, "tmp"));   // F7 (review no. 14)
-        RotateLog(Path.Combine(Root, "atc-log.txt"), 5_000_000); RotateLog(Path.Combine(Root, "crash-log.txt"), 1_000_000);
+        RotateLog(Path.Combine(Root, InstanceFile("atc-log.txt")), 5_000_000); RotateLog(Path.Combine(Root, InstanceFile("crash-log.txt")), 1_000_000);
         SrsListener.UseOpusFrom(Cfg.SrsPath);
         if (args.Contains("--srs-test"))   // log radio calls via SRS (without DCS)
         {
@@ -327,8 +330,10 @@ static partial class Program
         new Thread(TelemetryLoop) { IsBackground = true }.Start();
         new Thread(SpeakLoop) { IsBackground = true }.Start();
         if (Cfg.MapPort > 0)   // FI7
-            try { Lagebild.State = MapState; Lagebild.Charts = () => ChartState(Fields); Lagebild.Start(Cfg.MapPort, Cfg.MapLan); Log(L($"[Lagebild] im Browser: http://localhost:{Cfg.MapPort}/", $"[Map] in the browser: http://localhost:{Cfg.MapPort}/")); }
-            catch (SocketException e) { Log(L($"[Lagebild] Port {Cfg.MapPort} belegt, kein Lagebild: {e.Message}", $"[Map] port {Cfg.MapPort} in use, no map: {e.Message}")); }
+            for (int mp = Cfg.MapPort, tries = 0; ; mp++, tries++)
+                try { Lagebild.State = MapState; Lagebild.Charts = () => ChartState(Fields); Lagebild.Start(mp, Cfg.MapLan); Log(L($"[Lagebild] im Browser: http://localhost:{mp}/", $"[Map] in the browser: http://localhost:{mp}/")); break; }
+                catch (SocketException e) when (Instance != "" && tries < 9) { _ = e; }   // second instance with the same config: next port
+                catch (SocketException e) { Log(L($"[Lagebild] Port {mp} belegt, kein Lagebild: {e.Message}", $"[Map] port {mp} in use, no map: {e.Message}")); break; }
         StartAtis();
         if (Cfg.SrsListen)
         {
@@ -449,7 +454,7 @@ static partial class Program
             if (Clock >= nextTick)
             {
                 nextTick = Clock.AddSeconds(1);
-                if (!auto && Session()[0] == "client" && File.GetLastWriteTime(Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Session.txt")) > Process.GetCurrentProcess().StartTime)
+                if (!auto && Session()[0] == "client" && File.GetLastWriteTime(Path.Combine(Tmp, "DcsTheatreControl-Session.txt")) > Process.GetCurrentProcess().StartTime)
                 {   // started by hand, then joined someone else's server: the host has the mission, this one would be a second ATC without AWACS/carrier -> client mode
                     Log(L("[ATC] Mitspieler auf fremdem Server: Neustart im Client-Modus", "[ATC] Joined another server: restart in client mode"));
                     single.ReleaseMutex();
@@ -469,7 +474,7 @@ static partial class Program
     static bool logDated;   // issue #7: date once per start, so a flight can be found
     /// First line of a run in atc-log.txt: date and app version (a bug report shows which build wrote the log).
     internal static string LogHeader() => $"===== {DateTime.Now:yyyy-MM-dd} DCS Theatre Control {Update.Own} =====";
-    internal static void Log(string s) { if (SimLog != null) { SimLog.Add(s); return; } Console.WriteLine(s); Trace("LOG", s); try { File.AppendAllText(Path.Combine(Root, "atc-log.txt"), (logDated ? "" : LogHeader() + "\r\n") + $"{Clock:HH:mm:ss} {s}\r\n"); logDated = true; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+    internal static void Log(string s) { if (SimLog != null) { SimLog.Add(s); return; } Console.WriteLine(s); Trace("LOG", s); try { File.AppendAllText(Path.Combine(Root, InstanceFile("atc-log.txt")), (logDated ? "" : LogHeader() + "\r\n") + $"{Clock:HH:mm:ss} {s}\r\n"); logDated = true; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
     // Debug log for bug reports: atc-debug.txt "HH:mm:ss.fff [KAT] Text", rolls over to atc-debug.old.txt via TraceMax. Live only with Config.DebugLog (TraceOn), tests without file.
     internal static bool TraceOn;
@@ -599,7 +604,7 @@ static partial class Program
     {
         if ((Clock - sessionRead).TotalSeconds < 1) return session;
         sessionRead = Clock;
-        try { var l = File.ReadAllLines(Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Session.txt")); session = new[] { l.ElementAtOrDefault(0) ?? "", l.ElementAtOrDefault(1) ?? "" }; }
+        try { var l = File.ReadAllLines(Path.Combine(Tmp, "DcsTheatreControl-Session.txt")); session = new[] { l.ElementAtOrDefault(0) ?? "", l.ElementAtOrDefault(1) ?? "" }; }
         catch (IOException) { }
         return session;
     }
@@ -627,7 +632,7 @@ static partial class Program
     {
         string? Reg(string key, string name) => Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\" + key, name, null) as string;
         string Text(string f) { try { return File.ReadAllText(f); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; } }
-        yield return Text(Path.Combine(Path.GetTempPath(), "DcsTheatreControl-DcsDir.txt"));
+        yield return Text(Path.Combine(Tmp, "DcsTheatreControl-DcsDir.txt"));
         yield return Reg(@"Eagle Dynamics\DCS World", "Path");
         yield return Reg(@"Eagle Dynamics\DCS World OpenBeta", "Path");
         if (Reg(@"Valve\Steam", "SteamPath") is string steam)
@@ -653,7 +658,7 @@ static partial class Program
         if (Dedicated)
         {
             string? hook = null;
-            try { hook = File.ReadAllText(Path.Combine(Path.GetTempPath(), "DcsTheatreControl-WriteDir.txt")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { hook = File.ReadAllText(Path.Combine(Tmp, "DcsTheatreControl-WriteDir.txt")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             return ServerSavedGames(sg, hook, Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\DCS Theatre Control", "ServerSavedGames", null) as string);
         }
         return ClientSavedGames(sg, Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\DCS Theatre Control", "SavedGames", null) as string);
@@ -757,7 +762,8 @@ static partial class Program
     // ------------------------------------------------------------ Save session: app crash/restart mid-flight (phase, check-ins, debriefing are kept)
     record PilotSave(double X, double Z, string? Pinned, string? OnBoat, DateTime? Airborne, string? Field, Tower.State? Tower, Carrier.State Boat, Ops.State Ops,
                      double Sec = -1, Dictionary<string, char>? Atis = null);   // LA21: mission run time and ATIS identifiers at saving
-    static string SessionFile = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Session.json");
+    static string? sessionFile;
+    static string SessionFile { get => sessionFile ?? Path.Combine(Tmp, "DcsTheatreControl-Session.json"); set => sessionFile = value; }
     static Dictionary<string, PilotSave>? saved;   // loaded at the first player, applied once per unit
     static double savedAt = -99, savedAge;   // savedAge: s between the last save and the restart
 
@@ -795,7 +801,7 @@ static partial class Program
     /// Crash: crash log; session is saved (every 5 s), app restarts after 3 s – not if it already crashes at startup.
     static void Crash(Exception? e, string[] args)
     {
-        try { File.AppendAllText(Path.Combine(Root, "crash-log.txt"), $"{Clock:yyyy-MM-dd HH:mm:ss} {e}\r\n\r\n"); } catch (IOException) { }
+        try { File.AppendAllText(Path.Combine(Root, InstanceFile("crash-log.txt")), $"{Clock:yyyy-MM-dd HH:mm:ss} {e}\r\n\r\n"); } catch (IOException) { }
         if ((Clock - Process.GetCurrentProcess().StartTime).TotalSeconds < 60 || Environment.ProcessPath is not { } exe) return;
         Process.Start(new ProcessStartInfo("cmd", $"/c timeout /t 3 /nobreak >nul & start \"\" \"{exe}\" {string.Join(" ", args.Select(a => $"\"{a}\""))}")
             { CreateNoWindow = true, UseShellExecute = false });
@@ -813,7 +819,7 @@ static partial class Program
     }
 
     // ------------------------------------------------------------ F10 menu of the mission (KutaisiATC.lua): "unit|text"
-    static readonly string MenuDir = Path.Combine(Path.GetTempPath(), "DcsTheatreControl-Menu");
+    static string MenuDir => Path.Combine(Tmp, "DcsTheatreControl-Menu");
 
     /// "@Hawk|~version 0.23.18-alpha" (client hook, sent after joining): not a radio request, only a log line; true = handled.
     internal static bool ClientVersion(string text, string own)
@@ -821,6 +827,34 @@ static partial class Program
         int bar = text.IndexOf('|');
         if (bar < 0 || !text[(bar + 1)..].StartsWith("~version ")) return false;
         Log(ClientVersionLine(text[..bar].TrimStart('@'), text[(bar + 10)..].Trim(), own));
+        return true;
+    }
+
+    internal static string ConsoleTitle(string own) => $"DCS Theatre Control {own}" + (Instance != "" ? $" [{Instance}]" : "") + (Dedicated ? " (server)" : "");
+
+    /// Several DCS server instances on one PC at the same time (Killg0re NL, Discord): every instance gets its own DCS Theatre Control, started with "--instance <name>"
+    /// (the hook does that when DcsTheatreControlOptions.lua of the instance says instance = "<name>"). Per instance: exchange folder %TEMP%\DcsTheatreControl-<name>
+    /// (state, events, commands, chat, wheel), config-<name>.jsonc (first start: copy of config.jsonc), atc-log-<name>.txt / atc-debug-<name>.txt / crash-log-<name>.txt,
+    /// its own single-instance mutex. Without the option everything stays as before (one instance, %TEMP%, config.jsonc).
+    internal static string Instance = "";
+    static string? instTmp;
+    internal static string Tmp => instTmp ?? Path.GetTempPath();
+    internal static string InstanceName(string s) => Regex.Replace(s, "[^A-Za-z0-9_-]", "");
+    /// "atc-log.txt" -> "atc-log-server2.txt" with an instance, unchanged without.
+    internal static string InstanceFile(string name) => Instance == "" ? name : Path.GetFileNameWithoutExtension(name) + "-" + Instance + Path.GetExtension(name);
+    /// "--instance <name>" from the command line: folders and files of that instance (see Instance); false = none given.
+    internal static bool UseInstance(string[] args, string? tempRoot = null)
+    {
+        var i = Array.IndexOf(args, "--instance");
+        var n = i >= 0 && i + 1 < args.Length ? InstanceName(args[i + 1]) : "";
+        (Instance, instTmp) = (n, null);
+        if (n == "") return false;
+        instTmp = Path.Combine(tempRoot ?? Path.GetTempPath(), "DcsTheatreControl-" + n);
+        try { Directory.CreateDirectory(instTmp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        TracePath = Path.Combine(Root, InstanceFile("atc-debug.txt"));
+        var cfg = Path.Combine(Root, InstanceFile("config.jsonc"));
+        try { if (!File.Exists(cfg) && File.Exists(Path.Combine(Root, "config.jsonc"))) File.Copy(Path.Combine(Root, "config.jsonc"), cfg); } catch (IOException) { }
+        cfgFile = cfg;
         return true;
     }
 
@@ -952,7 +986,7 @@ static partial class Program
     /// Setup/start menu: set radio wheel and PTT key by pressing (keyboard or HOTAS), writes config.jsonc.
     static void SetupKeys()
     {
-        var path = Path.Combine(Root, "config.jsonc");
+        var path = ConfigPath;   // with --instance: config-<name>.jsonc
         var cfg = File.ReadAllText(path);
         Console.WriteLine(L("DCS Theatre Control – Tasten festlegen. Gewünschte Taste oder HOTAS-Knopf drücken, Esc = unverändert.\n", "DCS Theatre Control – set keys. Press the key or HOTAS button you want, Esc = keep.\n"));
         cfg = Bind(cfg, L($"Funkrad öffnen/schließen (jetzt {Wheel.KeyName(Cfg.WheelKey)})", $"Open/close radio wheel (now {Wheel.KeyName(Cfg.WheelKey)})"), "Wheel");

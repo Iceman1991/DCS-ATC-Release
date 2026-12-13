@@ -107,6 +107,10 @@ static partial class Program
             Check(ClientVersion("@Hawk|~version 0.23.18-alpha", "0.23.20-alpha"), "~version erkannt");
             Check(SimLog[^1] == "[ATC] Mitspieler Hawk: DCS Theatre Control 0.23.18-alpha (Server 0.23.20-alpha, älter)", SimLog[^1]);
             Check(ClientVersionLine("A", "0.24.0-alpha", "0.23.20-alpha").EndsWith("neuer)") && ClientVersionLine("A", "0.23.20-alpha", "0.23.20-alpha").EndsWith("gleich)"), "neuer/gleich");
+            var ded = Dedicated;
+            Dedicated = false; Check(ConsoleTitle("0.97.0-beta") == "DCS Theatre Control 0.97.0-beta", "Konsolentitel");
+            Dedicated = true; Check(ConsoleTitle("0.97.0-beta") == "DCS Theatre Control 0.97.0-beta (server)", "Konsolentitel Server");
+            Dedicated = ded;
             En = true;
             Check(ClientVersionLine("A", "0.23.1-alpha", "0.23.20-alpha") == "[ATC] Player A: DCS Theatre Control 0.23.1-alpha (server 0.23.20-alpha, older)", "englisch");
             Check(!ClientVersion("@Hawk|request taxi", "0.23.20-alpha") && !ClientVersion("request taxi", "0.23.20-alpha"), "normale Anfrage bleibt Anfrage");
@@ -429,6 +433,28 @@ static partial class Program
 
     /// Self-test: settings window writes config.jsonc (comments stay, missing keys added), callsign normalized.
     /// Forum (Killg0re NL): modules from the settings window go to every server instance of the installer, current one first, missing folders skipped
+    /// Killg0re NL (Discord): two DCS server instances at the same time, one app each ("--instance <name>"): own exchange folder, config, logs, title; without it as before.
+    static void ParallelInstancesTest()
+    {
+        var (root0, trace0) = (Root, TracePath);
+        var d = Directory.CreateTempSubdirectory("dcstc-par").FullName;
+        try
+        {
+            Root = Path.Combine(d, "app"); Directory.CreateDirectory(Root);
+            File.WriteAllText(Path.Combine(Root, "config.jsonc"), "{ \"MapPort\": 18600 }");
+            var on = UseInstance(new[] { "--auto", "--instance", "server 2!" }, Path.Combine(d, "tmp"));
+            var tmp = Path.Combine(d, "tmp", "DcsTheatreControl-server2");
+            var ok = on && Instance == "server2" && Directory.Exists(tmp) && StateFile == Path.Combine(tmp, "DcsTheatreControl-State.txt") && MenuDir == Path.Combine(tmp, "DcsTheatreControl-Menu")
+                     && Wheel.GameDir == Path.Combine(tmp, "DcsTheatreControl-Wheel") && ConfigPath == Path.Combine(Root, "config-server2.jsonc") && File.ReadAllText(ConfigPath).Contains("18600")
+                     && InstanceFile("atc-log.txt") == "atc-log-server2.txt" && TracePath == Path.Combine(Root, "atc-debug-server2.txt") && ConsoleTitle("0.97.0-beta").Contains("[server2]");
+            var off = UseInstance(new[] { "--auto" });
+            ok &= !off && Instance == "" && Tmp == Path.GetTempPath() && StateFile == Path.Combine(Path.GetTempPath(), "DcsTheatreControl-State.txt") && InstanceFile("atc-log.txt") == "atc-log.txt";
+            Console.WriteLine((ok ? "OK   " : "FAIL ") + $"Parallele Instanzen: eigener Austauschordner, Config, Logs, Titel ({StateFile} | {ConfigPath})");
+            if (!ok) throw new Exception("Parallele Instanzen");
+        }
+        finally { UseInstance(Array.Empty<string>()); cfgFile = null; (Root, TracePath) = (root0, trace0); Directory.Delete(d, true); }
+    }
+
     static void ServerInstancesTest()
     {
         var sv = Directory.CreateTempSubdirectory("dcstc-inst").FullName;

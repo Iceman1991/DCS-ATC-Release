@@ -14,7 +14,7 @@ partial class Ops
 
     // ------------------------------------------------------------ World (Program sets it from DcsTheatreControl-State.txt)
     /// #56: every trigger zone "Range ..." is one range; name and frequency come from the zone name (ParseRange). Freq 0 = the Range frequency of the config.
-    public record Zone(string Name, double X, double Z, double R, double Freq);
+    public record Zone(string Name, double X, double Z, double R, double Freq, bool Threat = false);   // #92: Threat = "Threat Range ..." (SAMs live while checked in)
     public static List<Zone> Ranges = new();
     static readonly Zone NoZone = new("Range Alpha", 0, 0, 0, 0);
     internal static readonly string[] NatoNames = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima" };
@@ -34,7 +34,7 @@ partial class Ops
         var name = Regex.Replace((freq > 0 ? raw.Remove(fm.Index, fm.Length) : raw).Replace('_', ' '), @"\s+", " ").Trim(' ', '-');
         var rest = Regex.Replace(name, @"^range", "", RegexOptions.IgnoreCase).Trim(' ', '-');
         if (rest.Length <= 1 || rest.Equals("zone", StringComparison.OrdinalIgnoreCase)) name = "Range " + NatoNames[index % NatoNames.Length];
-        return new Zone(name, x, z, r, freq);
+        return new Zone(name, x, z, r, freq, Regex.IsMatch(raw, @"\bthreat\b", RegexOptions.IgnoreCase));
     }
     public static Dictionary<int, (double X, double Z)> Bulls = new(); // Bullseye per side (1 red, 2 blue; 0 = old mission)
     public static Dictionary<string, string> Beacons = new();          // tanker group -> TACAN "51X"
@@ -254,14 +254,15 @@ partial class Ops
         if (Has(n, "check out", "checking out", "leaving", "departing", "good day"))
         {
             if (!checkedIn) return new() { R($"{c}, {Z.Name}, you are not checked in.") };
+            var tc = Z.Threat ? "threats cold, " : "";   // #92
             checkedIn = false; if (isHot) EndPass(); else Cold();   // R58: pass without "off" counts (debriefing, total)
             var sum = passes == 0 ? "no passes" : $"{passes} pass{(passes > 1 ? "es" : "")}" + (bestD < 5000 ? $", best impact {Score(bestD, bestClock)}" : "");
             var own = fields.Where(f => f.Side == 0 || f.Side == me.Coalition).MinBy(f => Dist(z.X, z.Z, f.X, f.Z));   // A123: exit toward the nearest own airfield
             var exit = own != null ? $" to the {Card(Bearing(z.X, z.Z, own.X, own.Z))}" : "";
             var next = AwacsContact(air, me, cfgAwacs) is { } aw ? $", contact {aw}" : "";
             if (hung != null)   // R251 (AFI 13-212): exit via the hung-ordnance route, inform Approach
-                return new() { R($"{c}, {Z.Name}, copy {hung}, check switches safe. {sum}. Cleared off the range{exit} via the hung ordnance route, advise Approach, good day.") };
-            return new() { R($"{c}, {Z.Name}, check switches safe. {sum}. Cleared off the range{exit}{next}, good day.") };
+                return new() { R($"{c}, {Z.Name}, {tc}copy {hung}, check switches safe. {sum}. Cleared off the range{exit} via the hung ordnance route, advise Approach, good day.") };
+            return new() { R($"{c}, {Z.Name}, {tc}check switches safe. {sum}. Cleared off the range{exit}{next}, good day.") };
         }
         if (Has(n, "winchester"))   // N36: ammunition empty -> end pass, switch safe
             return new() { R($"{c}, {Ended(post: ", ")}check switches safe, report checking out.") };
@@ -299,7 +300,8 @@ partial class Ops
             var runIn = far ? $"Enter from the {Card(rh + 180)}, run-in headings {Brg(rh - 20)} to {Brg(rh + 20)}" : "Run-in headings any";
             // R235: wording per JFIRE/AFI 13-212 ("range is cold" or "one aircraft in"), no targets (the range knows none), continue with "IP inbound"
             var busy = hot.Any(o => o.rg == rg) ? ", one aircraft in" : ", range is cold";
-            return new() { R($"{c}, {Z.Name}{qnh}{wind}{busy}.{where} {runIn}, minimum altitude 1500 feet AGL. Report IP.") };
+            var thr = z.Threat ? " Threats are live, missile kills are simulated, guns stay cold." : "";   // #92
+            return new() { R($"{c}, {Z.Name}{qnh}{wind}{busy}.{thr}{where} {runIn}, minimum altitude 1500 feet AGL. Report IP.") };
         }
         Reason = $"Range: nicht verstanden ({(checkedIn ? "eingecheckt" : "nicht eingecheckt")}{(isHot ? ", hot" : "")}): {n}";   // F1 (#84)
         return new() { R($"{c}, {Z.Name}, say again. Report check in, in hot, off, or checking out.") };
@@ -434,6 +436,26 @@ partial class Ops
     /// #56: an event in another zone than the one the pilot is checked in to is not his (not checked in or zone unknown: as before)
     bool OtherZone(int zone) => zone >= 0 && checkedIn && zone != rg;
     public void OnGunHit(int zone = -1) { if (isHot && !OtherZone(zone)) gunHits++; }
+
+    /// #92: threat range, the mission's command for this player: checked in at a threat range (1) or no longer (0); empty = no change since the last call (Program sends them).
+    int threatSent = -1;
+    public List<string> ThreatCmds(string unit)
+    {
+        var want = checkedIn && rg >= 0 && rg < Ranges.Count && Ranges[rg].Threat ? rg : -1;
+        if (want == threatSent || unit == "") return new();
+        var l = new List<string>();
+        if (threatSent >= 0) l.Add($"THREAT;{threatSent};0;{unit}");
+        if (want >= 0) l.Add($"THREAT;{want};1;{unit}");
+        threatSent = want;
+        return l;
+    }
+    /// #92: a missile of the threat range was destroyed just before this checked-in player (T event): simulated kill, in the debriefing.
+    public List<Call> OnThreatKill(Me me, string weapon, int zone = -1)
+    {
+        var w = Regex.Replace(weapon, @"^weapons\.\w+\.", "").Replace('_', ' ');
+        Debrief.Add(L($"{Z.Name}: simulierter Abschuss ({w})", $"{Z.Name}: simulated kill ({w})"));
+        return new() { R($"{Cs(me)}, {Z.Name}, missile kill, you are dead. Simulated, continue.") };
+    }
 
     /// Kill in the range: only an object of the opposing side, only with clearance (cold = no scoring), "target destroyed" once per pass (A72/R58).
     public List<Call> OnKill(Me me, double now, int target = -1, int zone = -1)
@@ -2649,6 +2671,18 @@ partial class Ops
         check(oth56.Count == 0 && own56.Count == 0 && sc56 is [{ Station: "Range 62", Text: "Enfield one one, 40 feet at 6 o'clock." }] && o56b.Debrief is [var d56] && d56.Contains("Range 62") && d56.Contains("40 feet") && d56.Contains("1 gun hit") && !d56.Contains("2 gun"),
               "#56: Einschlag je Zone -> " + string.Join(" | ", o56b.Debrief));
         foreach (var ox in new[] { o56a, o56b, o56c, o56d, o56e }) ox.Leave();
+        // #92 (OwlRetnek): threat range: hot only while checked in, command to the mission once per change, simulated missile kill
+        Ranges = new() { ParseRange("Range Alpha", 0, -20 * NM, 0, 2500), ParseRange("Threat Range 270.5", 1, 5 * NM, 0, 2500) };
+        var o92 = new Ops();
+        var c92 = T56(o92, m56a with { Freq = 270.5 }, "Threat Range, Viper 2-1, checking in");
+        var t92a = o92.ThreatCmds("Viper 2-1 unit"); var t92b = o92.ThreatCmds("Viper 2-1 unit");
+        var k92 = o92.OnThreatKill(m56a, "weapons.missiles.SA9M33", 1);
+        var x92 = T56(o92, m56a, "Threat Range, Viper 2-1, checking out");
+        var t92c = o92.ThreatCmds("Viper 2-1 unit");
+        var o92b = new Ops(); T56(o92b, m56b with { Freq = 0 }, "Range Alpha, Enfield 1-1, checking in");
+        check(Ranges[1] is { Name: "Threat Range", Threat: true, Freq: 270.5 } && !Ranges[0].Threat && c92[0].Text.Contains("Threats are live") && t92a is ["THREAT;1;1;Viper 2-1 unit"] && t92b.Count == 0
+              && k92[0].Text.Contains("missile kill") && o92.Debrief.Any(d => d.Contains("SA9M33")) && x92[0].Text.Contains("threats cold") && t92c is ["THREAT;1;0;Viper 2-1 unit"] && o92b.ThreatCmds("E").Count == 0,
+              $"#92: Threat Range -> {c92[0].Text} | {string.Join(",", t92a)} | {k92[0].Text} | {x92[0].Text} | {string.Join(",", t92c)}");
         Ranges = keepRs;
         // R388: "declare" without position or to an airfield station is the emergency, not the AWACS; the own call sign is no station name
         var r388 = new[] { RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare emergency")), RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare an emergency, squawk 7700")),

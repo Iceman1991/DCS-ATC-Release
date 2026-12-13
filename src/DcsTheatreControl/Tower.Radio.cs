@@ -472,7 +472,7 @@ public partial class Tower
                 var lim = toRange != null ? toRange.Name : !string.IsNullOrEmpty(lastFix) ? Airfield.SayLimit(lastFix) : null;   // #61: the range replaces the last fix
                 var hl = dpq != null && HdgTxt(dpq) is { Length: > 0 } hx ? hx + ", " : "";   // #73: heading legs of the departure
                 return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {Airfield.SayName(dpq.Name)} departure, {hl}" :
-                           $"{(toRange != null ? $"to {toRange.Name}" : dest != null ? $"to {dest.Name.Replace('-', ' ')} airport" : "out of the control zone")} via radar vectors, " +
+                           $"{(toRange != null ? $"to {toRange.Name}" : dest != null ? $"to {dest.Name.Replace('-', ' ')} airport" : $"out of {Zone}")} via radar vectors, " +
                            $"after departure {(dpq != null ? $"fly the {Airfield.SayName(dpq.Name)} departure" : "fly runway heading")}, {hl}") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
                            $"{(F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}")}, squawk {Digits(TakeSquawk())}.");   // own departure frequency (AirfieldFrequencies): the one in the clearance
             }
@@ -678,11 +678,12 @@ public partial class Tower
             {
                 if (t == null) return Say($"{c}, say position.");
                 int busy = PatternCount(traffic);
-                if (busy >= 2 || OtherEmergency || QueueAhead >= 0 && !Spaced) return Say($"{hdr}, remain outside the control zone, expect transit in {Math.Max(2, Expect(busy))} minutes.");
+                if (busy >= 2 || OtherEmergency || QueueAhead >= 0 && !Spaced) return Say(Faa ? $"{hdr}, remain outside {Zone} and standby, expect transition in {Math.Max(2, Expect(busy))} minutes." : $"{hdr}, remain outside the control zone, expect transit in {Math.Max(2, Expect(busy))} minutes.");
                 if (Phase == Phase.Departing) { Phase = Phase.Away; nav = null; }
                 if (transitFt == null) { transitIn = false; TransitTold.Clear(); dueAt = -1; }   // repeated clearance (readback with callsign): no traffic info again, entry stays
                 (transitFt, transitBy) = (TransitFt, role);
                 transitDir = Regex.Match(n, @"\b((?:north|south)?(?:east|west)?)bound\b") is { Success: true } bm && bm.Groups[1].Value != "" ? bm.Groups[1].Value : Dir8(t.Hdg * 180 / Math.PI);
+                if (Faa) return Say($"{hdr}, {(F.Airspace == "B" ? $"cleared through {Zone}" : "transition approved")}, overhead the field {transitDir}bound at or above {AltNum(transitFt.Value)}, {Qnh(t)}, runway {RwSay(rw)} in use.");   // #90: JO 7110.65 7-8-2 / 7-9-2, the controller calls "clear of the Delta"
                 return Say($"{hdr}, cleared to cross the {F.Name.Replace('-', ' ')} control zone overhead, {transitDir}bound, not below {AltNum(transitFt.Value)}, {Qnh(t)}, " +
                            $"runway {RwSay(rw)} in use, report clear of the zone.");
             }
@@ -711,6 +712,8 @@ public partial class Tower
                     return Say($"{hdr}, {Wind(t)}, {Qnh(t)}, continue approach, report four mile final.{TrafficNote(traffic, rw)}");
                 wantStraight = true;
                 if (intent != "fieldinsight") { wantVisual = Has(n, "visual approach", "vfr"); visSeen = wantVisual && Has(n, FieldSight) && !Has(n, "negative", "not in sight", "no joy"); visAsk = false; }   // P3-AP7: also after radar vectoring/holding "cleared visual approach" instead of ILS; R115: airfield already reported in the request
+                if (role == "Approach" && !wantVisual && t != null && !OnFinalLoose(t, rw) && PubFor(n, rw) is { } pap) return PubStart(pap, t, hdr, now);   // #91: published approach from the chart
+                pubFlown = null;
                 if (QueueAhead >= 0 && !Spaced || OtherEmergency) goto case "inbound";   // Sequence also applies to instrument approaches: holding first
                 if (t != null && !OnFinalLoose(t, rw) && (Dist(t.X, t.Z, CX, CZ) > 8 * NM || !FinalOk(rw) || Proc(rw) != "" && !wantVisual || BehindSixMile(t, rw)))   // R317; behind/beside the runway the 6-NM point lies across the field, flown away from it: vectors: instrument approach from the side: vectors (≤ 30°, position before heading), not across the 6-NM point   // terrain on final: plan instead of straight-in
                 {
@@ -1188,13 +1191,13 @@ public partial class Tower
             if (Phase is Phase.Away or Phase.Departing && Regex.IsMatch(n, @"\b(?:request|requesting) (?:a )?(?:radio )?(?:change of )?frequency(?: change)?\b") && !Has(n, "center", "centre", "radar", "london")) return "ffoff";   // Issue #49 (Guardian log): "request change of frequency" after leaving the zone = sign-off request
             if (Addressed(n) == "Center" && (!Center || !Has(n, "request", "requesting")) && !Has(n, "leaving frequency", "leaving your frequency", "cancel", "terminat")
                 && (Has(n, "check", "with you", "request", "requesting", "level", "angels", "climbing", "descending", "passing", "maintaining", "radar", "flight following", "en ?route", "squawk") || AltSlot(n) != null)) return "centercheck";   // LA12 (log): check-in only with content ("Center: Clear." is none)   // Center: check-in (with request: the request follows), IFR/climbing in it is no clearance or takeoff
-            if (zoneReport && Has(n, "(?:leaving|left) (?:the )?(?:control )?zone", "clear of (?:the )?(?:control )?zone", @"(?:leav|left|clear)\w* (?:\w+ )?(?:the )?control(?:s on| zone|$)")) return "leavezone";   // R7; LA20 (log): "clearing control zone", "leave in control zone", "leaving controls on"; issue #1: "left (the) control zone"
+            if (zoneReport && Has(n, "(?:leaving|left) (?:the )?(?:control )?zone", "clear of (?:the )?(?:control )?zone", FaaZoneOut, @"(?:leav|left|clear)\w* (?:\w+ )?(?:the )?control(?:s on| zone|$)")) return "leavezone";   // R7; LA20 (log): "clearing control zone", "leave in control zone", "leaving controls on"; issue #1: "left (the) control zone"
             if (Has(n, "clearance", "ifr to") && !Has(n, "approach clearance", "landing") && ClrDest(n) != null) return "clearance";   // R113: pop-up IFR to another airfield, no landing here
             if (Has(n, "cancel approach", "cancel the approach", "cancel landing", "cancel inbound", "abort approach", "abort landing",
                     "leave the pattern", "leaving the pattern", "cancel my approach")) return "cancelapproach";
             // A54: flight following and transit before "vfr" ("request VFR flight following" is not a visual approach)
             if (Has(n, "flight following", "radar service", "radar advisor", "traffic advisor")) return Has(n, "cancel", "terminat") && !Has(n, "cancel ifr", "cancelling ifr") ? "ffoff" : "ff";
-            if (transitFt != null && Has(n, "clear of the", "outside the", @"(?:leaving|left) the (?:control )?zone") && !Has(n, "report")) return "transitoff";   // before transit ("transit complete, clear of the zone"), readback "report clear of the zone" not
+            if (transitFt != null && Has(n, "clear of the", "outside the", @"(?:leaving|left) the (?:control )?zone", FaaZoneOut) && !Has(n, "report")) return "transitoff";   // before transit ("transit complete, clear of the zone"), readback "report clear of the zone" not
             if (Phase is Phase.Away or Phase.Departing && Has(n, "transit", "crossing", "cross the", "overfl", "pass through") && !Has(n, "inbound", "landing")) return "transit";   // N3 ("transition" too; "crossing the coast, inbound for landing" is a first call)
             if (Phase is Phase.Inbound or Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand && Has(n, "zone transit", "request transit") && !Has(n, "inbound", "landing")) return "transitno";   // R389: in the landing flow no transit, not a new check-in
             if ((Has(n, "visual approach") && !Has(n, "vfr") || Has(n, "vfr") && Has(n, "straight in")) && !Ifr && !Has(n, "cancel ifr", "cancelling ifr")) return "straightin";   // "request VFR straight-in" is no overhead   // P3-AP7: straight-in approach without procedure; IFR weather: "visual" rejects
@@ -1215,7 +1218,8 @@ public partial class Tower
             if (Has(n, "start up", "startup", "taxi", "parking")) return "air_ground";
             if (Has(n, "separate", "split", "radar trail", "trail recovery")) return "separate";
             if (Has(n, "ils", "i l s", "straight in", "instrument", "tacan approach", "vor approach", "par approach", "p a r", "gca", "g c a", "radar approach", "precision approach", "surveillance approach", "ifr", "practice approach",
-                    @"(?:request|requesting) (?:the |a )?(?:tacan|vor|ndb)\b") || req && Has(n, "vectors") && Has(n, "final")) return "straightin";
+                    @"(?:request|requesting) (?:the |a )?(?:tacan|vor|ndb)\b", @"hi(?:gh)? tacan\b", @"(?:tacan|vor|rnav) (?:x ray|xray|x|yankee|y|zulu|z) runway\b", @"(?:tacan|vor|ndb|rnav) runway\b") || req && Has(n, "vectors") && Has(n, "final")
+                    || F.Approaches.Count > 0 && F.Approaches.Values.Any(a => Regex.IsMatch(" " + Regex.Replace(n, "[^a-z0-9]+", " ") + " ", " " + Regex.Escape(Regex.Replace(ApSay(a).ToLowerInvariant(), "[^a-z0-9]+", " ").Trim()) + " "))) return "straightin";   // #91: approach names
             if (Has(n, "final")) return "final";
             if (req && Has(n, "vectors") && !Has(n, "final", "ils", "i l s", "tacan", "instrument", "par", "gca")) return "inbound";   // "request vectors to initial" is no initial report
             if (Has(n, "initial")) return "initial";
@@ -1371,8 +1375,8 @@ public partial class Tower
         if (to == null || leg.Bad.Length > 0)
         {
             Reason = ($"Flugplan {fp.Name}: {(to == null ? $"Ziel \"{fp.To}\" unbekannt" : "unbekannte Punkte " + string.Join(", ", leg.Bad))}",
-                      L($"Flugplan {fp.Name}: {(to == null ? $"Ziel \"{fp.To}\" nicht auf dieser Karte" : "Punkte " + string.Join(", ", leg.Bad) + " stehen in keiner Karte (charts.jsonc)")}",
-                        $"Flight plan {fp.Name}: {(to == null ? $"destination \"{fp.To}\" not on this map" : "points " + string.Join(", ", leg.Bad) + " are on no chart (charts.jsonc)")}"));
+                      L($"Flugplan {fp.Name}: {(to == null ? $"Ziel \"{fp.To}\" nicht auf dieser Karte" : "Punkte " + string.Join(", ", leg.Bad) + " stehen in keiner Karte (charts.jsonc) und nicht unter \"points\" im Flugplan")}",
+                        $"Flight plan {fp.Name}: {(to == null ? $"destination \"{fp.To}\" not on this map" : "points " + string.Join(", ", leg.Bad) + " are on no chart (charts.jsonc) and not under \"points\" of the flight plans")}"));
             return Neg($"{c}, unable flight plan {Airfield.SayName(fp.Name)}, say request.");
         }
         var dr = FlightPlans.DepRoute(leg, F, All, rw);
@@ -1391,14 +1395,14 @@ public partial class Tower
         if ((dr?.Pts.Where(p => p.Cross is "at or above" or "between").Select(p => p.Ft).DefaultIfEmpty(0).Max() ?? 0) is var need && need > depFt) cruiseFt = Math.Max(cruiseFt, depFt = Math.Ceiling(need / 1000) * 1000);
         depRoute = dr; depSaid = dr;
         var lastFix = dr?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix) && p.Cross != "hdg").Fix;
-        var lim = leg.Hand != null && lastFix != null ? Airfield.SayLimit(lastFix) : to != F ? $"{to!.Name.Replace('-', ' ')} airport" : lastFix != null ? Airfield.SayLimit(lastFix) : "out of the control zone";
+        var lim = leg.Hand != null && lastFix != null ? Airfield.SayLimit(lastFix) : to != F ? $"{to!.Name.Replace('-', ' ')} airport" : lastFix != null ? Airfield.SayLimit(lastFix) : $"out of {Zone}";
         var via = leg.Departure != null ? $"via the {Airfield.SayName(leg.Departure)} departure, " : "";
         var fixes = (leg.Hand != null ? leg.Out.SkipLast(1) : leg.Out).Where(f => !Airfield.Silent(f)).Select(Airfield.Say).ToList();   // the last fix before the handover is the clearance limit
         var route = fixes.Count > 0 ? $"then {string.Join(", ", fixes)}, " : "";
         var hl = dr != null && leg.Departure != null && HdgTxt(dr) is { Length: > 0 } hx ? hx + ", " : "";
         var dep = F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}";
         if (vfr)
-            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, squawk {Digits(TakeSquawk())}.");
+            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, {(fp.Below && fp.Level > 0 ? $"maintain at or below {AltNum(FlightPlans.LevelFt(fp))}, " : "")}squawk {Digits(TakeSquawk())}.");
         return Say($"{hdr}, {rwAck}cleared to {lim} {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, climb and maintain {AltNum(depFt)}, " +
                    $"{(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}{dep}, squawk {Digits(TakeSquawk())}.");
     }
@@ -1434,7 +1438,7 @@ public partial class Tower
         Phase.Inbound when missAt >= 0 => ("Approach", missDep ? "airborne, climbing" : "missed approach"),   // R44: check-in after the missed approach
         Phase.Inbound when visAsk => ("Approach", "field in sight"),   // R115
         Phase.Inbound when spdTold == 2 && vec != null => ("Approach", "report airspeed"),   // R129: reply to "say airspeed" (Program inserts the speed)
-        Phase.Away when zoneReport => ("Approach", "leaving the control zone"),   // R7
+        Phase.Away when zoneReport && !Faa => ("Approach", "leaving the control zone"),   // R7 (#90: FAA: the controller calls it)
         Phase.Away when Center => ("Center", "leaving frequency"),   // Center: sign-off
         Phase.Inbound => !holding && vec == null && Crp.TryGetValue(entry ?? "", out var cp) && (t == null || Dist(t.X, t.Z, cp.X, cp.Z) <= 2.5 * NM)
             ? ("Approach", "crp") : ("Approach", "say again"),   // Radar vectoring/holding: listen only; CRP only nearby

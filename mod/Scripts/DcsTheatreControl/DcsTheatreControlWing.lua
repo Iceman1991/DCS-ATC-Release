@@ -4,7 +4,12 @@
 -- that sends this message to that recipient, with the menu's own parameters: independent of the module's numbering and of the DCS language, no keys.
 -- Reply as event file %TMP%\DcsTheatreControl-Menu\*.evt "WING;result;par;msg".
 -- "MENU;state" (read only) replies "<open|closed> <main|dialog> <stage>": menu shown, DCS shows its own dialog instead of the main menu, stage of its tanker dialog ('-' none).
-local tmp = os.getenv('TMP') or os.getenv('TEMP') or ''
+local tmp = (os.getenv('TMP') or os.getenv('TEMP') or '') .. (function()   -- instance = "server2" in DcsTheatreControlOptions.lua: own exchange folder (see the hook)
+  local lfs = rawget(_G, 'lfs')
+  if not lfs then return '' end
+  local n = (function() local ok, o = pcall(function() return loadfile(lfs.writedir() .. 'Scripts\\DcsTheatreControl\\DcsTheatreControlOptions.lua')() end) return ok and type(o) == 'table' and type(o.instance) == 'string' and (o.instance:gsub('[^A-Za-z0-9_%-]', '')) or '' end)()
+  return n ~= '' and '\\DcsTheatreControl-' .. n or ''
+end)()
 local wingFile, inDir, n = tmp .. '\\DcsTheatreControl-Wing.txt', tmp .. '\\DcsTheatreControl-Menu', 0   -- '\\' required: Lua 5.1 turns '\D' into just 'D'
 
 local function wing(par, name)

@@ -209,7 +209,7 @@ static class Kneeboard
         if (k.LandRwy != "" || k.DepRwy != "")
             r.Add("  " + L($"Bevorzugt: Landung {k.LandRwy}, Abflug {k.DepRwy}", $"Preferred: landing {k.LandRwy}, departure {k.DepRwy}") + (k.TailwindKt is { } tk ? L($", bis {tk:0} kt Rückenwind", $", up to {tk:0} kt tailwind") : ""));
         if (k.MaxFt > 0) r.Add(L($"An-/Abflug max. {k.MaxFt:0} ft", $"Arrival/departure max. {k.MaxFt:0} ft"));
-        r.Add(L($"Kontrollzone {k.CtrNm:0.0} NM bis {k.CtrTopFt:0} ft", $"Control zone {k.CtrNm:0.0} NM up to {k.CtrTopFt:0} ft"));   // A100/N2
+        r.Add(k.Faa ? L($"Luftraum Klasse {k.Airspace} {k.CtrNm:0.0} NM bis {k.CtrTopFt:0} ft", $"Class {k.Airspace} surface area {k.CtrNm:0.0} NM up to {k.CtrTopFt:0} ft") : L($"Kontrollzone {k.CtrNm:0.0} NM bis {k.CtrTopFt:0} ft", $"Control zone {k.CtrNm:0.0} NM up to {k.CtrTopFt:0} ft"));   // A100/N2
         r.Add(L("  ohne Anruf nicht einfliegen,", "  do not enter without a call,"));
         r.Add(L("  Durchflug: request zone transit", "  transit: request zone transit"));
         r.Add("");
@@ -481,7 +481,7 @@ static class Kneeboard
             // Forum (Heling): airfield page from the chart data of any map. Kutaisi first: the generic page has what the old fixed one had
             var kl = string.Join("\n", FieldLines(kut, cfg.Frequencies).SelectMany(s => s));
             if (!kl.Contains("Runway 07/25, 24") || !kl.Contains("CRP west") || !kl.Contains("runway 07 only") || !kl.Contains("CRP east") || !kl.Contains("runway 25 only") || !kl.Contains("-> overhead") || !kl.Contains("Pattern 2000 ft") ||
-                !kl.Contains("Runway 07: right, south") || !kl.Contains("Runway 25: left, south") || !kl.Contains("Vacate 25: right via Alpha or Bravo") || !kl.Contains("Ramp West") || !kl.Contains("Control zone"))
+                !kl.Contains("Runway 07: right, south") || !kl.Contains("Runway 25: left, south") || !kl.Contains("Vacate 25: right via Alpha or Bravo") || !kl.Contains("Ramp West") || !kl.Contains("Class D surface area"))   // #90: Nevada = FAA terms
                 throw new Exception("Kneeboard: Kutaisi-Seite aus den Kartendaten: " + kl);
             var (oc, oa) = (Airfield.OwnChart, Airfield.OwnAlias);
             try
@@ -505,7 +505,7 @@ static class Kneeboard
                     string.CompareOrdinal("ATC-2-NellisAFB.png", "ATC-2-NellisAFB_2.png") >= 0 || string.CompareOrdinal("ATC-2-NellisAFB_2.png", "ATC-3-Plaetze.png") >= 0 || string.CompareOrdinal("ATC-1-Funk.png", "ATC-2-NellisAFB.png") >= 0)
                     throw new Exception("Kneeboard: Platzseiten aus eigener Karte: " + string.Join(" ", w.Select(Path.GetFileName)) + " Blätter " + sheets.Count);
                 foreach (var need in new[] { "Runway 03L/21R, 3000 m", "Runway 03R/21L", "Elevation 570 ft", "TACAN 12X LSV", "ILS 21R 111.10", "Ground/Tower/Approach: UHF 327.0 / VHF 132.35", "Pattern 3500 ft", "Runway 03R: right, east",
-                    "Preferred: landing 21R, departure 21L", "max. 5000 ft", "Control zone", "6500 ft", "CRP", "CRAIG", "always  -> overhead", "runway 03L 03R only  -> initial", "departures only", "Radial 3 4 9", "Initial (NM): 03L 3.0, 03R 3.3, 21L 5.0",
+                    "Preferred: landing 21R, departure 21L", "max. 5000 ft", "Class D surface area", "6500 ft", "CRP", "CRAIG", "always  -> overhead", "runway 03L 03R only  -> initial", "departures only", "Radial 3 4 9", "Initial (NM): 03L 3.0, 03R 3.3, 21L 5.0",
                     "TAXIWAYS", "Ramp 1 ", "Ramp 13", "-> 21L: Charlie, Delta, Echo, Foxtrot", "Vacate 03L: left via Hotel", "Vacate 21R: right via Juliet", "NOTES (chart)", "- Test note" })
                     if (!nl.Contains(need)) throw new Exception($"Kneeboard: Platzseite aus eigener Karte ohne \"{need}\": " + nl);
                 if (sheets.SelectMany(s => s).Any(l => l.Length > Cols) || sheets.Any(s => s.Length > SheetLines)) throw new Exception("Kneeboard: Platzseite zu breit oder zu lang: " + nl);

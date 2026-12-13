@@ -1382,6 +1382,18 @@ Das Center ist ein eigenes Modul („Center“ im Setup und im Einstellungsfenst
 - **Es bleibt erhalten**, wenn du den Platz wechselst.
 - **Beenden:** „cancel flight following“ oder „leaving frequency“ bekommt „radar service terminated, squawk 7000, frequency change approved.“
 
+#### US-Luftraumbegriffe (FAA)
+
+Auf den US-Karten (Nevada, Marianas) benutzen die Lotsen FAA-Begriffe statt der ICAO-„control zone“. Vorgeschlagen von rmac7664 (#90).
+
+- Der Luftraum heißt „Delta airspace“ (Standard Klasse D): „after departure exit via Craig, remain at or below 5000 until clear of the Delta“.
+- Das Verlassen meldest du nicht selbst, der Lotse sagt es an: „leaving Nellis Delta airspace, radar service terminated, squawk VFR, frequency change approved.“
+- Durchflug: „transition approved, overhead the field northbound at or above 5000 …“, und wenn du durch bist, sagt der Lotse „clear of the Delta, frequency change approved“.
+- Einflug ohne Kontakt: „you are entering Nellis Delta airspace, …“. Klasse C und D brauchen nur Funkkontakt, „without clearance“ kommt deshalb nur bei Klasse B.
+- „Clear of the Delta“, „leaving the Delta“ und „leaving Nellis Delta airspace“ werden verstanden, das alte „leaving the control zone“ auch.
+- Pro Platz in der `charts.jsonc`: `"airspace": "B"`, `"C"`, `"D"`, `"E"` oder `"CTR"` (ICAO-Kontrollzone). Für alle Plätze: `"AirspaceTerms"` in der `config.jsonc`, `"auto"` (Standard, FAA auf Nevada und den Marianas), `"faa"` oder `"icao"`.
+- Die Kneeboard-Platzseite sagt „Luftraum Klasse D“ statt „Kontrollzone“.
+
 #### Zonenwache
 
 Mit `"AirspaceWatch": true` (Standard) überwacht Tower die Kontrollzone.
@@ -2384,6 +2396,7 @@ Einen Range-Lotsen gibt es nur, wenn die Mission eine Triggerzone mit dem Wort *
 - **Frequenz:** steht im Zonennamen eine Frequenz zwischen 108 und 399 MHz (*Range 62 268.5*), hat diese Range ihre eigene Frequenz. Sonst gilt `"Range"` aus config.jsonc.
 - **Welche Range antwortet:** der genannte Name, sonst die Range, bei der du eingecheckt bist, sonst die zur gesendeten Frequenz, sonst die nächste zu deiner Position.
 - **Hot und Treffer** gelten je Range: ein Flugzeug in einer Range sperrt die andere nicht, Einschläge zählen nur für die Range, in der sie fallen.
+- **Threat Range** (#92, Stufe 1): steht im Zonennamen das Wort **Threat** (*Threat Range 270.5*), schießt die Range zurück. Bodeneinheiten in der Zone halten das Feuer. Checkst du ein, eröffnen die Gruppen mit Boden-Luft-Raketen das Feuer auf dich. Jede ihrer Raketen wird 200 m vor dir zerstört, und die Range sagt „missile kill, you are dead. Simulated, continue.“ Der Abschuss steht auch im Debriefing. Rohrwaffen (Flak) bleiben auf Feuer halten, weil sich ihre Treffer nicht rückgängig machen lassen. Nach dem Auschecken hält die Stellung wieder das Feuer. Ohne Check-in bist du nicht geschützt, dann sind die Raketen echt. Die SAM-Stellung stellst du im Missionseditor in die Zone. Die Range spawnt nichts und baut zerstörte Stellungen noch nicht neu auf.
 
 - **Ziele:** feindliche Bodeneinheiten in der Zone. DCS Theatre Control misst deine Treffer, spawnt aber nichts.
 - **Gewertete Waffen:** deine Bomben, Raketen und Luft-Boden-Flugkörper werden gegen die nächste feindliche Bodeneinheit in der Zone gemessen. Ein Einschlag innerhalb 500 m zählt.
@@ -2784,7 +2797,8 @@ DCS Theatre Control kann auf dem PC eines DCS Dedicated Servers (`DCS_server.exe
    - Auf einem PC **nur** mit Dedicated Server (kein `Saved Games\DCS`) ist das Kästchen schon angekreuzt, und Setup installiert nur für den Server.
    - Auf einem PC, der auch das Spiel hat, selbst ankreuzen. Die Spielinstallation wird wie gewohnt mit eingerichtet.
    - Später wieder abgewählt, entfernt Setup DCS Theatre Control aus allen Server-Instanzen und nimmt seine Zeile aus der `MissionScripting.lua` des Servers.
-5. Auf der nächsten Seite **„Server-Instanzen“** den Saved-Games-Ordner jeder Server-Instanz anhaken, in der DCS Theatre Control laufen soll. Jede Instanz, die du mit `-w <Name>` startest, hat einen eigenen Ordner `Saved Games\<Name>`. Setup listet jeden Server-Ordner, den es dort findet; **„Ordner hinzufügen ...“** ergänzt einen, den es nicht gefunden hat. Abwählen entfernt DCS Theatre Control wieder aus der Instanz (Hook, Missionsskript und die Dateien von Setup; deine `DcsTheatreControlOptions.lua` bleibt). Setup jederzeit erneut ausführen, um die Liste zu ändern. DCS Theatre Control bedient einen laufenden Server zur Zeit: laufen mehrere Instanzen gleichzeitig, nur die anhaken, für die es arbeiten soll.
+5. Auf der nächsten Seite **„Server-Instanzen“** den Saved-Games-Ordner jeder Server-Instanz anhaken, in der DCS Theatre Control laufen soll. Jede Instanz, die du mit `-w <Name>` startest, hat einen eigenen Ordner `Saved Games\<Name>`. Setup listet jeden Server-Ordner, den es dort findet; **„Ordner hinzufügen ...“** ergänzt einen, den es nicht gefunden hat. Abwählen entfernt DCS Theatre Control wieder aus der Instanz (Hook, Missionsskript und die Dateien von Setup; deine `DcsTheatreControlOptions.lua` bleibt). Setup jederzeit erneut ausführen, um die Liste zu ändern. Jede Instanz bekommt ihr eigenes DCS Theatre Control.
+   - **Mehrere Instanzen gleichzeitig:** gib jeder einen Namen in ihrer `Saved Games\<Name>\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua`, z. B. `instance = "server2",` (Buchstaben, Ziffern, `-` und `_`). Das Setup erledigt das selbst, wenn du auf seiner Seite „Server-Instanzen“ mehrere Instanzen anhakst: jede Instanz nach der ersten bekommt ihren Ordnernamen (`DCS.server2` wird `instance = "server2"`); eine Datei, die schon eine instance-Zeile hat, bleibt unverändert. Beim Missionsstart startet diese Instanz dann ihr eigenes DCS Theatre Control mit `--instance server2`, und die beiden sehen den Verkehr der anderen nicht. Jede hat einen eigenen Austauschordner `%TEMP%\DcsTheatreControl-server2`, eigene Einstellungen `config-server2.jsonc` (beim ersten Start eine Kopie der `config.jsonc`, dort also den SRS-Port dieses Servers eintragen) und eigene Logs `atc-log-server2.txt` / `atc-debug-server2.txt`. Das Lagebild nimmt den nächsten freien Port (18601, ...). Der Fenstertitel zeigt `[server2]`. Von Hand starten: `DcsTheatreControl.exe --instance server2`. Eine Instanz darf ohne Namen bleiben, die läuft dann wie bisher. Jede laufende Instanz braucht eigenen Speicher für die Spracherkennung.
 6. Findet Setup den Installationsordner des Servers nicht (den mit `bin\DCS_server.exe`), fragt es danach.
 7. Setup legt Hook und Missionsskript in den Saved-Games-Ordner jeder angehakten Instanz, unter `Scripts\Hooks` und `Scripts\DcsTheatreControl`, und fügt eine Zeile in `Scripts\MissionScripting.lua` des Servers ein, die nur das DCS-Theatre-Control-Skript lädt. Die Tastenabfrage für Rad und Sprechtaste entfällt, wenn kein Spiel installiert ist.
 
@@ -2964,6 +2978,7 @@ Neben `charts.jsonc` liest DCS Theatre Control jede Datei im selben Ordner, dere
 |---|---|---|
 | Platzname | Wie in DCS; ein eindeutiger Teil genügt (`Nellis AFB`) | Verfahrens-Editor, F10-Karte |
 | `icao` | ICAO-Code, für „request IFR clearance to Echo Tango Mike November“ | Platzkarte |
+| `airspace` | Optional. `"B"`, `"C"`, `"D"` oder `"E"` = FAA-Luftraumklasse (US-Begriffe, siehe [US-Luftraumbegriffe](#us-luftraumbegriffe-faa)), `"CTR"` = ICAO-Kontrollzone. Ohne: `AirspaceTerms` in der `config.jsonc` | Platzkarte, Sectional |
 | `pattern_ft` | Platzrundenhöhe, Fuß über Meer | Platzkarte; sonst Platzhöhe plus 1000 bis 1500 ft |
 | `arrdep_max_ft` | Größte Höhe für An- und Abflug nach Sicht in der Zone („not above“) | Platzkarte |
 | `ctr_top_ft` | Obergrenze der Kontrollzone, Fuß über Meer | Platzkarte |
@@ -3093,6 +3108,32 @@ Ein Abflugpunkt kann auch eine Kursstrecke statt eines Fixes sein: `{ "hdg": 266
 
 Für einen VFR-Flug auf einem Chart-Abflug sagst du „request VFR clearance to Three Lakes Range via FYTTR“ (oder „request VFR departure to ...“). Der Lotse antwortet „cleared VFR departure to Three Lakes Range via the FYTTR departure, radar service until Fyttr, squawk ...“. Es gibt keine IFR-Bindung und keine Freigabehöhe. Nach der Startfreigabe begleitet dich Departure entlang des Abflugs und beendet den Radardienst am letzten gesprochenen Punkt („radar service terminated, squawk 7000, frequency change approved“, oder „contact“ der AWACS, wenn eine in Reichweite ist), nicht erst bei 15 NM. Bei Instrumentenwetter wird die Anfrage abgelehnt.
 
+#### Veröffentlichte Instrumentenanflüge (approaches)
+
+`"approaches"` neben `"routes"` enthält die veröffentlichten TACAN-, VOR-, NDB- oder RNAV-Anflüge eines Platzes. Approach gibt dir dann die Freigabe für das Verfahren von der Anflugkarte, statt dich zu vektorieren. Das ist Stufe 1, vorgeschlagen von rmac7664 (#91).
+
+```jsonc
+"approaches": {
+  "HI-TACAN RWY 3R": {
+    "rwy": ["03R"], "type": "TACAN", "say": ["high TACAN runway 3 right"],
+    "iaf": { "fix": "LUCIL", "pos": "36°…'N 115°…'W", "at": 10000, "hold": { "inbound": 29 } },
+    "pts": [
+      { "fix": "HUSTS", "pos": "…", "at": 6300 },
+      { "fix": "ENGLA", "pos": "…", "at": 3900 },
+      { "fix": "WEBSO", "pos": "…", "at": 3200, "faf": true },
+      { "fix": "CEDRU", "pos": "…", "map": true }
+    ],
+    "missed": [ { "fix": "VETTT", "pos": "…", "at": 9000, "hold": true } ]
+  }
+}
+```
+
+- `"rwy"`: die Bahnen, für die es gilt. `"type"`: TACAN, VOR, NDB oder RNAV (ohne: aus dem Namen). `"say"`: optionale gesprochene Namen; ohne wird der Name vorgelesen („HI-TACAN Y RWY 21L“ = „high TACAN Yankee runway two one left“).
+- `"iaf"`, `"pts"`, `"missed"`: Punkte wie bei Routen (`"pos"`, `"at"`, `"above"`, `"below"`). `"pos"` darf fehlen, wenn der Fix schon ein Punkt in der Karte dieses Platzes ist. `"faf": true` markiert den Final Approach Fix (ohne: der letzte Punkt vor dem Punkt mit `"map": true`). `"hold"`: `{ "inbound": 29, "turn": "left" }` oder `true` = veröffentlichtes Warteverfahren an diesem Fix.
+- Bogen- und Kursstrecken (`{ "arc": … }`, `{ "hdg": … }`) werden angenommen, in Stufe 1 aber übersprungen: du fliegst sie nach der Karte.
+
+So klingt es: „request TACAN approach“ (oder der Name, „request high TACAN runway three right“), während die Bahn des Anflugs in Benutzung ist, bekommt „proceed direct Lucil, maintain 10000, expect high TACAN runway three right approach“. Innerhalb 10 NM vor dem IAF: „cleared high TACAN runway three right approach“, und Approach beobachtet nur noch, statt zu vektorieren. Mit Verkehr vor dir kommt „hold at Lucil as published“ (nur wenn der IAF ein Warteverfahren hat). Am FAF (oder auf dem Endanflug innerhalb davon) übergibt Approach an den Tower. Ein Fehlanflug danach ist der veröffentlichte („fly the published missed approach“; Approach: „continue published missed approach, hold at Vettt as published“). „Request vectors“, ILS und PAR bleiben Radaranflüge.
+
 #### Verfahrens-Editor
 
 Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für `charts.jsonc` schreibt. Koordinaten musst du damit nicht mehr von Hand messen.
@@ -3120,6 +3161,7 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
 
 ```jsonc
 {
+  "points": { "BTY": "36°48.0'N 116°44.9'W", "TOPGUN": [-284000, -450000] },   // eigene Wegpunkte, siehe unten
   "callsigns": { "SPEAR-6": "NORTH RANGES" },   // Flug Spear 6 (Spear 6-1, 6-2 …) bekommt diesen Plan, ohne ihn zu nennen; "Spear 6-1" = nur dieses Flugzeug
   "flightplans": {
     "NORTH RANGES": {
@@ -3127,7 +3169,7 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
       "from": "Nellis",                     // Platzname oder ICAO-Code; nur dort wird der Plan freigegeben
       "to": "Nellis",                       // optional, Standard = from
       "route": "FLEX.FYTTR..BTY..*RANGE*..BTY.APEX",
-      "level": 190,                         // Reiseflughöhe (Flight Level), optional
+      "level": 190,                         // Reiseflughöhe (Flight Level), optional; VFR: { "below": 100 } = at or below 10000 ft
       "handover_agency": "Nellis Control",  // wer dich an der Übergabemarke übernimmt
       "handover_freq": 385.4,
       "tankers": ["AR641A"]                 // optional, Stufe 1: nur vermerkt
@@ -3139,8 +3181,13 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
 **Die Routenzeichenkette**
 
 - `FLEX.FYTTR` am Anfang: Abflugverfahren aus der Karte des `from`-Platzes (charts.jsonc `departures`). Sind mehrere Namen Abflüge, wird der letzte geflogen.
-- `..BTY..`: Direktstrecke zu einem benannten Punkt. Punkte werden in allen Karten der Map gesucht (CRPs, Routen- und Abflugpunkte, Warteplätze).
+- `..BTY..`: Direktstrecke zu einem benannten Punkt. Der Punkt kommt aus `"points"` der Flugpläne (Datei oder Mission, siehe unten) oder aus einer Karte der Map (CRPs, Routen- und Abflugpunkte, Warteplätze).
+- `"points"`: eigene Wegpunkte für die Routen, so braucht ein Punkt keinen Karteneintrag (und vergrößert keine Kontrollzone wie ein CRP). Position wie auf der Karte gedruckt (`"36°48.0'N 116°44.9'W"`) oder DCS `[x, z]`. Ein Punkt hier gewinnt gegen einen gleichnamigen Kartenpunkt, Punkte der Mission gegen Punkte der Datei. Ein falscher Eintrag steht in `atc-log.txt` und wird übersprungen. Vorgeschlagen von Lt_Jaeger (#79).
 - `*RANGE*`: Übergabemarke. Am Ende des Abflugs, nach dem letzten Punkt vor der Marke, sagt Departure „radar service terminated, contact Nellis Control three eight five decimal four“.
+- `*DOG-S..DOG-C..DOG-N..R-61*` (oder `*DOG-S*..*DOG-C*..*R-61*`): Übergabeblock. Alles zwischen den Sternen fliegst du unter der Agency; diese Namen müssen in keiner Karte und nicht unter "points" stehen. Nur ein Block pro Route.
+- `"level": { "below": 100 }` (oder `"level": "below 100"`): die VFR-Freigabe sagt „maintain at or below 10000“.
+- `"say": ["R61", "dogbone north"]`: Kurznamen für den Funk. Mit „flight plan“ irgendwo im Ruf wählen sie den Plan: „request clearance to R61, flight plan“ oder „request clearance, flight plan dogbone north“.
+- `"tankers"` ist optional und wird vorerst nur vermerkt; eine Tankerstrecke braucht keinen Platz in der Route. Steht sie außerhalb des Übergabeblocks in der Route, muss sie ein bekannter Punkt sein.
 - `BTY.APEX` am Ende: Recovery aus der Karte des `to`-Platzes (charts.jsonc `routes`), mit `BTY` als Übergang.
 
 **So klingt es**
@@ -3287,7 +3334,7 @@ DCSTC_CONFIG = {
 | `CenterSectors` | zusätzliche Center- oder GCI/CRC-Stationen, gleiche Felder wie `CenterSectors` in `config.jsonc` (`Name`, `Freq`, `Lat`/`Lon` oder `X`/`Z`, `RadiusNm`, `Side` `blue`/`red`, `Gci`), höchstens 20 |
 | `Notams` | NOTAM-Zeilen je Platz, wie die Option `Notams` in `config.jsonc`, höchstens 10 je Platz |
 | `CarrierOps`, `CarrierWindowStart`, `CarrierWindowLength`, `CarrierCycle` | Träger-Recovery für diese Mission: `"flex"` oder `"cyclic"` und die Fenster-Minuten, wie in `config.jsonc` (siehe [Recovery-Fenster](#recovery-fenster-cyclic-ops)) |
-| `FlightPlans` | Flugpläne dieser Mission, im selben Format wie `flightplans.jsonc` (`callsigns`, `flightplans`); sie gewinnen gegen gleichnamige Pläne der Datei (siehe [Flugpläne](#flugpläne-flightplansjsonc)) |
+| `FlightPlans` | Flugpläne dieser Mission, im selben Format wie `flightplans.jsonc` (`callsigns`, `flightplans`, `points`); sie gewinnen gegen gleichnamige Pläne der Datei (siehe [Flugpläne](#flugpläne-flightplansjsonc)) |
 
 Alles andere wird ignoriert, mit einer Zeile in `dcs.log` (`DCS Theatre Control: DCSTC_CONFIG ignored: ...`); falsche Typen oder Werte lassen nur diesen Eintrag weg. Die Änderung wird einmal gesendet, wenn `DCSTC_CONFIG` erscheint oder sich ändert (Prüfung alle 5 Sekunden). Das DCS-Theatre-Control-Log zeigt in einer Zeile mit `[Mission] options from the mission:`, was übernommen wurde. Eine so gesetzte Frequenz wird von den Lotsen genannt und genutzt; eine neue SRS-Frequenz wird aber erst nach einem Neustart von DCS Theatre Control mitgehört, nimm daher möglichst Frequenzen, auf denen DCS Theatre Control schon hört.
 
@@ -3491,6 +3538,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `IffCheck` | `false` | Lotsen prüfen deinen Transponder aus SRS: Code und *„squawk … and ident“* beim Radarkontakt, *„reset transponder“*, Squawk 7600, AWACS *„parrot sour“* ohne Mode 4. Siehe [Transponder (IFF)](#transponder-iff). Squawk 7700 wird auch ohne die Einstellung bemerkt. |
 | `RandomNotams` | `false` | Höchstens ein zufälliges NOTAM pro Platz und Tag: ILS außer Betrieb, Parallelbahn gesperrt, Vogelschlaggefahr. Siehe [NOTAMs](#notams). |
 | `Notams` | `{}` | Eigene NOTAMs je Platz, zum Beispiel `{ "Kutaisi": ["ILS 25 unserviceable", "runway 07 closed"] }`. Siehe [NOTAMs](#notams). |
+| `AirspaceTerms` | `"auto"` | Luftraum-Wortlaut: `"auto"` = FAA-Begriffe („Delta airspace“, der Lotse sagt das Verlassen an) auf Nevada und den Marianas, sonst ICAO-„control zone“; `"faa"`; `"icao"`. Pro Platz: `"airspace"` in der `charts.jsonc`. |
 | `AirspaceWatch` | `true` | Kontrollzonen überwachen: Einflug ohne Kontakt wird angesprochen, Verstöße wie ein Start ohne Freigabe werden angesagt („possible pilot deviation“) und fürs Debriefing vermerkt. `false` = nur Sicherheitswarnungen. |
 | `RunwayLights` | `"silent"` | Bahnbefeuerung in Dämmerung, Nacht oder schlechter Sicht über das DCS-eigene ATC-Menü: `"silent"` (DCS-Lotse bleibt stumm), `"dcs"` (DCS-Lotse 15 s hörbar), `"off"`. |
 | `FinalInterceptNm` | `0` | Approach bringt dich mindestens so viele NM vor der Schwelle (Sichtanflug und Overhead: vor dem Initial-Punkt) auf den Endanflug und übergibt dort an den Tower, für einen längeren Endanflug mit größeren Flugzeugen wie der C-130. `0` = Standard (Abfangpunkt etwa 8-10 NM, Sicht 4 NM vor Initial), höchstens 30. Wo das Gelände es nicht zulässt, bleibt Approach so weit draußen wie möglich. |

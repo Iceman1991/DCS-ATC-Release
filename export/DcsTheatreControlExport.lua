@@ -9,7 +9,8 @@ local ok, err = pcall(function()
   local RANGE = 40000   -- Traffic within 40 km of the own aircraft
   local nextSelf, nextTraffic = 0, 0
   local lfs = require("lfs")
-  local stateFile = (os.getenv("TMP") or os.getenv("TEMP") or "") .. "\\DcsTheatreControl-State.txt"
+  local inst = (function() local ok, o = pcall(function() return loadfile(lfs.writedir() .. "Scripts\\DcsTheatreControl\\DcsTheatreControlOptions.lua")() end) return ok and type(o) == "table" and type(o.instance) == "string" and (o.instance:gsub("[^A-Za-z0-9_%-]", "")) or "" end)()   -- instance = "server2" in DcsTheatreControlOptions.lua: own exchange folder
+  local stateFile = (os.getenv("TMP") or os.getenv("TEMP") or "") .. (inst ~= "" and "\\DcsTheatreControl-" .. inst or "") .. "\\DcsTheatreControl-State.txt"
 
   local function sendTraffic()
     local me = LoGetPlayerPlaneId and LoGetPlayerPlaneId()
