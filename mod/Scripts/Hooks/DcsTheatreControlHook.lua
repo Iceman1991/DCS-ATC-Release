@@ -181,7 +181,8 @@ end
 -- (Skydogs: Communicator:sendMessage, event 4125 Intent to refuel / 4127 Ready pre-contact; receiver as the numeric communicator id)
 local NATIVE = [[local s, g = Unit.getByName(%q), Group.getByName(%q)
 local r = g and g:getUnits()[1]
-local sc, rc = s:getCommunicator(), r:getCommunicator()
+local sc, rc = s:getCommunicator(), r and r:getCommunicator()
+if not rc then error('tanker group ' .. %q .. ' has no radio: tick "communication" for that group in the mission editor (JSF_Aggie)') end
 sc:sendMessage({ type = Message.type.TYPE_CONSTRUCTABLE, playMode = Message.playMode.PLAY_MODE_LIMITED_DURATION, event = %s, sender = sc, receiver = rc, parameters = {} }, rc:tonumber())]]
 -- Leader-to-wingman orders: "unit|par|wMsgLeader..." (par as in the DCS radio menu: 1-3 = wingman 2-4, 5 = all wingmen); the sender's group supplies the receivers.
 -- Message names from <DCS>\Scripts\Speech\common_events.lua (numbers are not in the DCS files, the server environment resolves Message.<name>); only these names are sent.
@@ -242,8 +243,8 @@ local function nativePoll(now)
       if h then h:close() if not wait then os.remove(path) end end
       if wait then u = nil end
       local code
-      if u and (ev == '4125' or ev == '4127') then code = string.format(NATIVE, u, g, ev)
-      elseif u and TANKER[ev] then code = string.format(NATIVE, u, g, 'Message.' .. ev)
+      if u and (ev == '4125' or ev == '4127') then code = string.format(NATIVE, u, g, g, ev)
+      elseif u and TANKER[ev] then code = string.format(NATIVE, u, g, g, 'Message.' .. ev)
       elseif u and WING[ev] and g:match('^[1235]$') then
         local par = tonumber(g)
         code = string.format(NATIVEW, u, par == 5 and 2 or par + 1, par == 5 and 4 or par + 1, ev)

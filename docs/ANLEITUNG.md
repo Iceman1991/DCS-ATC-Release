@@ -3194,7 +3194,7 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
 
 ```
 Nellis Ground, Spear 6-1, request clearance
-  Spear six one, Nellis Ground, cleared to Bty via the Fyttr departure, flight plan North Ranges, climb and maintain 7000,
+  Spear six one, Nellis Ground, cleared to Bty via the Fyttr departure, then as filed, climb and maintain 7000,
   expect flight level one niner zero ten minutes after departure, departure frequency …, squawk …
 Nellis Tower, Spear 6-1, ready for departure
   Spear six one, after departure fly the Fyttr departure, then flight plan route, runway two one left, … cleared for takeoff.
@@ -3205,7 +3205,7 @@ Nellis Approach, Spear 6-1, checking in, inbound
   Spear six one, Nellis Approach, …, cleared Apex recovery runway two one left, proceed direct …
 ```
 
-Du kannst einen Plan auch nennen: „request clearance, flight plan North Ranges“ (Ziffern auch einzeln: „flight plan range two three four“). Ein Plan, dessen Punkte in keiner Karte stehen oder der von einem anderen Platz startet, wird mit einem Hinweis im Textfenster abgelehnt. Stufe 1 fliegt die Punkte nach der Übergabemarke noch nicht ab, nutzt den Übergangspunkt der Recovery noch nicht und vermerkt die Tanker nur.
+Die Freigabe sagt „as filed“, statt Plannamen und Punkte vorzulesen; das Log nennt den Plan. „request clearance, flight plan“ (oder „flight plan on request“) ohne Namen bekommt ebenfalls den Plan, der für dein Rufzeichen hinterlegt ist. Unter `"callsigns"` darf ein Plan mit seinem Namen oder einem seiner `"say"`-Namen stehen. Du kannst einen Plan auch nennen: „request clearance, flight plan North Ranges“ (Ziffern auch einzeln: „flight plan range two three four“). Ein Plan, dessen Punkte in keiner Karte stehen oder der von einem anderen Platz startet, wird mit einem Hinweis im Textfenster abgelehnt. Stufe 1 fliegt die Punkte nach der Übergabemarke noch nicht ab, nutzt den Übergangspunkt der Recovery noch nicht und vermerkt die Tanker nur.
 
 ### Kneeboard-Seiten
 
@@ -3596,7 +3596,7 @@ Wenn sich die Einstellungen nicht öffnen lassen, starte PowerShell im DCS-Theat
 
 Bei einem Problem während des Flugs helfen Uhrzeit, Platz, eine kurze Beschreibung und passende Auszüge aus `atc-log.txt` und `atc-debug.txt`. Bei einem Problem mit Vektoren oder dem Weg zur Bahn dazu `airfields.txt` aus dem DCS-Theatre-Control-Ordner, die Dateien `DcsTheatreControl-Terrain-*.txt` aus `%TEMP%` und deine `charts.jsonc`: damit lässt sich der Flug aus deinem Log durch die aktuelle Version noch einmal abspielen (`DcsTheatreControl.exe --replay atc-debug.txt`, die Dateien neben dem Log; listet die Lotsensprüche des Logs neben denen der aktuellen Version).
 
-Einfacher: Unter Erweitert, Diagnose, packt **Diagnose-Zip erstellen …** alles in eine Zip-Datei auf dem Desktop und zeigt sie im Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `modules.txt`, alle `charts*.jsonc` (auch aus `charts\`) und `info.txt` mit Version, Windows und Uhrzeit. Die API-Schlüssel (`AsrApiKey`, `ElevenLabsKey`) fehlen in der Kopie, die Datei auf der Platte bleibt unverändert. Die Logs enthalten Rufzeichen und das, was auf dem Funk gesagt wurde; prüfe die Zip, bevor du sie weitergibst. Ist ein Log größer als 20 MB, steht nur sein Ende darin. Auch das Debug-Log enthält den API-Schlüssel nicht mehr; ältere Logs werden beim nächsten Start bereinigt. Wer einen `atc-debug.txt` gepostet hat, während ein Schlüssel eingetragen war, sollte diesen Schlüssel ersetzen.
+Einfacher: Unter Erweitert, Diagnose, packt **Diagnose-Zip erstellen …** alles in eine Zip-Datei auf dem Desktop und zeigt sie im Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, alle `charts*.jsonc` (auch aus `charts\`) und `info.txt` mit Version, Windows und Uhrzeit. Die API-Schlüssel (`AsrApiKey`, `ElevenLabsKey`) fehlen in der Kopie, die Datei auf der Platte bleibt unverändert. Die Logs enthalten Rufzeichen und das, was auf dem Funk gesagt wurde; prüfe die Zip, bevor du sie weitergibst. Ist ein Log größer als 20 MB, steht nur sein Ende darin. Auch das Debug-Log enthält den API-Schlüssel nicht mehr; ältere Logs werden beim nächsten Start bereinigt. Wer einen `atc-debug.txt` gepostet hat, während ein Schlüssel eingetragen war, sollte diesen Schlüssel ersetzen.
 
 Am schnellsten: **Problem melden …** (an derselben Stelle) erstellt diese Zip, zeigt sie im Explorer und öffnet das Formular für den Fehlerbericht auf GitHub, in dem Version, Karte, Flugzeug und die Uhrzeit deiner letzten Log-Markierung schon eingetragen sind. Du ziehst nur noch die Zip ins Formular und beschreibst, was passiert ist. Ohne GitHub-Konto schick dieselbe Zip im Forum oder über Discord.
 

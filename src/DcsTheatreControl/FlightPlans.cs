@@ -116,7 +116,7 @@ static class FlightPlans
                     else bad.Add($"point \"{e.Name}\": not \"36°48.0'N 116°44.9'W\" or [x, z], ignored");
             else bad.Add($"unknown key \"{top.Name}\" (callsigns, flightplans, points), ignored");
         }
-        foreach (var (k, v) in cs.ToList()) if (!plans.ContainsKey(v)) bad.Add($"callsign \"{k}\": flight plan \"{v}\" not in this file");
+        foreach (var (k, v) in cs.ToList()) if (Find(plans, v) == null) bad.Add($"callsign \"{k}\": flight plan \"{v}\" not in this file (neither a plan name nor one of its \"say\" names)");
         return (plans, cs, bad, pts);
     }
 
@@ -142,9 +142,14 @@ static class FlightPlans
     {
         foreach (var map in new[] { missionCs, fileCs })
             foreach (var (k, v) in map)
-                if (Tower.SameCallsign(k, callsign) && AllPlans.FirstOrDefault(x => x.Key.Equals(v, StringComparison.OrdinalIgnoreCase)).Value is { } p) return p;
+                if (Tower.SameCallsign(k, callsign) && Find(AllPlans, v) is { } p) return p;
         return null;
     }
+
+    /// Plan by its name or, #79 (LtJaeger 2026-12-13: "RAIDER-1": "Gate 1 DREAM"), by one of its "say" names; plan names first.
+    static Plan? Find(IEnumerable<KeyValuePair<string, Plan>> plans, string v) =>
+        plans.FirstOrDefault(x => x.Key.Equals(v, StringComparison.OrdinalIgnoreCase)).Value
+        ?? plans.FirstOrDefault(x => x.Value.Say?.Any(s => s.Trim().Equals(v, StringComparison.OrdinalIgnoreCase)) == true).Value;
 
     /// Route string -> legs, with the departures of from and the recoveries of to; fix names are checked against every chart of the map (all).
     public static Leg Parse(string route, Airfield from, Airfield? to, IEnumerable<Airfield> all)

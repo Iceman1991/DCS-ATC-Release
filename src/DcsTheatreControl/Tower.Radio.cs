@@ -1366,7 +1366,8 @@ public partial class Tower
     List<Msg>? PlanClr(string n, string hdr, string c, string rwAck, string rw)
     {
         FlightPlans.Refresh(Program.Log);
-        var fp = FlightPlans.Named(n) ?? (!Has(n, "vfr", "flight ?plan") && ClrDest(n, true) == null && DepOf(n, null) == null ? FlightPlans.ForCallsign(callsign) : null);
+        var fp = FlightPlans.Named(n) ?? ((!Has(n, "vfr", "flight ?plan") || Regex.IsMatch(n, @"\bflight ?plan(?: (?:on|as|filed|file|request|please|my|the))*$")) && ClrDest(n, true) == null && DepOf(n, null) == null
+                                          ? FlightPlans.ForCallsign(callsign) : null);   // #79 (LtJaeger 2026-12-13): "flight plan" / "flight plan on request" without a name = the one filed for the callsign
         if (fp == null) return Has(n, @"flight ?plan") ? Neg($"{c}, negative, no flight plan on file{(Regex.Match(n, @"\bflight ?plan (.+)$") is { Success: true } m ? " " + m.Groups[1].Value : "")}, say request.") : null;
         var from = FlightPlans.FieldOf(All, fp.From);
         if (fp.From != "" && from != F) return Neg($"{c}, negative, flight plan {Airfield.SayName(fp.Name)} departs from {(from?.Name ?? fp.From).Replace('-', ' ')}, say request.");
@@ -1398,12 +1399,14 @@ public partial class Tower
         var lim = leg.Hand != null && lastFix != null ? Airfield.SayLimit(lastFix) : to != F ? $"{to!.Name.Replace('-', ' ')} airport" : lastFix != null ? Airfield.SayLimit(lastFix) : $"out of {Zone}";
         var via = leg.Departure != null ? $"via the {Airfield.SayName(leg.Departure)} departure, " : "";
         var fixes = (leg.Hand != null ? leg.Out.SkipLast(1) : leg.Out).Where(f => !Airfield.Silent(f)).Select(Airfield.Say).ToList();   // the last fix before the handover is the clearance limit
-        var route = fixes.Count > 0 ? $"then {string.Join(", ", fixes)}, " : "";
         var hl = dr != null && leg.Departure != null && HdgTxt(dr) is { Length: > 0 } hx ? hx + ", " : "";
+        // #79 (LtJaeger 2026-12-13): "as filed" (FAA/ICAO) instead of reading back the plan name and its fixes; the pilot filed them himself
+        var asFiled = via != "" || hl != "" ? "then as filed" : "as filed";
+        Program.Log($"[ATC] {callsign}: flight plan {fp.Name}{(fixes.Count > 0 ? ", then " + string.Join(", ", fixes) : "")}");
         var dep = F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}";
         if (vfr)
-            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, {(fp.Below && fp.Level > 0 ? $"maintain at or below {AltNum(FlightPlans.LevelFt(fp))}, " : "")}squawk {Digits(TakeSquawk())}.");
-        return Say($"{hdr}, {rwAck}cleared to {lim} {via}{hl}{route}flight plan {Airfield.SayName(fp.Name)}, climb and maintain {AltNum(depFt)}, " +
+            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{asFiled}, {(fp.Below && fp.Level > 0 ? $"maintain at or below {AltNum(FlightPlans.LevelFt(fp))}, " : "")}squawk {Digits(TakeSquawk())}.");
+        return Say($"{hdr}, {rwAck}cleared to {lim} {via}{hl}{asFiled}, climb and maintain {AltNum(depFt)}, " +
                    $"{(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}{dep}, squawk {Digits(TakeSquawk())}.");
     }
 

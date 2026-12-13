@@ -23,7 +23,7 @@ static class Settings
         return string.Join(Environment.NewLine, lines) + Environment.NewLine;
     }
 
-    /// Bug report zip: logs, config (API key blanked), frequencies, modules, own charts*.jsonc (also in charts\), info.txt. Missing files skipped, logs read while the app writes them, at most the last 20 MB each.
+    /// Bug report zip: logs, config (API key blanked), frequencies, flight plans, modules, own charts*.jsonc (also in charts\), info.txt. Missing files skipped, logs read while the app writes them, at most the last 20 MB each.
     internal static void CollectDiagnostics(string dir, Stream output)
     {
         using var zip = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Create, true);
@@ -43,7 +43,7 @@ static class Settings
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        foreach (var f in new[] { Program.InstanceFile("atc-log.txt"), Program.InstanceFile("atc-debug.txt"), Program.InstanceFile("config.jsonc"), "frequencies.jsonc", "modules.txt" }) Add(f);
+        foreach (var f in new[] { Program.InstanceFile("atc-log.txt"), Program.InstanceFile("atc-debug.txt"), Program.InstanceFile("config.jsonc"), "frequencies.jsonc", "flightplans.jsonc", "modules.txt" }) Add(f);   // flightplans.jsonc: #79 (LtJaeger)
         foreach (var d in new[] { dir, Path.Combine(dir, "charts") })
             if (Directory.Exists(d))
                 foreach (var f in Directory.GetFiles(d, "charts*.jsonc")) Add(Path.GetRelativePath(dir, f));

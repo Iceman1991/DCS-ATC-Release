@@ -53,7 +53,7 @@ public partial class Tower
 
             var w = Hold();
             var rc = w.OnTranscript("Kutaisi Ground, Enfield 11, request clearance", G0(), none, 10);
-            Chk(rc.Any(m => m.Text.Contains("cleared to Bty via the Fyttr departure, flight plan North Ranges, climb and maintain") && m.Text.Contains("expect flight level one niner zero") && m.Text.Contains("squawk"))
+            Chk(rc.Any(m => m.Text.Contains("cleared to Bty via the Fyttr departure, then as filed, climb and maintain") && !m.Text.Contains("North Ranges") && m.Text.Contains("expect flight level one niner zero") && m.Text.Contains("squawk"))
                 && w.fplan?.Plan.Name == "NORTH RANGES" && w.depRoute?.Pts.Select(p => p.Fix).SequenceEqual(new[] { "ALPHA", "BTY" }) == true && w.dest == null && w.depClr,
                 "#79 Freigabe aus dem Flugplan (für das Rufzeichen hinterlegt): " + J(rc));
             var rt = w.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 20);
@@ -101,9 +101,16 @@ public partial class Tower
 
             // #79 (LtJaeger, 2026-12-12): short radio names per plan
             FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "flightplans": { "KLSV-FLEX-DOGBONE-R61": { "from": "Kutaisi", "route": "BTY", "say": ["R61", "dogbone north"] }, "KLSV-FLEX-R61-DOGBONE": { "from": "Kutaisi", "route": "BTY", "say": "dogbone south" } } }""").RootElement);
+            Chk(Normalize("request clearance, flat panel north ranges") == "request clearance flight plan north ranges", "#79 flat panel = flight plan: " + Normalize("request clearance, flat panel north ranges"));
             Chk(FlightPlans.Named(Normalize("request clearance to R61, flight plan"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance, flight plan dogbone south"))?.Name == "KLSV-FLEX-R61-DOGBONE"
                 && FlightPlans.Named(Normalize("request clearance, flight plan dogbone north"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance to R 61 flight plan"))?.Name == "KLSV-FLEX-DOGBONE-R61" && FlightPlans.Named(Normalize("request clearance to R61")) == null,
                 "#79 Kurznamen \"say\" für den Funk: " + Normalize("request clearance to R61, flight plan"));
+            // #79 (LtJaeger 2026-12-13): callsigns may name a plan by a "say" name; "flight plan on request" without a name = the plan filed for the callsign
+            var (_, _, sbad, _) = FlightPlans.Load("""{ "callsigns": { "RAIDER-1": "Gate 1 DREAM" }, "flightplans": { "KLSV-DREAM4-GATE1": { "from": "Kutaisi", "route": "BTY", "say": ["CAP SOUTH DREAM", "GATE 1 DREAM"] } } }""");
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "callsigns": { "ENFIELD-1": "Gate 1 DREAM" }, "flightplans": { "KLSV-DREAM4-GATE1": { "from": "Kutaisi", "route": "BTY", "say": ["CAP SOUTH DREAM", "GATE 1 DREAM"] } } }""").RootElement);
+            var ror = Hold().OnTranscript("Kutaisi Ground, Enfield 1, request clearance, flight plan on request", G0(), none, 10);
+            Chk(sbad.Count == 0 && FlightPlans.ForCallsign("Enfield 1-1")?.Name == "KLSV-DREAM4-GATE1" && ror.Any(m => m.Text.Contains("as filed")) && !ror.Any(m => m.Text.Contains("no flight plan")),
+                "#79 callsigns mit say-Namen, \"flight plan on request\": " + string.Join(" | ", sbad) + " / " + J(ror));
         }
         finally { All = all0; FlightPlans.SetMission(null); FlightPlans.Active.Clear(); FlightPlans.Returning.Clear(); }
         if (err.Count > 0) throw new Exception("Flugpläne: " + string.Join(" / ", err));

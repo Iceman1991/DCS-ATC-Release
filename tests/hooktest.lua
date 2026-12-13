@@ -74,6 +74,20 @@ cb.onSimulationFrame()
 local c1, c2 = codes[1] and codes[1][2] or '', codes[2] and codes[2][2] or ''
 check(#codes == 2 and codes[1][1] == 'server' and c1:find('sendMessage', 1, true) and c1:find('rc:tonumber())', 1, true) and c1:find('event = 4125', 1, true) and c1:find('Unit.getByName("F18 \\"x\\"")', 1, true) and c1:find('Group.getByName("Aerial-1")', 1, true) and c2:find('event = 4127', 1, true), 'Tankerbefehl: dostring_in server mit sendMessage, Event, Namen')
 check(not io.open(mdir .. '\\a.nat') and not io.open(mdir .. '\\c.nat'), 'Befehlsdateien entfernt')
+-- JSF_Aggie (forum, 13.12.): KC-130 group with "communication" = false in the mission has no communicator; the error must name the cause, not "index local 'rc'"
+do
+  local sent
+  local comm = { tonumber = function() return 7 end, sendMessage = function() sent = true end }
+  local env = { error = error, Message = { type = {}, playMode = {} },
+    Unit = { getByName = function() return { getCommunicator = function() return comm end } end },
+    Group = { getByName = function() return { getUnits = function() return { { getCommunicator = function() return nil end } } end } end } }
+  local f = assert(loadstring(c1)) setfenv(f, env)
+  local ok, err = pcall(f)
+  check(not ok and not sent and tostring(err):find('Aerial-1', 1, true) and tostring(err):find('communication', 1, true), 'Tanker ohne Funk (communication = false): klare Meldung statt nil-Fehler: ' .. tostring(err))
+  env.Group.getByName = function() return { getUnits = function() return { { getCommunicator = function() return comm end } } end } end
+  ok, err = pcall(f)
+  check(ok and sent, 'Tanker mit Funk: sendMessage ' .. tostring(err))
+end
 local nl = #logs
 net.dostring_in = function() return 'boom', false end
 nat('a.nat', 'U7|Aerial-1|4125') files = { 'a.nat' } clock = clock + 10

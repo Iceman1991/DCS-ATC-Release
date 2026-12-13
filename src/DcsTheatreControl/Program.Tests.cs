@@ -84,15 +84,17 @@ static partial class Program
         try
         {
             File.WriteAllText(Path.Combine(dir, "atc-log.txt"), log);
+            File.WriteAllText(Path.Combine(dir, "flightplans.jsonc"), "{ \"flightplans\": {} }");
             using var ms = new MemoryStream();
             Settings.CollectDiagnostics(dir, ms);
             ms.Position = 0;
             using var zip = new System.IO.Compression.ZipArchive(ms);
             var info = new StreamReader(zip.GetEntry("info.txt")!.Open()).ReadToEnd();
             Check(info.Contains("22:14:00 [MARK] a") && info.Contains("22:15:03 [MARK] b") && !info.Contains("old"), info);
+            Check(zip.GetEntry("flightplans.jsonc") != null, "flightplans.jsonc fehlt in der Diagnose-Zip (#79)");
         }
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
-        Console.WriteLine("OK   Diagnose: Log-Marken des Laufs in info.txt der Diagnose-Zip");
+        Console.WriteLine("OK   Diagnose: Log-Marken des Laufs in info.txt der Diagnose-Zip, flightplans.jsonc dabei");
     }
 
     /// Self-test: client version report from the hook ("~version"): log line, never a radio request.

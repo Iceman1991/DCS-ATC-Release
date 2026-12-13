@@ -389,7 +389,8 @@ public partial class Tower
         s = Regex.Replace(s, @"\bsee you again\b", "say again");   // "say again" as transcribed (log); "see you at 10" (carrier) stays
         s = Regex.Replace(s, @"\bstay again\b", "say again");   // Issue #49 (oz555 log 2026-11-21): "say again" as transcribed
         s = Regex.Replace(s, @"(?<=\brequest +)(?:bog(?:ey|ie|i|y) ?(?:dobe|tope|dop)|book it up)\b", "bogey dope");   // Issue #49 (log 2026-11-30): "bogidobe", "bogi tope", "book it up" after "request" as transcribed
-        s = Regex.Replace(s, @"\bbandit dope\b", "bogey dope");   // 1944: "request bandit dope" = bogey dope
+        s = Regex.Replace(s, @"\bbandit dope\b", "bogey dope");
+        s = Regex.Replace(s, @"\bflat ?panels?\b", "flight plan");   // #79 (LtJaeger 2026-12-13): "flight plan" as transcribed   // 1944: "request bandit dope" = bogey dope
         s = Regex.Replace(s, @"\bclear(?= +(?:to|the|for) +(?:land|take ?off)\b)", "cleared");   // #23: readback "clear to land"/"clear the land" as transcribed
         return string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                  .Select(w => Words.TryGetValue(w, out var d) ? d : w));

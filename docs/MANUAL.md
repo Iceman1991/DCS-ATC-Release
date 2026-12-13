@@ -3192,7 +3192,7 @@ A flight plan tells ATC your whole route, so "request clearance" is enough and t
 
 ```
 Nellis Ground, Spear 6-1, request clearance
-  Spear six one, Nellis Ground, cleared to Bty via the Fyttr departure, flight plan North Ranges, climb and maintain 7000,
+  Spear six one, Nellis Ground, cleared to Bty via the Fyttr departure, then as filed, climb and maintain 7000,
   expect flight level one niner zero ten minutes after departure, departure frequency …, squawk …
 Nellis Tower, Spear 6-1, ready for departure
   Spear six one, after departure fly the Fyttr departure, then flight plan route, runway two one left, … cleared for takeoff.
@@ -3203,7 +3203,7 @@ Nellis Approach, Spear 6-1, checking in, inbound
   Spear six one, Nellis Approach, …, cleared Apex recovery runway two one left, proceed direct …
 ```
 
-You can also name a plan: "request clearance, flight plan North Ranges" (digits may be spoken singly: "flight plan range two three four"). A plan whose points are on no chart, or that departs from another airfield, is refused with a hint in the text window. Stage 1 does not yet fly the points after the handover marker, does not use the transition fix of the recovery and only notes the tankers.
+The clearance says "as filed" instead of reading back the plan name and its points; the log names the plan. "request clearance, flight plan" (or "flight plan on request") without a name also gets the plan filed for your callsign. In `"callsigns"` a plan can be given by its name or by one of its `"say"` names. You can also name a plan: "request clearance, flight plan North Ranges" (digits may be spoken singly: "flight plan range two three four"). A plan whose points are on no chart, or that departs from another airfield, is refused with a hint in the text window. Stage 1 does not yet fly the points after the handover marker, does not use the transition fix of the recovery and only notes the tankers.
 
 ### Kneeboard pages
 
@@ -3588,7 +3588,7 @@ If the settings window cannot open, start PowerShell in the DCS Theatre Control 
 
 For a problem during a flight, include the time, the airfield, a short description and relevant excerpts from `atc-log.txt` and `atc-debug.txt`. For a problem with vectors or the way to the runway also add `airfields.txt` from the DCS Theatre Control folder, the files `DcsTheatreControl-Terrain-*.txt` from `%TEMP%` and your `charts.jsonc`: with them the flight from your log can be played again through the current version (`DcsTheatreControl.exe --replay atc-debug.txt`, the files next to the log; it lists the controller calls of the log next to the ones the current version makes).
 
-Easier: under Advanced, Diagnostics, **Create diagnostics zip …** puts everything into one zip file on the desktop and shows it in Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `modules.txt`, every `charts*.jsonc` (also from `charts\`) and `info.txt` with the version, Windows and the time. The API keys (`AsrApiKey`, `ElevenLabsKey`) are removed from the copy; the file on disk stays unchanged. The logs contain callsigns and what was said on the radio, so check the zip before you pass it on. If a log is larger than 20 MB, only its end is included. The debug log no longer contains the API key either; older logs are cleaned at the next start. If you posted an `atc-debug.txt` while a key was set, replace that key.
+Easier: under Advanced, Diagnostics, **Create diagnostics zip …** puts everything into one zip file on the desktop and shows it in Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, every `charts*.jsonc` (also from `charts\`) and `info.txt` with the version, Windows and the time. The API keys (`AsrApiKey`, `ElevenLabsKey`) are removed from the copy; the file on disk stays unchanged. The logs contain callsigns and what was said on the radio, so check the zip before you pass it on. If a log is larger than 20 MB, only its end is included. The debug log no longer contains the API key either; older logs are cleaned at the next start. If you posted an `atc-debug.txt` while a key was set, replace that key.
 
 Quickest: **Report a problem …** (same place) creates that zip, shows it in Explorer and opens the bug report form on GitHub with version, map, aircraft and the time of your last log mark already filled in. You only drag the zip into the form and describe what happened. Without a GitHub account, send the same zip in the forum or on Discord.
 
