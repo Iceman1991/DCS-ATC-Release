@@ -12,6 +12,17 @@ namespace DcsTheatreControl;
 static partial class Program
 {
     /// Self-test bug report helpers: log header with version, session line, station list with frequency clash, log mark (radio wheel and F10), report URL, marks in info.txt.
+    /// #93 (rmac7664): flight check-ins and push calls get no answer; calls to the controller still do.
+    static void FlightCheckTest()
+    {
+        var quiet = new[] { "Wichita, Check, Main.", "2 on main radio.", "Two.", "Three", "Wichita 5-1, push 4 main.", "Wichita Check, Maine.", "Wichita, push 5.", "four, main" };
+        var talk = new[] { "Wichita 5-1, checking in", "Wichita 5-1, check in, flight of two", "Spangdahlem Ground, Wichita 5-1, request taxi", "Wichita 5-1, two miles final", "Tower, Wichita 5-1, ready",
+                           "Ground, push 4", "Wichita 5-1 request push back", "Two thousand feet" };
+        var bad = quiet.Where(q => !FlightCheck(q)).Concat(talk.Where(FlightCheck)).ToList();
+        if (bad.Count > 0) throw new Exception("#93 Flight-Check-in/Push falsch erkannt: " + string.Join(" | ", bad));
+        Console.WriteLine("OK   #93 Flight-Check-in (\"Wichita, check, main\", \"Two\") und Push (\"push 4 main\") ohne Antwort, Rufe an den Lotsen nicht");
+    }
+
     static void DiagnoseTest()
     {
         void Check(bool ok, string what) { if (!ok) throw new Exception("Diagnose: " + what); }
@@ -1870,6 +1881,27 @@ static partial class Program
             (Srs, kut.Uhf, sen.Uhf) = (null, uhf0.Item1, uhf0.Item2);
             if (awacs != "Kutaisi" || field != "Senaki") throw new Exception($"Pick AWACS auf Platzfrequenz: {awacs}, ohne AWACS {field}");
             Console.WriteLine("OK   Pick: AWACS-Frequenz auf Funkgerät 2 wechselt den Platz nicht, auch wenn ein Platz dieselbe Frequenz hat");
+
+            // #79 (Lt_Jaeger 2026-12-13): Nellis Tower -> "contact Nellis Departure 385.4", that is also Creech Approach (closer): the departure stays at Nellis
+            var own0 = (new Dictionary<string, double[]>(kut.Own), new Dictionary<string, double[]>(sen.Own));
+            (kut.Own["Tower"], kut.Own["Departure"], sen.Own["Approach"]) = (new[] { 327.0 }, new[] { 385.4 }, new[] { 385.4 });
+            var pd = new Pilot { Unit = "C4", Callsign = "Raider 1-1", Gid = 9, Id = 79, Tel = At(-12, Math.PI) };
+            Srs = new SrsListener(5002, Array.Empty<double>(), _ => false, _ => { });
+            void TuneD(string b) => Srs.OnServerMessage($$$"""{"MsgType":1,"Clients":[{"ClientGuid":"d","Name":"d","RadioInfo":{"unitId":79,"radios":[{"freq":{{{b}}}}]}}]}""");
+            var kd = TowerFor(pd, kut);
+            void SetPh(Tower t, Phase ph) => typeof(Tower).GetProperty(nameof(Tower.Phase))!.SetValue(t, ph);
+            pd.Active = kd; SetPh(kd, Phase.Departing);
+            TuneD("327000000"); Pick(pd, null);
+            TuneD("385400000");
+            var dep79 = Pick(pd, null)?.F.Name;
+            SetPh(kd, Phase.Away);   // flight over: the tuned frequency decides again (nearest)
+            (pd.LastFq, pd.Fresh) = (null, null);
+            TuneD("327000000"); Pick(pd, null); TuneD("385400000");
+            var away79 = Pick(pd, null)?.F.Name;
+            Srs = null;
+            (kut.Own, sen.Own) = own0;
+            if (dep79 != "Kutaisi" || away79 != "Senaki") throw new Exception($"#79 Pick: Departure-Frequenz = Approach eines näheren Platzes: im Abflug {dep79}, danach {away79}");
+            Console.WriteLine("OK   #79 Pick: Übergabe an die eigene Departure-Frequenz (zugleich Approach eines näheren Platzes) bleibt beim Abflugplatz");
 
             // geteilte Frequenz (Platz = AWACS): ohne Stationsnamen Rückfrage, Name entscheidet und gilt für weitere Sprüche ohne Namen
             Take();

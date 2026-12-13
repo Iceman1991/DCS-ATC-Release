@@ -636,6 +636,7 @@ static partial class Program
         // R304: within 3 s of the DCS tanker menu, DCS (Easy Comms) itself tunes the tanker's mission frequency (log: 255.5 -> 261.0 = also Senaki UHF): no new airfield, our tanker talks there too
         if (fq != null && p.LastFq is { } lf && !fq.SequenceEqual(lf))
             if (Now() - p.TankMenuAt < 3) p.TankFq = fq.Except(lf).FirstOrDefault(p.TankFq);
+            else if (p.Active is { Phase: not (Phase.Parked or Phase.Away) } ac && Ok(ac.F) && Has(FieldFreqs(ac.F, "*"), fq.Except(lf).ToArray())) p.Fresh = null;   // #79 (Lt_Jaeger): handover within the running airfield (Nellis Tower -> Nellis Departure 385.4, also Creech Approach): stays there
             else p.Fresh = Fields.Where(f => Ok(f) && On(f) && !Has(FieldFreqs(f, "*"), lf)).MinBy(D) ?? p.Fresh;
         p.LastFq = fq ?? p.LastFq;
         if (text != null && Called(text, tel, null) is { } cf && Ok(cf)) { p.Fresh = null; return TowerFor(p, cf); }

@@ -47,6 +47,7 @@ static partial class Program
             // A26: sender unknown -> match the spoken call sign to a player (otherwise Request(null): "say again your callsign")
             p ??= ByCallsign(text);
             if (WingChatter(tx.FreqMHz, p, text)) { Trace("SRS", $"{tx.FreqMHz:0.000} MHz unit {tx.UnitId} '{tx.Name}': Flight-Frequenz, kein Wingman-Befehl: {text}"); return; }
+            if (FlightCheck(text)) { Log($"[SRS] {p?.Callsign ?? tx.Name}: {text}   (Flight-Check-in/Push, keine Antwort)"); return; }   // #93
             if (p != null) p.CalledOn = tx.FreqMHz;   // K2: reply names this frequency
             if (p != null && role is "AWACS" or "Tanker" or "Carrier") role = OpsPick(p, tx.FreqMHz, text, role);   // #3, #17: shared AWACS/tanker/carrier frequency
             if (p != null && role != null) role = OpsNamed(p, text, role);
@@ -791,7 +792,7 @@ static partial class Program
                 var dests = Fields.Where(f => Served(q.Coalition, f) && f != tw.F).Select(f => f.Name).ToList();
                 var role = msgs.FirstOrDefault(m => m.Role != "Info")?.Role ?? "Tower";
                 LlmFallback.Run(q.Callsign, spoken, LlmFallback.System(le, dests), LlmFallback.User(spoken, tw.StationOf(role), tw.Phase.ToString(), q.Tel != null && Tower.OnGround(q.Tel)), le, dests,
-                    pk => { lock (TowerLock) Request(lp, pk.Text, "LLM", true); },   // like from the wheel, without the pilot voice (he has spoken)
+                    pk => { lock (TowerLock) if (LlmFallback.SameStation(role, pk.Text)) Request(lp, pk.Text, "LLM", true); else { Log($"[LLM] {lp.Callsign}: \"{pk.Text}\" gehört nicht zu {role}, verworfen"); Send(lp, held); } },   // like from the wheel, without the pilot voice (he has spoken); #93: only the station of this frequency
                     () => { lock (TowerLock) Send(lp, held); });   // none, timeout, error: "say again" as before
                 return;
             }
@@ -1018,6 +1019,12 @@ static partial class Program
     static double[] WingFq = Array.Empty<double>();
     internal static double[] WingFreqs(Pilot? host, IReadOnlyCollection<double> other) => host is not { Gid: > 0 } h || !On("wingman") ? Array.Empty<double>()
         : Flights.Units.Values.Where(u => u.Gid == h.Gid && u.Freq > 0).Select(u => u.Freq).Distinct().Where(f => !other.Any(o => Math.Abs(o - f) < 0.005)).ToArray();
+    /// #93 (rmac7664): the flight's own check-in after a frequency change ("Wichita, check, main", "Two", "2 on main radio") and push calls ("Wichita 5-1, push 4 main"):
+    /// for the flight, not the controller, who waits for lead's call. Optional callsign word and number first, nothing else; "check in"/"checking in" stays a call.
+    internal static bool FlightCheck(string text) =>
+        Regex.IsMatch(Tower.Normalize(text), @"^(?:[a-z]{3,} )?(?:\d ){0,2}(?:check(?: (?!in\b)[a-z]+){0,2}|[234](?: (?:on )?(?:main|aux)(?: radio)?)?|(?:[234] )?(?:on )?(?:main|aux)(?: radio)?|push(?:ing)?(?: (?:channel|button))?(?: \d){1,2}(?: (?:main|aux))?(?: radio)?)$")
+        && !Regex.IsMatch(Tower.Normalize(text), @"^(?:ground|tower|approach|departure|center|control|atis|tanker|awacs)\b");
+
     /// A call on the flight frequency that is no wingman order of the host: flight chatter, no controller answers.
     internal static bool WingChatter(double mhz, Pilot? p, string text) =>
         (WingFq.Any(f => Math.Abs(f - mhz) < 0.005) || p != null && Warbirds.Cry.TryGetValue(p.Unit, out var c) && Warbirds.Channel(c, mhz) == 3) && (p == null || p != Host() || WingCmd(Tower.Normalize(text), p.Callsign) == null);

@@ -96,7 +96,8 @@ static class LlmFallback
                 response_format = new { type = "json_object" },
             }), Encoding.UTF8, "application/json");
             using var res = Http.Send(req, cts.Token);
-            var body = res.Content.ReadAsStringAsync(cts.Token).Result;
+            using var rd = new StreamReader(res.Content.ReadAsStream(cts.Token));   // #93: synchronous, no thread pool continuation (busy server: waited 8 s with LlmTimeoutMs 3000)
+            var body = rd.ReadToEnd();
             if (!res.IsSuccessStatusCode) throw new HttpRequestException($"{(int)res.StatusCode} {body[..Math.Min(200, body.Length)]}");
             using var d = JsonDocument.Parse(body);
             return d.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
@@ -115,14 +116,35 @@ static class LlmFallback
         {
             var t0 = Environment.TickCount64;
             Program.Trace("LLM", $"{cs}: angeboten {Offered(entries)}");
-            var raw = Ask(system, user);
+            var raw = AskHard(system, user);
             var p = Parse(raw, entries, dests, Program.Cfg.LlmMinConfidence);
             Program.Log(FormattableString.Invariant($"[LLM] {cs}: \"{transcript}\" -> {(p == null ? "keine Zuordnung" : $"\"{p.Text}\" ({p.Conf:0.00})")}, {Environment.TickCount64 - t0} ms"));
             Program.Trace("LLM", $"{cs}: Antwort {raw ?? "-"}");
             try { if (p != null) pick(p); else none(); }
             catch (Exception e) { Program.Log($"[LLM] {cs}: {e}"); }
         }
-        if (Sync) Go(); else _ = Task.Run(Go);
+        if (Sync) Go(); else new Thread(Go) { IsBackground = true, Name = "LLM" }.Start();   // #93: own thread, not the (possibly busy) thread pool
+    }
+
+    /// #93 (rmac7664): LlmTimeoutMs as a hard limit. The request runs on its own thread; no answer by then = no match, the late answer is dropped.
+    internal static string? AskHard(string system, string user)
+    {
+        string? r = null;
+        var th = new Thread(() => r = Ask(system, user)) { IsBackground = true, Name = "LLM-Anfrage" };
+        th.Start();
+        var ms = Math.Clamp(Program.Cfg.LlmTimeoutMs, 500, 30000);
+        if (th.Join(ms + 200)) return r;
+        Program.Trace("FEHLER", $"LLM-Fallback: keine Antwort nach {ms} ms (LlmTimeoutMs), aufgegeben");
+        return null;
+    }
+
+    /// #93 (rmac7664): a match answers only on the frequency it was made on. Ground, Tower, Approach and Departure of the airfield count as one (the tower logic routes between them);
+    /// a match for another station (Center, AWACS, tanker …) from an airfield frequency is dropped.
+    internal static bool SameStation(string callRole, string pick)
+    {
+        var pr = pick.Contains(':') ? pick[..pick.IndexOf(':')] : "";
+        static bool Field(string r) => r is "Ground" or "Tower" or "Approach" or "Departure";
+        return pr == callRole || Field(pr) && Field(callRole);
     }
 
     /// Self-test: entry list from the wheel, answer parsing (threshold, range, destination), the request to a fake endpoint, timeout -> null.
@@ -196,6 +218,19 @@ static class LlmFallback
             l.Stop();
             (Program.Cfg.LlmApiUrl, Program.Cfg.LlmApiKey, Program.Cfg.AsrApiKey, Program.Cfg.LlmModel, Program.Cfg.LlmTimeoutMs) = (url, key, asr, model, tmo);
         }
+        // #93: hard timeout even when the answer comes late; a match only for the station of the frequency
+        var (ask0, tmo0) = (Asker, Program.Cfg.LlmTimeoutMs);
+        try
+        {
+            (Asker, Program.Cfg.LlmTimeoutMs) = ((_, _) => { Thread.Sleep(2500); return "late"; }, 500);
+            var sw2 = global::System.Diagnostics.Stopwatch.StartNew();
+            var late = AskHard("s", "u");
+            if (late != null || sw2.ElapsedMilliseconds > 1200) throw new Exception($"LLM-Fallback #93: LlmTimeoutMs keine harte Grenze: {late} nach {sw2.ElapsedMilliseconds} ms");
+        }
+        finally { (Asker, Program.Cfg.LlmTimeoutMs) = (ask0, tmo0); }
+        if (SameStation("Departure", "Center: checking in") || !SameStation("Departure", "Approach: checking in") || !SameStation("Tower", "Ground: request taxi") || !SameStation("Center", "Center: checking in"))
+            throw new Exception("LLM-Fallback #93: Zuordnung nur für den Lotsen der Frequenz");
+        Console.WriteLine("OK   #93 LLM-Fallback: LlmTimeoutMs harte Grenze, Zuordnung nur für den Lotsen der gerufenen Frequenz (kein Center-Ruf von der Departure-Frequenz)");
         Console.WriteLine("OK   F2 LLM-Fallback (#81): Einträge aus dem Funkrad (nur Lotsen, nur passende), Antwort mit Schwelle/Bereich/Ziel, nur bei \"say again\" (nicht verstanden oder unsicher), Anfrage mit AsrApi-Schlüssel und JSON-Format, Zeitüberschreitung -> keine Zuordnung, angebotene Liste im Debug-Log (#89)");
     }
 }
