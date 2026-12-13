@@ -16,6 +16,7 @@
   // Funkradgröße: Anteil der DCS-Fensterhöhe; im offenen Rad mit + / - verstellen (wird hier gespeichert)
   "WheelSize": 0.45,
   // Feste Nummern im Funkrad (z. B. für VoiceAttack): oberste Ebene immer mit allen Einträgen der gewählten Module, ohne Filter nach Flugphase oder Anwesenheit (AWACS, Tanker, JTAC ...). Mehr als 9 Einträge: Notfall und Allgemein bleiben hinten, unbenutzte Module abwählen
+  "WheelMouse": true,
   "WheelFixed": false,
   // Funkrad zusätzlich als Text im Spiel (VR-Headset zeigt das Desktop-Rad nicht): "auto" = wenn DCS im VR-Modus (Option VR oder Startparameter --force_enable_VR), "on", "off"
   "WheelInGame": "auto",

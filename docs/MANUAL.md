@@ -424,7 +424,9 @@ While the wheel is open, these keys go only to the wheel, not to DCS. If you swi
 
 - **Top level:** one segment per controller. Below each name you see the frequency for your current airfield: its map frequency for Ground/Tower/Approach (the Departure frequency after takeoff if the airfield has its own), the mission AWACS frequency and the nearest carrier's frequency.
 - **Red frequency with ✗:** none of your SRS radios is tuned to that frequency. Tune it, or nobody will hear you.
-- **Centre:** the name of the airfield (or carrier) the wheel is talking to. When there is a suggestion, you also see an amber **ENTER** label, the controller's name and the suggested call in large amber text.
+- **Orbit:** The selected controller stays highlighted inside. Available calls form an arc around that controller. Number keys act on the ring showing the numbers. Deeper menus replace the arc.
+- **Centre:** Airfield, selection and frequency. When a suggestion is available, **ENTER** shows its controller and call. Browsing the wheel does not change the suggestion.
+- **Controls:** Use up/down to highlight, right to select and left to go back one level. On the desktop, click a controller or call, click the centre to send the displayed suggestion, or right-click the wheel to go back. Set `"WheelMouse": false` in config.jsonc and restart to pass clicks through to DCS.
 - **Highlight:** when the wheel opens, the controller of the suggestion is highlighted; inside a submenu, the suggested entry is highlighted.
 - **Which airfield the wheel talks to:** the airfield whose frequency you have tuned in SRS (for example 260.0 → Batumi). Otherwise the airfield you are already working with, otherwise the nearest one. General → *Select airfield* overrides this until you land.
 

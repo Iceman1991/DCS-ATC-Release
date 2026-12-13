@@ -21,6 +21,7 @@ public class Config
     public string MyCallsign { get; set; } = "";       // own call sign instead of the one from the DCS slot, "" = from DCS (Settings window)
     public bool CallsignFromUnit { get; set; }         // forum 0.13: call sign from the mission unit name ("VICTORY 9-1", "WOLF-2-1") instead of the DCS slot (Pontiac); other names stay DCS
     public bool CallsignFromPlayer { get; set; }       // #45: call sign from the DCS player name before "|" ("GUARDIAN 1-1 | Christian"), dedicated server with dynamic slots; before CallsignFromUnit
+    public bool WheelMouse { get; set; } = true;      // Desktop overlay only, read at startup
     public bool WheelFixed { get; set; }               // #52: radio wheel top level with fixed numbers: all entries of the enabled modules, no filter by flight phase or presence
     public Dictionary<string, double> Frequencies { get; set; } = new(Tower.Freqs) { ["Range"] = 267.5, ["AWACS"] = 251.5, ["Tanker"] = 255.5, ["Carrier"] = 127.5, ["RedCrown"] = Carrier.RedCrownDefault, ["JTAC"] = 133.5, ["OCS"] = 258.5 };   // AWACS/tanker on .5: not on an airfield frequency (Radio.lua whole MHz, K3)
     public Dictionary<string, string> Pronunciation { get; set; } = new();   // word -> respelling for the voice only ("Ramstein": "Rahm-shtine"), Program.ForPiper; radio text stays as written

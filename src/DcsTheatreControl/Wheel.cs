@@ -304,6 +304,50 @@ sealed class Wheel : Form
         check(vt.StartsWith("ENTER ▸ Tower: ready for departure\nDCS Theatre Control – Tower\n") && vt.Contains("\n> 2 Ready, closed pattern") && vt.Contains("\n   1 Ready for departure")
               && !vt.Contains("Suggested") && !vt.Contains("Vorschlag") && sent.SequenceEqual(new[] { "" }),
               "Funkrad VR-Text: " + vt.Replace("\n", " | ") + " / Schließen: " + string.Join(",", sent.Select(x => $"\"{x}\"")));
+        // Orbit: check the whole range of menu lengths, including the wrap across twelve o'clock.
+        bool geometry = true;
+        for (int n = 1; n <= 9; n++)
+        for (int count = 1; count <= 9; count++)
+        {
+            var inner = Tile(n, -1, count, n - 1);
+            var first = Tile(n, n - 1, count, 0);
+            var last = Tile(n, n - 1, count, count - 1);
+            geometry &= Math.Abs(first.Midpoint * first.Sweep - inner.Midpoint * inner.Sweep) < .02 &&
+                Math.Abs((first.Angle + last.Angle) / 2 - inner.Angle) < .001 &&
+                last.Angle - first.Angle + first.Sweep < 360 && first.Contains(first.Midpoint, first.Angle + 360);
+        }
+        check(geometry && Tile(8, 0, 1, 0).Sweep < 27, "Orbit: equal tile areas and centred partial arcs");
+        using (var test = new Wheel(new Config(), _ => { }, () => null))
+        {
+            var leaf = new Item("Leaf", "test");
+            var branch = new Item("Branch", Sub: new[] { leaf });
+            test.items = new[] { branch, new Item("Second", Sub: new[] { leaf, branch }) };
+            test.Hat(18000); test.Hat(9000);
+            var tile = test.Cell(true, 1);
+            var point = Polar(0, tile.Midpoint, tile.Angle);
+            check(test.Hit(point.X, point.Y) == (true, 1) && test.Hit(0, 0).Index == -2 &&
+                  test.Hit(0, -tile.Midpoint).Index == -1, "Orbit: select only visible sectors");
+            test.Hat(18000); test.Hat(9000); test.Hat(27000);
+            check(test.title == "Second" && test.mark == 1 && test.Station == 1, "Orbit: back to the same entry");
+            test.Hat(27000);
+            check(test.parents.Count == 0 && test.mark == 1, "Orbit: back to the same controller");
+            test.Size = new Size(840, 840);
+            MouseEventArgs ClickAt(int y) => new(MouseButtons.Left, 1, 420, y, 0);
+            test.OnMouseClick(ClickAt(620));
+            test.OnMouseClick(ClickAt(220));
+            check(test.title == "Branch" && test.parents.Count == 1 && test.Station == 0, "Orbit: mouse switches stations directly");
+            test.OnMouseClick(new MouseEventArgs(MouseButtons.Right, 1, 420, 220, 0));
+            check(test.parents.Count == 0 && test.mark == 0, "Orbit: right click returns to stations");
+            test.MenuKey(0x28); test.MenuKey(0x27);
+            check(test.title == "Second" && test.Station == 1, "Orbit: keyboard selects the highlighted station");
+            test.MenuKey(0x25);
+            check(test.parents.Count == 0 && test.mark == 1, "Orbit: keyboard restores the selection");
+            test.MenuKey(0x32);
+            test.swallowed.Add(0x32);
+            test.MenuKey(0x32);
+            check(test.title == "Second" && test.parents.Count == 1, "Orbit: a held number does not choose twice");
+        }
+
         var shot = ShotPath(new DateTime(2026, 10, 8, 14, 5, 9));
         check(shot.EndsWith(@"\DCS Theatre Control\DCS-Theatre-Control-20261008-140509.png") && shot.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)), "Funkrad-Screenshot: " + shot);
     }
@@ -339,6 +383,7 @@ sealed class Wheel : Form
         .Prepend(new Item(L("Nächster in Abflugrichtung", "Next in departure direction"), text)).ToArray();
     public static Func<string, double?> FreqOf = _ => null;   // frequency per controller at the current airfield, Program sets it
     public static Func<string, double, bool> Untuned = (_, _) => false;   // SRS: player has not tuned this controller frequency (red), Program sets it
+    readonly List<(Item[] Menu, string Title, int Index)> parents = new();
     int mark;
     (string Role, string Text)? sug;
 
@@ -410,20 +455,21 @@ sealed class Wheel : Form
         w.Close();
     }
 
-    // ------------------------------------------------------------ Overlay: never focus, click-through
+    // ------------------------------------------------------------ Overlay: never focus, transparent pixels pass clicks to DCS
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
     {
         get
         {
             var cp = base.CreateParams;
-            cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | 0x20 /*TRANSPARENT*/ | 0x80000 /*LAYERED*/ | 0x8 /*TOPMOST*/;
+            cp.ExStyle |= 0x80 /*TOOLWINDOW*/ | 0x08000000 /*NOACTIVATE*/ | (cfg?.WheelMouse == true && cfg.WheelInGame != "window" ? 0 : 0x20 /*TRANSPARENT*/) | 0x80000 /*LAYERED*/ | 0x8 /*TOPMOST*/;
             return cp;
         }
     }
 
     void Open()
     {
+        parents.Clear();
         items = Top; sug = suggest(); title = Field;
         mark = sug == null ? 0 : Math.Max(0, Array.FindIndex(items, i => i.Id == Rl(sug.Value.Role)));
         Place();
@@ -519,7 +565,9 @@ sealed class Wheel : Form
     {
         if (i < 0 || i >= items.Length) return;
         var it = items[i];
-        if (JtacPick(it) is { } jp) { (items, title, mark) = (jp, it.Label, 0); Render(); return; }
+        var pick = JtacPick(it);
+        if (pick != null || it.Sub != null) parents.Add((items, title, i));
+        if (pick is { } jp) { (items, title, mark) = (jp, it.Label, 0); Render(); return; }
         if (it.Sub != null)
         {
             items = it.Sub.Length > 0 ? Vis(Mod(it.Sub), Fits()) : it.Text == null ? Places() : Dests(it.Text); title = it.Label;
@@ -541,10 +589,9 @@ sealed class Wheel : Form
 
     void Back()
     {
-        if (items == top) { Close2("Zurück (Backspace) auf oberster Ebene"); return; }
-        var up = Cur.FirstOrDefault(p => p.Sub?.Any(s => s.Sub != null && s.Label == title) == true);   // Platz wählen -> Allgemein, otherwise top level
-        var ps = up != null ? Vis(Mod(up.Sub!), Fits()) : null;   // R307: as when entering
-        (items, title, mark) = ps != null ? (ps, up!.Label, Math.Max(0, Array.FindIndex(ps, s => s.Label == title))) : (Top, Field, 0);
+        if (parents.Count == 0) { Close2("Zurück (Backspace) auf oberster Ebene"); return; }
+        (items, title, mark) = parents[^1];
+        parents.RemoveAt(parents.Count - 1);
         Render();
     }
 
@@ -586,21 +633,21 @@ sealed class Wheel : Form
     sealed record Slot(string Num, string Label, string? Freq, bool Mark, bool Sug, bool Off = false);
     static readonly Color Bad = Color.FromArgb(255, 72, 60);   // Radio set incorrectly
 
-    Slot[] Slots()
+    Slot[] Slots() => Slots(items, parents.Count == 0, mark);
+    Slot[] Slots(Item[] menu, bool atTop, int focus)
     {
-        bool atTop = items == top;   // not Top: AWACS/Tanker come or go with the wheel open, the shown top level stays until closing
-        return items.Select((it, i) =>
+        return menu.Select((it, i) =>
         {
             double? f = atTop ? FreqOf(it.Id) ?? (cfg.Mode != "client" && cfg.Frequencies.TryGetValue(it.Id, out var cf) ? cf : null) : null;   // Fellow players: frequencies (map, frequencies.jsonc) known only to the host, show no own config values
             bool off = f is { } x && Untuned(it.Id, x);   // Radio not on this frequency: red with ✗
             return new Slot((i + 1).ToString(), it.Label, f?.ToString("0.0##", System.Globalization.CultureInfo.InvariantCulture) is { } fs ? fs + (off ? " ✗" : "") : null,
-                            i == mark, sug != null && (atTop ? it.Id == Rl(sug.Value.Role) : it.Text?.EndsWith(sug.Value.Text) == true), off);
+                            i == focus, sug != null && (atTop ? it.Id == Rl(sug.Value.Role) : it.Text?.EndsWith(sug.Value.Text) == true), off);
         }).ToArray();
     }
 
 
     static PointF Polar(float c, float r, double deg) => new(c + r * (float)Math.Cos(deg * Math.PI / 180), c + r * (float)Math.Sin(deg * Math.PI / 180));
-    static readonly StringFormat Mid = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+    static readonly StringFormat Mid = new() { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
     /// Largest font up to "size" at which the text fits in "box" (wrapping only between words).
     static Font Fit(Graphics g, string text, string family, float size, FontStyle st, SizeF box)
     {
@@ -623,91 +670,165 @@ sealed class Wheel : Form
         return new Font("Segoe UI", size, st);
     }
 
-    // --- Ring of pie slices (like modern game radial menus), semi-transparent, amber accent
+    // Orbit uses a fixed 560-unit canvas. Painting and pointer input share these sectors.
+    const float OrbitScale = 560f / 1000, Centre = 280, HubRadius = 150 * OrbitScale;
+    readonly record struct Sector(float Inner, float Outer, double Angle, double Sweep)
+    {
+        public float Midpoint => (Inner + Outer) / 2;
+        public bool Contains(double radius, double angle) => radius >= Inner && radius <= Outer &&
+            Math.Abs(Math.IEEERemainder(angle - Angle, 360)) <= Sweep / 2;
+    }
+
+    static Sector Tile(int stations, int station, int count, int i)
+    {
+        // Equal depth and equal arc length at the midpoint give equal areas, including the gaps.
+        // If a sparse menu has too few stations for a long submenu, cap both widths together.
+        bool outer = station >= 0;
+        double step = 360d / Math.Max(1, stations);
+        double pitch = Math.Min(step * 238.5, 360d * 405.5 / Math.Max(1, count));
+        double span = pitch / (outer ? 405.5 : 238.5);
+        double angle = -90 + (outer ? station * step + (i - (count - 1) / 2d) * span : i * step);
+        float start = outer ? 328 : 161;
+        return new(start * OrbitScale, (start + 155) * OrbitScale, angle, span - 4.3 * 180 / Math.PI / (start + 77.5));
+    }
+
+    int Station => parents.Count == 0 ? mark : parents[0].Index;
+    Item[] Stations => parents.Count == 0 ? items : parents[0].Menu;
+    Sector Cell(bool outer, int i) => Tile(Stations.Length, outer ? Station : -1, parents.Count == 0 ? 0 : items.Length, i);
+
+    (bool Outer, int Index) Hit(float x, float y)
+    {
+        double radius = Math.Sqrt(x * x + y * y), angle = Math.Atan2(y, x) * 180 / Math.PI;
+        bool outer = radius >= 328 * OrbitScale;
+        int n = outer ? (parents.Count == 0 ? 0 : items.Length) : Stations.Length;
+        for (int i = 0; i < n; i++)
+            if (Cell(outer, i).Contains(radius, angle)) return (outer, i);
+        return (false, radius < HubRadius ? -2 : -1);
+    }
+
+    (bool Outer, int Index) Pointer(MouseEventArgs e) =>
+        Hit(e.X * 560f / Width - Centre, e.Y * 560f / Height - Centre);
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        var (outer, i) = Pointer(e);
+        if (outer == (parents.Count > 0) && i >= 0 && i != mark) { mark = i; Render(); }
+    }
+
+    protected override void OnMouseClick(MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Right) { Back(); return; }
+        if (e.Button != MouseButtons.Left) return;
+        var (outer, i) = Pointer(e);
+        if (i == -2) { Suggested(); return; }
+        if (i < 0) return;
+        if (!outer && parents.Count > 0)
+        {
+            items = Stations;
+            parents.Clear();
+            title = Field;
+        }
+        Choose(i);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == 0x21) { m.Result = 3; return; } // WM_MOUSEACTIVATE: keep DCS in the foreground
+        base.WndProc(ref m);
+    }
+
+    static readonly Color Ice = Color.FromArgb(110, 239, 230);
+    static RectangleF Disc(float radius) => new(Centre - radius, Centre - radius, 2 * radius, 2 * radius);
+
+    static void Label(Graphics g, string text, Color color, float size, float x, float y, float w, float h,
+                      FontStyle style = FontStyle.Bold)
+    {
+        var box = new RectangleF(x - w / 2, y - h / 2, w, h);
+        using var font = Fit(g, text, Font1, size, style, box.Size);
+        using var brush = new SolidBrush(color);
+        g.DrawString(text, font, brush, box, Mid);
+    }
+
+    void Ring(Graphics g, Slot[] slots, bool outer)
+    {
+        bool muted = !outer && parents.Count > 0;
+        using var line = new Pen(Color.FromArgb(150, 155, 184, 203), 0.9f);
+        using var edge = new Pen(Ice, 1.4f);
+        using var cap = new Pen(Ice, 3f);
+        using var ticks = new Pen(Color.FromArgb(138, 225, 247, 255), 2.4f) { DashPattern = new[] { 0.28f, 2.1f } };
+        using var key = new SolidBrush(Ice);
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var tile = Cell(outer, i);
+            var sl = slots[i];
+            float a = (float)(tile.Angle - tile.Sweep / 2), sweep = (float)tile.Sweep;
+            using var path = new System.Drawing.Drawing2D.GraphicsPath();
+            path.AddArc(Disc(tile.Outer), a, sweep);
+            path.AddArc(Disc(tile.Inner), a + sweep, -sweep);
+            path.CloseFigure();
+            using var fill = new SolidBrush(sl.Mark ? Color.FromArgb(249, 21, 73, 87) :
+                outer ? Color.FromArgb(238, 14, 34, 52) : Color.FromArgb(241, 10, 26, 40));
+            g.FillPath(fill, path);
+            g.DrawPath(sl.Mark ? edge : line, path);
+            if (sl.Mark || sl.Sug) g.DrawArc(sl.Mark ? cap : edge, Disc(tile.Outer - 3), a + 2, sweep - 4);
+            g.DrawArc(ticks, Disc(tile.Outer + (outer ? 5 : 3.4f)), a, sweep);
+            var p = Polar(Centre, tile.Midpoint, tile.Angle);
+            float width = Math.Abs(Math.Cos(tile.Angle * Math.PI / 180)) > .90 ? 79 : 85;
+            Color ink = sl.Mark || sl.Sug ? Ice : muted ? Color.FromArgb(201, 218, 228) : Ink;
+            if (!outer && Stations[i].Id == L("Notfall", "Emergency") && !sl.Mark)
+                ink = Color.FromArgb(255, 170, 152);
+            bool freq = sl.Freq != null;
+            if (!muted)
+            {
+                var rect = new RectangleF(p.X - 9, p.Y - (freq ? 30 : 27), 18, 15);
+                if (sl.Mark) g.FillRectangle(key, rect);
+                else g.DrawRectangle(line, rect.X, rect.Y, rect.Width, rect.Height);
+                Label(g, sl.Num, sl.Mark ? Hub : Ink, 9.2f, p.X, rect.Y + 7.7f, 18, 16);
+            }
+            float y = p.Y + (muted ? (freq ? -8 : 0) : (freq ? 1 : 9));
+            Label(g, sl.Label, ink, outer ? 10.1f : 11.1f, p.X, y, width, freq ? 31 : 40);
+            if (freq) Label(g, sl.Freq!, sl.Off ? Bad : Ink, 9.3f, p.X, p.Y + (muted ? 13 : 23), width, 16);
+        }
+    }
+
     void Draw(Graphics g, float s)
     {
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-        var slots = Slots();
-        float c = s / 2, rOut = s * 0.49f, rIn = s * 0.22f, rText = (rOut + rIn) / 2;
-        int n = slots.Length;
-        double sweep = 360.0 / n;
-        var accent = Accent;
-        using var font = F(Font1, s / 36f, FontStyle.Bold);
-        using var num = F(Font1, s / 50f, FontStyle.Bold);
-        using var small = F(Font1, s / 46f);
-        using var line = new Pen(Color.FromArgb(120, 255, 255, 255), 1.2f);
-        using var accPen = new Pen(accent, 2);
-        for (int i = 0; i < n; i++)
+        var stations = Slots(Stations, true, Station);
+        Ring(g, stations, false);
+        if (parents.Count > 0) Ring(g, Slots(), true);
+
+        using var hub = new SolidBrush(Color.FromArgb(247, 6, 18, 30));
+        using var border = new Pen(Color.FromArgb(188, Ice), 1.25f);
+        g.FillEllipse(hub, Disc(HubRadius));
+        g.DrawEllipse(border, Disc(HubRadius));
+        float c = s / 2;
+        var active = stations.ElementAtOrDefault(Station);
+        string name = parents.Count > 1 ? title : active?.Label ?? Field;
+        using var wave = new Pen(Ice, 2);
+        int k = 0;
+        foreach (var h in new[] { 3, 7, 11, 5, 13, 16, 8, 12, 6, 3 })
         {
-            double a0 = i * sweep - 90 - sweep / 2;
-            using var path = new System.Drawing.Drawing2D.GraphicsPath();
-            path.AddArc(c - rOut, c - rOut, 2 * rOut, 2 * rOut, (float)(a0 + 0.8), (float)(sweep - 1.6));
-            path.AddArc(c - rIn, c - rIn, 2 * rIn, 2 * rIn, (float)(a0 + sweep - 1.6), (float)-(sweep - 3.2));
-            path.CloseFigure();
-            var sl = slots[i];
-            using var fill = new SolidBrush(sl.Mark ? Color.FromArgb(225, accent) : Color.FromArgb(238, Seg));
-            g.FillPath(fill, path);
-            g.DrawPath(sl.Mark ? accPen : line, path);
-            var p = Polar(c, rText, i * sweep - 90);
-            var ink = sl.Mark ? Dark : sl.Sug ? accent : Ink;
-            using var b = new SolidBrush(ink);
-            using var bDim = new SolidBrush(Color.FromArgb(sl.Mark ? 220 : 190, ink));
-            float w = rText * (float)Math.Min(0.8, sweep * Math.PI / 180 * 0.95), nh = num.GetHeight(g);
-            using var lf = Fit(g, sl.Label, Font1, s / 36f, FontStyle.Bold, new SizeF(w, font.GetHeight(g) * 2.1f));   // max. two lines
-            var lz = g.MeasureString(sl.Label, lf, (int)w);
-            float top = p.Y - lz.Height / 2;
-            g.DrawString(sl.Num, num, bDim, new RectangleF(p.X - 60, top - nh, 120, nh), Mid);
-            g.DrawString(sl.Label, lf, b, new RectangleF(p.X - w / 2, top, w, lz.Height), Mid);
-            using var bad = new SolidBrush(sl.Mark ? Color.FromArgb(150, 0, 0) : Bad);   // darker on amber
-            if (sl.Freq != null) g.DrawString(sl.Freq, small, sl.Off ? bad : bDim, new RectangleF(p.X - 60, top + lz.Height, 120, nh), Mid);
+            float x = c - 18 + 4 * k++;
+            g.DrawLine(wave, x, c - 61 - h / 2f, x, c - 61 + h / 2f);
         }
-        bool on = sug != null;   // Enter suggestion: hub amber like the marked slice, dark text on it
-        using var hub = new SolidBrush(on ? Color.FromArgb(235, accent) : Color.FromArgb(248, Hub));
-        g.FillEllipse(hub, c - rIn + 6, c - rIn + 6, 2 * rIn - 12, 2 * rIn - 12);
-        using var ring = new Pen(Color.FromArgb(200, accent), 2.5f);
-        g.DrawEllipse(ring, c - rIn + 6, c - rIn + 6, 2 * rIn - 12, 2 * rIn - 12);
-        using var white = new SolidBrush(Color.White);
-        using var acc = new SolidBrush(on ? Dark : accent);
-        using var grey = new SolidBrush(on ? Color.FromArgb(190, Dark) : Grey);
-        float th = sug == null ? 0.5f : 0.24f;   // with suggestion: airfield small at top, the suggestion is the main thing
-        using var big = Fit(g, title.ToUpperInvariant(), Font1, sug == null ? s / 28f : s / 44f, FontStyle.Bold, new SizeF(rIn * (sug == null ? 1.7f : 1.2f), rIn * th * 0.64f));   // one line
-        g.DrawString(title.ToUpperInvariant(), big, sug == null ? white : grey, new RectangleF(c - rIn, c - rIn * (sug == null ? 0.62f : 0.84f), 2 * rIn, rIn * th), Mid);
-        if (sug is { } sg2)
+        Label(g, Field.ToUpperInvariant(), Grey, 8.6f, c, c - 43, 123, 16);
+        Label(g, name, Ink, 16, c, c - 21, 146, 26);
+        var detail = items.Length == 0 ? L("Keine Einträge", "No entries") :
+            active?.Freq is { } freq ? freq.TrimEnd(' ', '✗') + (active.Off ? " MHz ✗" : " MHz") : L("Funkmenü", "Radio");
+        Label(g, detail, active?.Off == true ? Bad : Ice, 10, c, c + 1, 142, 18);
+        if (sug is { } sg)
         {
-            // Key label ENTER (dark, amber text on the amber hub), next to it the controller small; below it the suggestion large, bold, max. three lines
-            var role = sg2.Role.ToUpperInvariant();
-            var (kz, rz) = (g.MeasureString("ENTER", num), g.MeasureString(role, small));
-            float kw = kz.Width + 8, kh = kz.Height + 2, x0 = c - (kw + 6 + rz.Width) / 2, y0 = c - rIn * 0.56f;
-            using (var key = new System.Drawing.Drawing2D.GraphicsPath())
-            {
-                float d = kh * 0.6f;
-                key.AddArc(x0, y0, d, d, 180, 90); key.AddArc(x0 + kw - d, y0, d, d, 270, 90); key.AddArc(x0 + kw - d, y0 + kh - d, d, d, 0, 90); key.AddArc(x0, y0 + kh - d, d, d, 90, 90);
-                key.CloseFigure();
-                g.FillPath(acc, key);
-            }
-            using var dark = new SolidBrush(accent);   // inverted on the amber hub
-            g.DrawString("ENTER", num, dark, new RectangleF(x0, y0, kw, kh), Mid);
-            g.DrawString(role, small, grey, new RectangleF(x0 + kw + 6, y0, rz.Width + 4, kh), new StringFormat { LineAlignment = StringAlignment.Center });
-            var box = new RectangleF(c - rIn * 0.8f, c - rIn * 0.3f, rIn * 1.6f, rIn * 0.8f);
-            var txt = sg2.Text;
-            var sf = Fit(g, txt, Font1, s / 26f, FontStyle.Bold, box.Size);
-            if (sf.Size < s / 40f) { sf.Dispose(); sf = F(Font1, s / 40f, FontStyle.Bold); }   // not smaller than legible
-            float lim = Math.Min(box.Height, sf.GetHeight(g) * 3.2f);   // max. three lines, otherwise truncated at the end
-            if (g.MeasureString(txt, sf, (int)box.Width).Height > lim)
-            {
-                while (txt.Contains(' ') && g.MeasureString(txt + "…", sf, (int)box.Width).Height > lim) txt = txt[..txt.LastIndexOf(' ')].TrimEnd(',');
-                txt += "…";
-            }
-            g.DrawString(txt, sf, acc, box, Mid);
-            sf.Dispose();
+            Label(g, "ENTER  ·  " + sg.Role.ToUpperInvariant(), Ice, 8.8f, c, c + 22, 139, 16);
+            Label(g, sg.Text, Ink, 11, c, c + 44, 118, 32);
         }
-        var tinyText = note ?? L("⌫ zurück · Esc · +/− Größe", "⌫ back · Esc · +/− size");
-        using var tiny = Fit(g, tinyText, Font1, s / 64f, FontStyle.Regular, new SizeF(rIn * 1.3f, rIn * 0.2f));
-        g.DrawString(tinyText, tiny, note != null ? acc : grey, new RectangleF(c - rIn, c + rIn * 0.56f, 2 * rIn, rIn * 0.22f), Mid);
+        else Label(g, L("Manuell wählen", "Select a call"), Grey, 9.5f, c, c + 34, 133, 22);
+        if (note != null) Label(g, note, Ice, 8, c, c + 65, 89, 15);
     }
 
-    // ------------------------------------------------------------ Keyboard (global hook, only when DCS is in front)
+
+    // Keyboard (global hook, only when DCS is in front)
     delegate IntPtr HookProc(int code, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, HookProc fn, IntPtr mod, uint thread);
     [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
@@ -755,7 +876,13 @@ sealed class Wheel : Form
             if (Visible) Close2(); else Open();
             return true;
         }
-        if (!Visible) return false;
+        return Visible && MenuKey(vk);
+    }
+
+    bool MenuKey(int vk)
+    {
+        if (swallowed.Contains(vk) && vk is not (0xBB or 0x6B or 0xBD or 0x6D)) return true;
+        if (vk is >= 0x25 and <= 0x28) { Hat(((vk - 0x26 + 4) % 4) * 9000); return true; }
         if (vk is >= 0x31 and <= 0x39) { Choose(vk - 0x31); return true; }   // 1–9
         if (vk is >= 0x61 and <= 0x69) { Choose(vk - 0x61); return true; }   // Numpad 1–9
         if (vk is 0x30 or 0x60 or 0x0D) { Suggested(); return true; }        // 0 / Enter
@@ -843,7 +970,7 @@ sealed class Wheel : Form
     /// Hat switch on the open wheel: up/down move the mark, right selects, left goes back.
     void Hat(int pov)
     {
-        if (items.Length == 0 && pov is 0 or 18000) return;   // F7 (review no. 13): empty list, nothing to move to (was a division by zero)
+        if (items.Length == 0 && pov is 0 or 18000) { mark = 0; return; }   // F7 (review no. 13): empty list, nothing to move to (was a division by zero)
         switch (pov)
         {
             case 0: mark = (mark + items.Length - 1) % items.Length; Render(); break;   // up

@@ -426,7 +426,9 @@ Solange das Rad offen ist, gehen diese Tasten nur ans Rad, nicht an DCS. Wechsel
 
 - **Oberste Ebene:** ein Segment je Lotse. Unter dem Namen steht die Frequenz für deinen aktuellen Platz: die Kartenfrequenz für Ground/Tower/Approach (nach dem Start die Departure-Frequenz, wenn der Platz eine eigene hat), die AWACS-Frequenz der Mission und die Frequenz des nächsten Trägers.
 - **Rote Frequenz mit ✗:** keines deiner SRS-Funkgeräte ist darauf gerastet. Rasten, sonst hört dich niemand.
-- **Mitte:** der Name des Platzes (oder Trägers), mit dem das Rad spricht. Gibt es einen Vorschlag, stehen dort außerdem ein bernsteinfarbenes **ENTER**, der Name des Lotsen und der vorgeschlagene Spruch in großer Schrift.
+- **Orbit:** Der gewählte Lotse bleibt innen markiert. Außen erscheinen nur die verfügbaren Einträge, als Bogen um den Lotsen. Die Ziffern gelten für den Ring mit den Nummern. Weitere Untermenüs ersetzen den Bogen.
+- **Mitte:** Platz, Auswahl und Frequenz. Bei einem Vorschlag siehst du unter **ENTER** den Lotsen und den Funkspruch. Der Vorschlag bleibt auch beim Wechsel des Menüs derselbe.
+- **Bedienung:** Pfeil hoch/runter markiert, rechts wählt aus, links geht eine Ebene zurück. Im Desktop-Rad kannst du einen Lotsen oder Eintrag anklicken. Ein Klick in die Mitte sendet den angezeigten Vorschlag. Rechtsklick auf das Rad geht zurück. Mit `"WheelMouse": false` in der config.jsonc und einem Neustart gehen Klicks wieder direkt an DCS.
 - **Markierung:** beim Öffnen ist der Lotse des Vorschlags markiert, im Untermenü der vorgeschlagene Eintrag.
 - **Mit welchem Platz das Rad spricht:** mit dem Platz, dessen Frequenz du in SRS gerastet hast (etwa 260.0 → Batumi). Sonst mit dem Platz, mit dem du schon arbeitest, sonst mit dem nächsten. Allgemein → *Platz wählen* übersteuert das bis zur Landung.
 
