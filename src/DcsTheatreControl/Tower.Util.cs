@@ -455,6 +455,14 @@ public partial class Tower
         d.Values.Where(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(Sq(n), $@"\b{Sq(Rx(Normalize(k)))}\b"))).OrderByDescending(r => r.Name.Length).ThenByDescending(r => r.Rwy.Contains(Runway)).ThenByDescending(r => ifr == null ? 0 : r.Ifr == ifr ? 2 : r.Ifr == null ? 1 : 0).FirstOrDefault();
     /// Index of the fix of the route being flown that the pilot reports, -1 = none.
     /// #57: chart departure, aircraft more than 4 NM from the route (current leg: previous point or the field, and the next leg).
+    /// #79 (LtJaeger 2026-12-15): beyond the fix along the leg to it (abeam or past, within 4 NM of it) = fix flown, even if not within the lead distance
+    bool PastFix(Telemetry t, Airfield.Route r)
+    {
+        var cur = (X: r.Pts[depAt].X, Z: r.Pts[depAt].Z);
+        var prev = depAt > 0 ? r.Pts[depAt - 1].Cross == "hdg" ? legEnd : (r.Pts[depAt - 1].X, r.Pts[depAt - 1].Z) : (CX, CZ);
+        double lx = cur.X - prev.Item1, lz = cur.Z - prev.Item2, len = Math.Sqrt(lx * lx + lz * lz);
+        return len > NM && ((t.X - cur.X) * lx + (t.Z - cur.Z) * lz) / len > 0 && Dist(t.X, t.Z, cur.X, cur.Z) < 4 * NM;
+    }
     bool OffRoute(Telemetry t, Airfield.Route r)
     {
         if (r.Pts[depAt].Cross == "hdg")   // #73: heading leg = hold the heading from wherever it begins (its static point is no anchor)

@@ -65,6 +65,21 @@ public partial class Tower
             Chk(rb.Any(m => m.Text.Contains("unable flight plan Bad")) && w2.Reason?.Hint?.Contains("NOWHERE") == true && rn.Any(m => m.Text.Contains("no flight plan on file"))
                 && rs.Any(m => m.Text.Contains("departs from Sochi Adler")), "#79 unbekannter Punkt / Plan / anderer Startplatz: " + J(rb) + " / " + J(rn) + " / " + J(rs) + " / " + w2.Reason?.Hint);
 
+            // #79 (LtJaeger 2026-12-15): last fix of the departure passed 2.5 NM abeam -> counts as flown, no "proceed direct" back to it
+            {
+                var wp = Hold();
+                wp.OnTranscript("Kutaisi Ground, Enfield 11, request clearance", G0(), none, 10);
+                var dr = wp.depRoute!; var (a0, b0) = ((dr.Pts[0].X, dr.Pts[0].Z), (dr.Pts[1].X, dr.Pts[1].Z));
+                double ux = b0.Item1 - a0.Item1, uz = b0.Item2 - a0.Item2, ul = Math.Sqrt(ux * ux + uz * uz); (ux, uz) = (ux / ul, uz / ul);
+                var pos = (X: b0.Item1 + ux * 2.5 * NM - uz * 2.5 * NM, Z: b0.Item2 + uz * 2.5 * NM + ux * 2.5 * NM);
+                (wp.Phase, wp.handedOff, wp.depAt, wp.nav, wp.navName, wp.lastVector) = (Phase.Away, true, 1, b0, "Bty", 0);
+                var hd = Math.Atan2(uz, ux); if (hd < 0) hd += 2 * Math.PI;
+                var t1 = new Telemetry(k.Elev + 5000, 5000, 300 * Kt, hd, pos.X, pos.Z, 0, 0, 760); (wp.lastTel, wp.lastSeen) = (t1, 299);   // same flight, no respawn
+                var pm = wp.Tick(t1, none, 300).ToList();
+                var pos2 = (X: pos.X + ux * 3 * NM, Z: pos.Z + uz * 3 * NM);
+                pm.AddRange(wp.Tick(new Telemetry(k.Elev + 5000, 5000, 300 * Kt, hd, pos2.X, pos2.Z, 0, 0, 760), none, 305));
+                Chk(!pm.Any(m => m.Text.Contains("Bty")) && wp.depAt == 2, $"#79 letzter Abflugpunkt 2.5 NM seitlich passiert = geflogen, kein Zurückschicken (depAt {wp.depAt}): " + J(pm));
+            }
             // end of the departure (last fix flown, beyond 15 NM): handover to the plan's agency, then the return leg
             (w.Phase, w.handedOff, w.depRoute, w.nav) = (Phase.Away, true, null, null);
             var far = e.At(-e.Len - 20 * NM, 0);

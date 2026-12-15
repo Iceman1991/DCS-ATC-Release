@@ -481,7 +481,8 @@ public partial class Tower
             // charts.jsonc departure: the same from fix to fix, after the last fix own navigation (nav null, no more headings)
             if (DRt is { } dp && depAt < dp.Pts.Length && goal == (dp.Pts[depAt].X, dp.Pts[depAt].Z) &&
                 (dp.Pts[depAt].Cross == "hdg" ? dp.Pts[depAt].Ft > 0 && IndFt(t) >= dp.Pts[depAt].Ft || dp.Pts[depAt].Ft2 > 0 && Dist(t.X, t.Z, CX, CZ) >= dp.Pts[depAt].Ft2 * NM   // #73: heading leg done at the altitude / distance from the field
-                 : d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, depAt + 1 < dp.Pts.Length ? 4 * NM : 1.5 * NM) || depAt + 1 < dp.Pts.Length && Dist(t.X, t.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z) < Dist(goal.X, goal.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z)))
+                 : d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, depAt + 1 < dp.Pts.Length ? 4 * NM : 1.5 * NM) || depAt + 1 < dp.Pts.Length && Dist(t.X, t.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z) < Dist(goal.X, goal.Z, dp.Pts[depAt + 1].X, dp.Pts[depAt + 1].Z)
+                   || PastFix(t, dp)))   // #79 (LtJaeger 2026-12-15): flown past the fix within 4 NM abeam counts (no turn back to the last fix)
             {
                 if (dp.Pts[depAt].Cross == "hdg") legEnd = (t.X, t.Z);   // #73: the next leg / fix is measured from here
                 if (++depAt < dp.Pts.Length) { (nav, navName) = ((dp.Pts[depAt].X, dp.Pts[depAt].Z), NextSpoken(dp, depAt) ?? ""); if (dp.Pts[depAt].Cross == "hdg") lastVector = now; }   // #73: a new heading leg gets 45 s to be turned onto
