@@ -420,7 +420,7 @@ Das Rad ist ein eigenes Fenster, das immer im Vordergrund über dem DCS-Fenster 
 
 Solange das Rad offen ist, gehen diese Tasten nur ans Rad, nicht an DCS. Wechselst du weg von DCS (Alt+Tab), schließt sich das Rad.
 
-**HOTAS:** `"WheelJoystick"` (Standard `-1` = aus) und `"WheelButton"` (Standard `1`) setzen. Der Knopf öffnet und schließt das Rad. Am Coolie-Hat bewegt **hoch/runter** die Markierung, **rechts** wählt, **links** geht zurück.
+**HOTAS:** `"WheelJoystick"` (Standard `-1` = aus) und `"WheelButton"` (Standard `1`) setzen. Der Knopf öffnet und schließt das Rad. Am Coolie-Hat bewegt **hoch/runter** die Markierung, **rechts** wählt, **links** geht zurück. Meldet dein Coolie-Hat Knöpfe statt eines Hat-Schalters oder sitzt er an einem anderen Gerät, eigene Knöpfe setzen: `"WheelUpJoystick"`/`"WheelUpButton"`, `"WheelDown…"`, `"WheelSelect…"`, `"WheelBack…"` (Nummern mit `DcsTheatreControl.exe --buttons` herausfinden oder unter **Tasten festlegen** drücken). `"WheelUpKey"` usw. legen genauso Tastatur-Tasten fest.
 
 #### Was du siehst
 

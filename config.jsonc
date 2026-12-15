@@ -13,6 +13,11 @@
   "WheelKey": 222,
   "WheelJoystick": -1,
   "WheelButton": 1,
+  // Eigene Knöpfe fürs offene Funkrad (z. B. Coolie-Hat, der als Knöpfe meldet, oder auf einem anderen Gerät): Joystick/Knopf wie oben, -1/0 = aus; *Key = Tastatur-Taste (vk-Code), 0 = aus
+  "WheelUpJoystick": -1, "WheelUpButton": 0, "WheelUpKey": 0,
+  "WheelDownJoystick": -1, "WheelDownButton": 0, "WheelDownKey": 0,
+  "WheelSelectJoystick": -1, "WheelSelectButton": 0, "WheelSelectKey": 0,
+  "WheelBackJoystick": -1, "WheelBackButton": 0, "WheelBackKey": 0,
   // Funkradgröße: Anteil der DCS-Fensterhöhe; im offenen Rad mit + / - verstellen (wird hier gespeichert)
   "WheelSize": 0.45,
   // Feste Nummern im Funkrad (z. B. für VoiceAttack): oberste Ebene immer mit allen Einträgen der gewählten Module, ohne Filter nach Flugphase oder Anwesenheit (AWACS, Tanker, JTAC ...). Mehr als 9 Einträge: Notfall und Allgemein bleiben hinten, unbenutzte Module abwählen

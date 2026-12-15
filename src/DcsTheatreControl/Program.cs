@@ -97,6 +97,19 @@ public class Config
     public int WheelKey { get; set; } = 0xDE;          // selection wheel: key (0xDE = Ä), 0 = off
     public int WheelJoystick { get; set; } = -1;       // selection wheel on the HOTAS: button opens, coolie hat selects
     public int WheelButton { get; set; } = 1;
+    // Discord kurdes (2026-12-15): own buttons/keys for the open wheel (up, down, select, back), e.g. a coolie hat that reports buttons or sits on another device; -1/0 = unused
+    public int WheelUpJoystick { get; set; } = -1;
+    public int WheelUpButton { get; set; }
+    public int WheelUpKey { get; set; }
+    public int WheelDownJoystick { get; set; } = -1;
+    public int WheelDownButton { get; set; }
+    public int WheelDownKey { get; set; }
+    public int WheelSelectJoystick { get; set; } = -1;
+    public int WheelSelectButton { get; set; }
+    public int WheelSelectKey { get; set; }
+    public int WheelBackJoystick { get; set; } = -1;
+    public int WheelBackButton { get; set; }
+    public int WheelBackKey { get; set; }
     public string WheelInGame { get; set; } = "auto";   // radio wheel additionally as in-game text: auto (when DCS is in VR mode), on, off; window = as a picture in a DCS window (#30, also in the headset)
     public double WheelSize { get; set; } = 0.45;       // radio wheel: fraction of the DCS window height, adjustable in the wheel with + / -
     public int CommsKey { get; set; } = 0x2B;          // DCS radio menu key as scancode (0x2B = backslash US, # DE). With it the app presses the tanker menu (basket/boom) and, for lighting at dusk/night/poor visibility, "Inbound" or on the ground "Request startup", 0 = off
@@ -992,6 +1005,9 @@ static partial class Program
         Console.WriteLine(L("DCS Theatre Control – Tasten festlegen. Gewünschte Taste oder HOTAS-Knopf drücken, Esc = unverändert.\n", "DCS Theatre Control – set keys. Press the key or HOTAS button you want, Esc = keep.\n"));
         cfg = Bind(cfg, L($"Funkrad öffnen/schließen (jetzt {Wheel.KeyName(Cfg.WheelKey)})", $"Open/close radio wheel (now {Wheel.KeyName(Cfg.WheelKey)})"), "Wheel");
         cfg = Bind(cfg, L($"Push-to-Talk – nur nötig ohne SRS-Sprechtaste (jetzt {Wheel.KeyName(Cfg.PttKey)})", $"Push-to-talk – only needed without the SRS PTT key (now {Wheel.KeyName(Cfg.PttKey)})"), "Ptt");
+        // Discord kurdes (2026-12-15): own buttons for moving in the open wheel (a coolie hat that reports buttons, or one on another device); Esc keeps the hat/arrow keys
+        foreach (var (n, de, en) in new[] { ("WheelUp", "hoch", "up"), ("WheelDown", "runter", "down"), ("WheelSelect", "auswählen", "select"), ("WheelBack", "zurück", "back") })
+            cfg = Bind(cfg, L($"Funkrad {de} (optional, sonst Coolie-Hat/Pfeiltasten; Esc = unverändert)", $"Radio wheel {en} (optional, otherwise coolie hat/arrow keys; Esc = keep)"), n);
         File.WriteAllText(path, cfg);
         Console.WriteLine(L("\nGespeichert. Gilt ab dem nächsten Start von DCS Theatre Control. Taste drücken zum Schließen.", "\nSaved. Takes effect the next time DCS Theatre Control starts. Press a key to close."));
         Thread.Sleep(500);
@@ -1101,7 +1117,7 @@ static partial class Program
 
     static string Bind(string cfg, string what, string name)
     {
-        static string Set(string c, string key, int v) => Regex.Replace(c, $@"(""{key}""\s*:\s*)-?\d+",m => m.Groups[1].Value + v);
+        static string Set(string c, string key, int v) => WithConfigValue(c, key, v.ToString(CultureInfo.InvariantCulture), "WheelButton");   // also adds a key an older config.jsonc lacks
         static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
         Console.Write(what + ": ");
         while (Enumerable.Range(8, 247).Any(Down)) Thread.Sleep(20);   // release the previous key first

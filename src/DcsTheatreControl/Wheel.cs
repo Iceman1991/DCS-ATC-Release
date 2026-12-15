@@ -248,6 +248,26 @@ sealed class Wheel : Form
         var back1 = (w.title, w.mark);
         w.Back();
         check(back1 == (gen, 0) && w.items == Top, $"Funkrad: zurück aus Platz wählen -> {back1}, dann {w.title}");
+        // Discord kurdes (2026-12-15): own buttons on another device (coolie hat as buttons) and own keys move the open wheel
+        {
+            var cn = new Config { WheelUpJoystick = 3, WheelUpButton = 5, WheelDownJoystick = 3, WheelDownButton = 6, WheelSelectJoystick = 3, WheelSelectButton = 7, WheelBackKey = 0x42 };
+            var wn = new Wheel(cn, _ => { }, () => null);
+            var keep = JoyRead; int btn = 1 << 6;   // button 7 held at the first reading
+            JoyRead = id => id == 3 ? (btn, 65535) : null;
+            try
+            {
+                wn.PollNav(true); btn = 0; wn.PollNav(true);   // held at start: no press; released
+                var m0 = wn.mark;
+                btn = 1 << 5; wn.PollNav(true); var m1 = wn.mark;   // down
+                wn.PollNav(true); var m1b = wn.mark;                // still held: once
+                btn = 0; wn.PollNav(true); btn = 1 << 4; wn.PollNav(true); var m2 = wn.mark;   // up
+                btn = 0; wn.PollNav(true); btn = 1 << 6; wn.PollNav(true); var t3 = wn.title;   // select
+                bool k = wn.MenuKey(0x42); var t4 = wn.title;      // own key: back
+                check(m0 == 0 && m1 == 1 && m1b == 1 && m2 == 0 && t3 != wn0Title(wn) && k && t4 == wn0Title(wn), $"Funkrad eigene Knöpfe/Tasten (kurdes): {m0} {m1} {m1b} {m2} | {t3} | {t4}");
+            }
+            finally { JoyRead = keep; }
+            static string wn0Title(Wheel x) => x.items == Top ? x.title : "?";
+        }
         // F7 (review no. 13): hat up/down on an empty list divided by zero (the app restarted)
         {
             var it13 = w.items; string err13 = "";
@@ -881,6 +901,7 @@ sealed class Wheel : Form
 
     bool MenuKey(int vk)
     {
+        if (vk != 0 && Array.IndexOf(new[] { cfg.WheelUpKey, cfg.WheelDownKey, cfg.WheelSelectKey, cfg.WheelBackKey }, vk) is var ki and >= 0) { Hat(ki switch { 0 => 0, 1 => 18000, 2 => 9000, _ => 27000 }); return true; }   // own keys (kurdes)
         if (swallowed.Contains(vk) && vk is not (0xBB or 0x6B or 0xBD or 0x6D)) return true;
         if (vk is >= 0x25 and <= 0x28) { Hat(((vk - 0x26 + 4) % 4) * 9000); return true; }
         if (vk is >= 0x31 and <= 0x39) { Choose(vk - 0x31); return true; }   // 1–9
@@ -955,16 +976,37 @@ sealed class Wheel : Form
         return p;
     }
 
+    internal static Func<int, (int Buttons, int Pov)?> JoyRead = Program.JoyState;   // selftest replaces it
     void PollJoystick()
     {
-        if (cfg.WheelJoystick < 0 || Program.JoyState(cfg.WheelJoystick) is not var (b, pov)) return;
-        if (Edge(ref lastButtons, b, 1 << (cfg.WheelButton - 1)))
+        if (cfg.WheelJoystick >= 0 && JoyRead(cfg.WheelJoystick) is var (b, pov))
         {
-            Program.Trace("RAD", $"Joystick {cfg.WheelJoystick} Knopf {cfg.WheelButton}: {(Visible ? "zu" : "auf")}");
-            if (Visible) Close2(); else if (DcsInFront()) Open();
+            if (Edge(ref lastButtons, b, 1 << (cfg.WheelButton - 1)))
+            {
+                Program.Trace("RAD", $"Joystick {cfg.WheelJoystick} Knopf {cfg.WheelButton}: {(Visible ? "zu" : "auf")}");
+                if (Visible) Close2(); else if (DcsInFront()) Open();
+            }
+            if (Visible && pov != lastPov && pov != 65535) Hat(pov);
+            lastPov = pov;
         }
-        if (Visible && pov != lastPov && pov != 65535) Hat(pov);
-        lastPov = pov;
+        PollNav(Visible);
+    }
+
+    /// Discord kurdes (2026-12-15): own buttons for up/down/select/back, on any device (Virpil/Moza coolie hats often report buttons, not a hat switch).
+    readonly Dictionary<int, int?> navLast = new();
+    void PollNav(bool open)
+    {
+        var nav = new[] { (cfg.WheelUpJoystick, cfg.WheelUpButton, 0), (cfg.WheelDownJoystick, cfg.WheelDownButton, 18000), (cfg.WheelSelectJoystick, cfg.WheelSelectButton, 9000), (cfg.WheelBackJoystick, cfg.WheelBackButton, 27000) }
+            .Where(n => n.Item1 >= 0 && n.Item2 is >= 1 and <= 32).ToList();
+        foreach (var joy in nav.Select(n => n.Item1).Distinct())
+        {
+            if (JoyRead(joy) is not var (b, _)) continue;   // silent device: keep the last good reading
+            var last = navLast.GetValueOrDefault(joy);
+            navLast[joy] = b;
+            if (last is not { } l) continue;   // first reading: a button already held is no press (#25)
+            foreach (var (_, btn, dir) in nav.Where(n => n.Item1 == joy))
+                if (open && Pressed(l, b, 1 << (btn - 1))) Hat(dir);
+        }
     }
 
     /// Hat switch on the open wheel: up/down move the mark, right selects, left goes back.

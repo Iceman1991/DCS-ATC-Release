@@ -418,7 +418,7 @@ The wheel is a separate always-on-top window placed over the DCS window. It has 
 
 While the wheel is open, these keys go only to the wheel, not to DCS. If you switch away from DCS (Alt+Tab), the wheel closes.
 
-**HOTAS:** set `"WheelJoystick"` (default `-1` = off) and `"WheelButton"` (default `1`). The button opens and closes the wheel. On the coolie hat, **up/down** moves the highlight, **right** selects and **left** goes back.
+**HOTAS:** set `"WheelJoystick"` (default `-1` = off) and `"WheelButton"` (default `1`). The button opens and closes the wheel. On the coolie hat, **up/down** moves the highlight, **right** selects and **left** goes back. If your coolie hat reports buttons instead of a hat switch, or sits on another device, set your own buttons: `"WheelUpJoystick"`/`"WheelUpButton"`, `"WheelDown…"`, `"WheelSelect…"`, `"WheelBack…"` (find the numbers with `DcsTheatreControl.exe --buttons`, or press them under **Set keys**). `"WheelUpKey"` etc. set keyboard keys the same way.
 
 #### What you see
 
