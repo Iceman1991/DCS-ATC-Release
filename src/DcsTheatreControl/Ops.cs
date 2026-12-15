@@ -322,8 +322,9 @@ partial class Ops
         if (!checkedIn) return $"{c}, {Z.Name}, negative, you are not checked in. Report check in.";   // R57: cleared hot only after the check-in
         if (hung != null) return $"{c}, negative, {hung}, report checking out.";   // R290: no further passes
         // R14: cleared hot only airborne, within 10 NM and (outside the zone) heading toward the area (JFIRE)
-        if (me.Tel is { } ht && (OnGround(ht) || Dist(ht.X, ht.Z, z.X, z.Z) > 10 * NM)) return $"{c}, continue, report in inside 10 miles.";
-        if (me.Tel is { } ha && Dist(ha.X, ha.Z, z.X, z.Z) > z.R && HdgDiff(ha.Hdg * 180 / Math.PI, Bearing(ha.X, ha.Z, z.X, z.Z)) > 60) return $"{c}, continue dry.";
+        // #92 (OwlRetnek 2026-12-13): a threat range is worked from stand-off (Shrike, HARM) and is often larger than 10 NM: only airborne, no 10-mile call
+        if (me.Tel is { } ht && (OnGround(ht) || !z.Threat && Dist(ht.X, ht.Z, z.X, z.Z) > 10 * NM)) return $"{c}, continue, report in inside 10 miles.";
+        if (me.Tel is { } ha && !z.Threat && Dist(ha.X, ha.Z, z.X, z.Z) > z.R && HdgDiff(ha.Hdg * 180 / Math.PI, Bearing(ha.X, ha.Z, z.X, z.Z)) > 60) return $"{c}, continue dry.";
         if (hot.Any(o => o != this && o.rg == rg)) { waitHot = true; return $"{c}, continue, one aircraft in."; }   // A119: no "fouled"; R236: clearance comes after it becomes free
         if (dryReq) { if (isHot) EndPass(); isDry = true; hot.Add(this); rgActAt = now; rgAway = double.NaN; offAsk = -1; return $"{c}, cleared dry."; }   // R285: occupied until "off", without scoring/pass counter
         isHot = true; isDry = false; hot.Add(this); rgActAt = now; rgAway = double.NaN; offAsk = -1;
@@ -517,7 +518,7 @@ partial class Ops
         awId = a?.Id ?? -1;
         return a;
     }
-    int awId = -1;
+    int awId = -1, backAw = -1;   // backAw: AWACS he left for the tanker (#79)
     void SetAwacs(IReadOnlyList<Traffic> air, Me me) { var a = MyAwacs(air, me); if (a == null && stName == "" && GciOf(me) == null) stName = StationOf(me)?.Name ?? ""; awName = AwacsName(a, me, stName); awFreq = AwacsFreqOf(a, me, stName); side = me.Coalition; flight = Flight(me); }
 
     // LK3: group names per side, not per player: all players and AI flights of a side hear the same AWACS and talk about the same group
@@ -737,6 +738,7 @@ partial class Ops
         if (toTanker || Has(n, "check out", "checking out"))
         {
             TacEnd("Check-out", "checked out", now);
+            if (toTanker) backAw = awId;   // #79 (Lt_Jaeger): after refuelling the tanker sends him back to this AWACS, not to the nearest one
             awacsIn = onStation = false; awId = -1; stName = ""; stBlind = false; Abm.Release(side, Flight(me));   // no more calls by itself; LK9: no longer planned
             var home = t == null ? null : fields.Where(f => f.Side == 0 || f.Side == me.Coalition).MinBy(f => Dist(t.X, t.Z, f.X, f.Z));
             if (!toTanker && home != null && Dist(t!.X, t.Z, home.X, home.Z) > 60 * NM && CenterFor(me.Coalition, t.X, t.Z) is { } cn)   // A6: home farther than 60 NM -> the Center takes over
@@ -1319,14 +1321,18 @@ partial class Ops
         tanker = tk.A.Group;
         cs = c;
         var l = Line(tk.A.Group);
-        if (Has(n, "complete", "departing", "thank", "good day", "leaving", "abort") && tank == 0 && was == tk.A.Group && now - byeAt < 60) return new();   // LA16 (log): readbacks after "cleared to depart" ("… thanks") get no second clearance
+        if (Has(n, "complete", "departing", "thank", "good day", "leaving", "abort", "resum", "push", "switch", "navigation", "wilco") && tank == 0 && was == tk.A.Group && now - byeAt < 60) return new();   // LA16 (log): readbacks after "cleared to depart" ("… thanks") get no second clearance
         if (Has(n, "complete", "departing", "leaving", "abort") || (tank > 0 || was == tk.A.Group) && Has(n, "thank", "good day"))   // #5 (issue): "abort" ends the refueling like "complete"; Issue #45 (Guardian log): "thank you" is a farewell only after contact, not in a first call
         {
             bool first = l.FirstOrDefault(o => o.tank >= 2) == this;   // had the spot (e.g. after a deliberate partial amount, OnRefuel tank 3): the next one moves up (A66/A128)
             tank = 0; afterFull = false; OffLine();
             var total = offload > 0 ? $"total offload {offload / 1000:0.0}, " : "";   // thousand lb; without known internal tank size no amount
             offload = 0;
-            var dep = T($"{c}, {tk.Name}, {total}cleared to depart, " + (AwacsContact(air, me, Freqs.GetValueOrDefault("AWACS", 251.0)) is { } aw ? $"contact {aw}." : OneOf("frequency change approved.", "frequency change approved, good day.")));
+            // #79 (Lt_Jaeger, 2026-12-13): back to the AWACS that sent him to the tanker (Blackjack), not the nearest one (Showtime)
+            var back = air.FirstOrDefault(x => x.Id == backAw && Aw(x, me));
+            backAw = -1;
+            var awBack = back != null ? $"{AwacsName(back, me)} {Tower.FreqSay(AwacsFreqOf(back, me) is > 0 and var bf ? bf : Freqs.GetValueOrDefault("AWACS", 251.0))}" : AwacsContact(air, me, Freqs.GetValueOrDefault("AWACS", 251.0));
+            var dep = T($"{c}, {tk.Name}, {total}cleared to depart, " + (awBack is { } aw ? $"contact {aw}." : OneOf("frequency change approved.", "frequency change approved, good day.")));
             if (first && l.FirstOrDefault(o => o.tank >= 2) is { } nx) dep.Add(new("Tanker", tk.Name, $"{nx.cs}, {tk.Name}, cleared pre-contact.", To: nx));
             return dep;
         }
@@ -1340,7 +1346,7 @@ partial class Ops
         }
         if (Regex.IsMatch(n, @"\b(?:mov\w*|proceeding|going)\b") && Has(n, "right", "left", "observation", "pre contact", "precontact")) return new();   // LA16 (log) · K1 (#5): "moving to the right / pre-contact / left observation" reads back, the report follows once there
         if (Regex.IsMatch(n, @"\bcleared\b") && !Has(n, "ready", "request", "confirm", "am i")) return new();   // readback "cleared pre-contact" / "cleared to join, left observation" is no position report (otherwise "cleared contact" at once)
-        if (Has(n, "right wing"))   // back on the right wing: no clearance, continue with "pre contact" or "complete"
+        if (Has(n, "right wing") || tank >= 2 && disc && Has(n, "right") && Regex.IsMatch(n, @"\b(?:set|settl\w*|stabili\w*|established|in position)\b"))   // #79 (log): "set up right" (Whisper for "settled right") after the disconnect = on the right wing; back on the right wing: no clearance, continue with "pre contact" or "complete"
             return T($"{c}, {tk.Name}, {OneOf("roger", "copy")}, report complete or request more.");
         // R56: confirm join/pre-contact only if the receiver is close enough to the tanker (ATP-56(C)), otherwise state the situation
         List<Call> Far() => T($"{c}, {tk.Name}, negative, {brg}report visual.");
@@ -2347,6 +2353,24 @@ partial class Ops
         check(tdep.StartsWith("Texaco one one: Enfield one one, Texaco one one, total offload 5.4, cleared to depart, contact Overlord two five one decimal ") && ta.tank == 0
               && tdep2.Contains("cleared to depart") && !tdep2.Contains("total offload"), $"Tanker A122: Abflug mit Menge, Übergabe -> {tdep} | {tdep2}");
         check(Ta("Texaco, Enfield 1-1, complete", new Ops(), null, air.Where(a => a.Type != "E-3A").ToList()).EndsWith("cleared to depart, frequency change approved."), "Tanker A122: ohne AWACS keine Übergabe, keine Menge");
+        // #79 (Lt_Jaeger, log 2026-12-13): readbacks of the departure ("resuming navigation, pushing ...") are no new call; "set up right" (Whisper for "settled right") after the disconnect = right wing
+        var tres = Ta("Texaco, Enfield 1-1, resuming own navigation, pushing Overlord");
+        var tsr = new Ops { tank = 2, disc = true, tanker = "Texaco (KC-135MPRS Korb)" };   // after "disconnect, move to the right wing"
+        var tsrT = Ta("Raider 1-1, set up right", tsr);
+        Ta("Texaco, Enfield 1-1, complete", tsr); line.Clear();
+        check(tres == "" && tsrT.Contains("report complete or request more"), $"#79 Tanker: Rücklesung nach der Abflugfreigabe still, \"set up right\" = rechter Flügel -> '{tres}' | {tsrT}");
+        // #79 (Lt_Jaeger, log 2026-12-13): sent to the tanker by Magic (farther), after refuelling back to Magic, not to the nearest AWACS (Overlord)
+        var airB = air.Append(new Traffic(8, "E-3A", 0, 120 * NM, 9000, 0, 150, "Magic", "", true, 2)).ToList();
+        var cs79 = Callsigns; Callsigns = new Dictionary<string, string>(cs79) { ["Magic"] = "Magic11" };
+        var tbk = new Ops { awId = 8 };
+        tbk.OnTranscript("AWACS", "Magic, Enfield 1-1, switching to Texaco", meN, airB, f, 0);
+        var bk79 = tbk.backAw;
+        Ta("Texaco, Enfield 1-1, request rejoin", tbk, null, airB); Ta("Texaco, Enfield 1-1, visual", tbk, null, airB);
+        var tbkT = Ta("Texaco, Enfield 1-1, complete", tbk, null, airB);
+        var tnear = Ta("Texaco, Enfield 1-1, complete", new Ops(), null, airB);
+        line.Clear();
+        Callsigns = cs79;
+        check(bk79 == 8 && tbkT.Contains("contact Magic ") && tnear.Contains("contact Overlord "), $"#79 Tanker: zurück zum AWACS, das ihn geschickt hat -> {bk79} | {tbkT} | {tnear}");
         var tab = new Ops(); Ta("Texaco, Enfield 1-1, request rejoin", tab); Ta("Texaco, Enfield 1-1, visual", tab); Ta("Texaco, Enfield 1-1, pre contact", tab);   // #5 (issue): "abort" ends the sequence
         var tabT = Ta("Texaco, Enfield 1-1, abort", tab);
         check(tabT.Contains("cleared to depart") && tab.tank == 0 && !tabT.Contains("say again"), "Tanker #5: abort -> " + tabT);
@@ -2676,13 +2700,15 @@ partial class Ops
         var o92 = new Ops();
         var c92 = T56(o92, m56a with { Freq = 270.5 }, "Threat Range, Viper 2-1, checking in");
         var t92a = o92.ThreatCmds("Viper 2-1 unit"); var t92b = o92.ThreatCmds("Viper 2-1 unit");
+        // #92 (OwlRetnek 2026-12-13): "in hot" 15 NM out (stand-off) at the threat range: no "report in inside 10 miles"
+        var h92 = T56(o92, m56a with { Freq = 270.5, Tel = m56a.Tel! with { X = 20 * NM } }, "Threat Range, Viper 2-1, in hot");
         var k92 = o92.OnThreatKill(m56a, "weapons.missiles.SA9M33", 1);
         var x92 = T56(o92, m56a, "Threat Range, Viper 2-1, checking out");
         var t92c = o92.ThreatCmds("Viper 2-1 unit");
         var o92b = new Ops(); T56(o92b, m56b with { Freq = 0 }, "Range Alpha, Enfield 1-1, checking in");
         check(Ranges[1] is { Name: "Threat Range", Threat: true, Freq: 270.5 } && !Ranges[0].Threat && c92[0].Text.Contains("Threats are live") && t92a is ["THREAT;1;1;Viper 2-1 unit"] && t92b.Count == 0
-              && k92[0].Text.Contains("missile kill") && o92.Debrief.Any(d => d.Contains("SA9M33")) && x92[0].Text.Contains("threats cold") && t92c is ["THREAT;1;0;Viper 2-1 unit"] && o92b.ThreatCmds("E").Count == 0,
-              $"#92: Threat Range -> {c92[0].Text} | {string.Join(",", t92a)} | {k92[0].Text} | {x92[0].Text} | {string.Join(",", t92c)}");
+              && h92 is [{ Text: var h92t }] && h92t.Contains("cleared hot") && k92[0].Text.Contains("missile kill") && o92.Debrief.Any(d => d.Contains("SA9M33")) && x92[0].Text.Contains("threats cold") && t92c is ["THREAT;1;0;Viper 2-1 unit"] && o92b.ThreatCmds("E").Count == 0,
+              $"#92: Threat Range -> {c92[0].Text} | {string.Join(",", t92a)} | {h92.FirstOrDefault()?.Text} | {k92[0].Text} | {x92[0].Text} | {string.Join(",", t92c)}");
         Ranges = keepRs;
         // R388: "declare" without position or to an airfield station is the emergency, not the AWACS; the own call sign is no station name
         var r388 = new[] { RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare emergency")), RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare an emergency, squawk 7700")),

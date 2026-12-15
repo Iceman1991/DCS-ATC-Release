@@ -1907,12 +1907,22 @@ static partial class Program
             var plan79 = Pick(pd, null)?.F.Name;
             fpF.SetValue(kd, null);
             var noPlan79 = Pick(pd, null)?.F.Name;
+            // #79 (Lt_Jaeger, diagnostics 2026-12-13 22:26): handed over at the marker, back on 385.4 (also the nearer airfield's Approach): the plan's destination, not the nearer airfield
+            FlightPlans.Active["Raider 1-1"] = (new FlightPlans.Plan("GATE 1", "IFR", "Kutaisi", "Kutaisi", "A..*B*", 200, "Blackjack", 377.8, Array.Empty<string>()),
+                                                new FlightPlans.Leg(null, new[] { "A", "B" }, "B", Array.Empty<string>(), null, Array.Empty<string>(), Array.Empty<string>()));
+            FlightPlans.Returning.Add("Raider 1-1");
+            (pd.LastFq, pd.Fresh) = (null, null);
+            TuneD("377800000"); Pick(pd, null); TuneD("385400000");
+            var back79 = Pick(pd, null)?.F.Name;
+            FlightPlans.Returning.Remove("Raider 1-1"); FlightPlans.Active.Remove("Raider 1-1");
             Srs = null;
             (kut.Own, sen.Own) = own0;
             if (dep79 != "Kutaisi" || away79 != "Senaki") throw new Exception($"#79 Pick: Departure-Frequenz = Approach eines näheren Platzes: im Abflug {dep79}, danach {away79}");
             Console.WriteLine("OK   #79 Pick: Übergabe an die eigene Departure-Frequenz (zugleich Approach eines näheren Platzes) bleibt beim Abflugplatz");
             if (plan79 != "Kutaisi" || noPlan79 != "Senaki") throw new Exception($"#79 Pick: auf dem Flugplan vor der Übergabe, 30 NM entfernt: {plan79}, ohne Flugplan {noPlan79}");
             Console.WriteLine("OK   #79 Pick: auf dem Flugplan bleibt der Abflugplatz bis zur Übergabe zuständig, auch jenseits von 25 NM");
+            if (back79 != "Kutaisi") throw new Exception($"#79 Pick: nach der Übergabe zurück auf der Frequenz des Zielplatzes (zugleich Approach eines näheren Platzes): {back79}");
+            Console.WriteLine("OK   #79 Pick: nach der Übergabe am Marker führt die Rückkehr-Frequenz zum Zielplatz des Flugplans");
 
             // geteilte Frequenz (Platz = AWACS): ohne Stationsnamen Rückfrage, Name entscheidet und gilt für weitere Sprüche ohne Namen
             Take();

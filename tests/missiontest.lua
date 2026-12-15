@@ -1147,6 +1147,17 @@ do
   assert(m.alive and not table.concat(events, " "):find("T;P1"), "#92: Rakete weit weg schon zerstört")
   m.p = vec(pp.x + 150, pp.z); run(T + 1)
   assert(not m.alive and has("T;P1;weapons.missiles.SA3M9M;3"), "#92: Rakete vor dem eingecheckten Spieler nicht zerstört: " .. table.concat(events, " "))
+  -- #92 (OwlRetnek 2026-12-13): the player's own missile (Shrike, Maverick) launched in the zone is no SAM shot: not destroyed, no simulated kill
+  local own = unit("Retnek", 60000, 0, "Retnek", 2); own.air = true
+  local sh = { p = vec(pp.x + 150, pp.z), alive = true }
+  function sh:getDesc() return { category = 1, missileCategory = 4 } end
+  function sh:getTypeName() return "weapons.missiles.AGM_45A" end
+  function sh:isExist() return self.alive end
+  function sh:getPoint() return self.p end
+  function sh:destroy() self.alive = false end
+  fire({ id = world.event.S_EVENT_SHOT, initiator = own, weapon = sh })
+  run(T + 1)
+  assert(sh.alive and not table.concat(events, " "):find("AGM_45A", 1, true), "#92: eigene Rakete des Spielers in der Threat Range zerstört: " .. table.concat(events, " "))
   files["9-921.cmd"] = "THREAT;3;0;P1"; run(T + 1)
   assert(THREATROE.SAM == 4, "#92: nach dem Auschecken wieder Waffen halten: " .. tostring(THREATROE.SAM))
 end

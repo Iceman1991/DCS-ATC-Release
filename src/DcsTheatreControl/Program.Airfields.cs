@@ -647,6 +647,9 @@ static partial class Program
         // Logged out/parked does not run (otherwise the start airfield on radio 2 would stay forever); R47: Departure/Flight Following keeps the flight until logout, at most 25 NM
         var run = p.Active != null && Ok(p.Active.F) && (tel == null || p.Active.Phase is not (Phase.Parked or Phase.Away) || p.Active.Phase == Phase.Away && (p.Active.Radar && D(p.Active.F) < 25 * NM || p.Active.Center || p.Active.OnPlan));   // Center: en route, no distance limit; #79: flight plan until its handover
         var tuned = Fields.Where(f => Ok(f) && On(f)).ToList();
+        // #79 (Lt_Jaeger, diagnostics 2026-12-13 22:26): handed over at the plan's marker, then back on a frequency that also serves the plan's destination (Nellis Control 385.4 = Creech Approach too):
+        // the destination of the plan, not the nearest airfield on that frequency (vectors to Creech instead of the Nellis recovery)
+        if (tel != null && !Tower.OnGround(tel) && (FlightPlans.ReturnField(Fields, p.Active?.Callsign ?? p.Callsign) ?? FlightPlans.ReturnField(Fields, p.Callsign)) is { } rf && Ok(rf) && (tuned.Contains(rf) || tuned.Count == 0 && p.Active?.F == rf)) { p.Fresh = null; return TowerFor(p, rf); }
         if (tuned.Count > 0) return p.Fresh is { } fr && tuned.Contains(fr) ? TowerFor(p, fr) : run && tuned.Contains(p.Active!.F) ? p.Active! : TowerFor(p, Near(tuned)!);
         if (run) return p.Active!;
         return Near(Fields.Where(Ok)) is { } nf ? TowerFor(p, nf) : null;

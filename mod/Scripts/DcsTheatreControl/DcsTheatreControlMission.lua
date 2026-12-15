@@ -958,6 +958,7 @@ local function start()
     for _, z in ipairs(RZS) do if z.threat then timer.scheduleFunction(A._threat.roe, nil, timer.getTime() + 1) break end end
     world.addEventHandler({ onEvent = function(_, e) pcall(function()
       if e.id ~= world.event.S_EVENT_SHOT or not (e.weapon and e.initiator and e.initiator.getPoint) or (e.weapon:getDesc() or {}).category ~= Weapon.Category.MISSILE then return end
+      if e.initiator.getPlayerName and e.initiator:getPlayerName() or e.initiator.inAir and e.initiator:inAir() then return end   -- #92 (OwlRetnek 2026-12-13): only the range's ground/ship launches, not the player's own Shrike/Maverick (destroyed right after the launch)
       local ip, zi = e.initiator:getPoint(), nil
       for i, z in ipairs(RZS) do if z.threat and (ip.x - z.x) ^ 2 + (ip.z - z.z) ^ 2 < z.r ^ 2 then zi = i end end
       if not zi then return end

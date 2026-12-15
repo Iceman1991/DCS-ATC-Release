@@ -27,6 +27,9 @@ static class FlightPlans
 
     /// Callsigns handed over at the marker: the next check-in at the plan's airfield gets the recovery.
     public static readonly HashSet<string> Returning = new(StringComparer.OrdinalIgnoreCase);
+    /// #79: airfield a handed-over flight returns to (plan "to", otherwise "from"), null = not on the return leg of a plan.
+    public static Airfield? ReturnField(IEnumerable<Airfield> all, string callsign) =>
+        Returning.Contains(callsign) && Active.TryGetValue(callsign, out var a) ? FieldOf(all, a.Plan.To != "" ? a.Plan.To : a.Plan.From) : null;
 
     /// Airfield by name as in frequencies.jsonc (case, hyphens, spaces do not matter), ICAO code, or a unique part of the name; null = none.
     public static Airfield? FieldOf(IEnumerable<Airfield> all, string name)
