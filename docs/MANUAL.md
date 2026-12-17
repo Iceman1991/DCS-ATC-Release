@@ -121,7 +121,7 @@ DCS Theatre Control can also run on a PC that hosts a DCS dedicated server (`DCS
 - **Multiplayer.** Everyone connects their SRS client to the SRS server on the host's PC, which is the PC running DCS Theatre Control.
 - **Tuning frequencies.** All frequencies are AM.
   - **Airfields** use their own DCS frequency, the one shown on the F10 map. Ground, Tower and Approach share it, and you can use either the UHF or the VHF frequency. Examples on Caucasus: Kutaisi 263.0 / 134.0, Senaki 261.0 / 132.0, Batumi 260.0 / 131.0.
-  - **Other stations** have defaults: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5, OCS 258.5. An AWACS, tanker, carrier, JTAC or FAC(A) that has its own frequency in the mission uses that frequency instead. With `"AwacsMissionFreq": false` in config.jsonc, DCS Theatre Control's AWACS stays on its `"AWACS"` frequency whatever the mission says. DCS's own AWACS keeps the mission frequency, so its built-in calls don't mix with DCS Theatre Control, and the AWACS waypoint action (datalink) can stay in the mission.
+  - **Other stations** have defaults: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5, OCS 258.5. An AWACS, tanker, carrier, JTAC or FAC(A) that has its own frequency in the mission uses that frequency instead. With `"AwacsMissionFreq": false` in config.jsonc, DCS Theatre Control's AWACS stays on its `"AWACS"` frequency whatever the mission says. DCS's own AWACS keeps the mission frequency, so its built-in calls don't mix with DCS Theatre Control, and the AWACS waypoint action (datalink) can stay in the mission. `"TankerMissionFreq": false` does the same for the tanker: DCS Theatre Control's tanker stays on its `"Tanker"` frequency, DCS's own tanker keeps the mission frequency. Leave the tanker group's radio (communication) switched on in the mission, otherwise it can't extend the basket.
   - **The radio wheel** shows the frequency of every station on its top level. A station is shown in red with ✗ when none of your SRS radios is tuned to it.
 - **You only hear what you are tuned to.** Controllers transmit on their own frequency. A controller's call also appears as text in the game for your group, but only if one of your radios is on that frequency. If SRS can't tell which radios you have, you see all text.
 - **Range and line of sight.** Controllers transmit with their position: the airfield (antenna 30 m above it), the AWACS, tanker or JTAC unit, AI flights from their aircraft. If the SRS server has *line of sight* or *distance limit* on, you don't hear a tower behind a mountain or a station that is too far away. With both off, nothing changes. The Center has no position (it stands for a network of antennas), carrier stations don't either. SRS checks the line of sight about twice a second, so the first moment of a call can still get through. To turn it off: **Settings → Controllers transmit with their position** (`"StationPositions": false`).
@@ -3150,6 +3150,20 @@ The chart editor is a page in the browser that writes reporting points and route
 - The page only reads; it does not change `charts.jsonc`. Your additions stay in the browser until you remove them (×).
 - Finer differences (a point as entry for one runway only, the pattern side, taxiways) are edited in the text as described above.
 
+### Map folders (maps\<map>\)
+
+Everything for one map can live in its own folder next to `config.jsonc`: `%LOCALAPPDATA%\Programs\DCS Theatre Control\maps\<map>\`, for example `maps\Nevada\`. Name the folder as DCS names the map (`Caucasus`, `Nevada`, `PersianGulf`, `Syria`, `MarianaIslands`, `SinaiMap` ...) or as its folder in `Mods\terrains` (`Sinai`). Upper and lower case do not matter. Every file in it is optional:
+
+| File | Content |
+|---|---|
+| `charts*.jsonc` | own procedures, same format as `charts.jsonc` |
+| `frequencies.jsonc` | own frequencies, same format as `frequencies.jsonc`; no `// ===== map =====` heading needed, the whole file is for this map |
+| `pronunciation.jsonc` | `{ "Ramstein": "Rahm-shtine" }`, like `Pronunciation` in the config |
+| `flightplans.jsonc` | flight plans, same format as `flightplans.jsonc` (`callsigns`, `flightplans`, `points`) |
+| `points.jsonc` | own waypoints for flight plan routes: `{ "BTY": "36°48.0'N 116°44.9'W", "GATE1": [x, z] }` |
+
+The shared files next to `config.jsonc` keep working. If the same airfield, word, flight plan or point is in both, the map folder wins. The files are only read while that map is running, changes apply like those of the shared files, and the diagnostics zip includes the map folders.
+
 ### Flight plans (flightplans.jsonc)
 
 A flight plan tells ATC your whole route, so "request clearance" is enough and the controller follows you along it. This is stage 1, suggested by Lt_Jaeger (#79).
@@ -3590,7 +3604,7 @@ If the settings window cannot open, start PowerShell in the DCS Theatre Control 
 
 For a problem during a flight, include the time, the airfield, a short description and relevant excerpts from `atc-log.txt` and `atc-debug.txt`. For a problem with vectors or the way to the runway also add `airfields.txt` from the DCS Theatre Control folder, the files `DcsTheatreControl-Terrain-*.txt` from `%TEMP%` and your `charts.jsonc`: with them the flight from your log can be played again through the current version (`DcsTheatreControl.exe --replay atc-debug.txt`, the files next to the log; it lists the controller calls of the log next to the ones the current version makes).
 
-Easier: under Advanced, Diagnostics, **Create diagnostics zip …** puts everything into one zip file on the desktop and shows it in Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, every `charts*.jsonc` (also from `charts\`) and `info.txt` with the version, Windows and the time. The API keys (`AsrApiKey`, `ElevenLabsKey`) are removed from the copy; the file on disk stays unchanged. The logs contain callsigns and what was said on the radio, so check the zip before you pass it on. If a log is larger than 20 MB, only its end is included. The debug log no longer contains the API key either; older logs are cleaned at the next start. If you posted an `atc-debug.txt` while a key was set, replace that key.
+Easier: under Advanced, Diagnostics, **Create diagnostics zip …** puts everything into one zip file on the desktop and shows it in Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, every `charts*.jsonc` (also from `charts\`), the map folders (`maps\`) and `info.txt` with the version, Windows and the time. The API keys (`AsrApiKey`, `ElevenLabsKey`) are removed from the copy; the file on disk stays unchanged. The logs contain callsigns and what was said on the radio, so check the zip before you pass it on. If a log is larger than 20 MB, only its end is included. The debug log no longer contains the API key either; older logs are cleaned at the next start. If you posted an `atc-debug.txt` while a key was set, replace that key.
 
 Quickest: **Report a problem …** (same place) creates that zip, shows it in Explorer and opens the bug report form on GitHub with version, map, aircraft and the time of your last log mark already filled in. You only drag the zip into the form and describe what happened. Without a GitHub account, send the same zip in the forum or on Discord.
 

@@ -48,6 +48,7 @@
   "AwacsBraaTypes": [],      // Flugzeugtypen (Anfang des DCS-Typnamens, z. B. ["F-4E", "F-5E"]), deren Pilot Picture und Antworten vom AWACS in BRAA statt Bullseye bekommt (z. B. Flugzeuge ohne Bullseye-Anzeige); Lage-Updates an alle bleiben Bullseye
   "AwacsNewGroupNm": 200,   // AWACS meldet neue Gruppen von selbst bis zu dieser Entfernung (40-200 NM), auch Umkreis für "picture clean"
   "AwacsMissionFreq": true,  // false = DCS-Theatre-Control-AWACS bleibt auf "AWACS" unter Frequencies, egal welche Frequenz die AWACS-Gruppe in der Mission hat (DCS-eigene AWACS-Rufe bleiben auf der Missionsfrequenz)
+  "TankerMissionFreq": true,  // false = DCS-Theatre-Control-Tanker bleibt auf "Tanker" unter Frequencies, egal welche Frequenz die Tankergruppe in der Mission hat (DCS-eigene Tankerrufe bleiben auf der Missionsfrequenz)
   "Pronunciation": {},    // Aussprache einzelner Wörter nur für die Stimme, z. B. { "Ramstein": "Rahm-shtine", "Büchel": "Bue-shel" }; der Funktext bleibt wie geschrieben
   "CenterNames": {},      // Center-Name je Karte, z. B. { "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }; leer = eingebaute Namen (Caucasus: Tbilisi Control)
   "Qra": [],               // Alarmplätze, z. B. [{ "Field": "Kutaisi", "Side": "blue", "RangeNm": 80 }]: Spieler dieser Seite am Platz bekommen einen Alarmstart (scramble), wenn ein Feind in RangeNm (optional, Standard 80) kommt; Modul GCI / Bodenradar. Ohne Eintrag: "alert five" per Funk. / EN: alert airfields for scrambles

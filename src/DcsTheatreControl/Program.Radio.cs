@@ -919,17 +919,20 @@ static partial class Program
                         .Concat(Carrier.RadarShips.Where(s => s.Freq > 0 && On("carrier")).Select(s => s.Freq))   // Red Crown (cruiser frequency from the mission)
                         .Concat(pilots.Where(p => p.TankFq > 0 && RoleOn("Tanker")).Select(p => p.TankFq))   // R387: tanker frequency tuned by DCS
                         .Concat(Ops.TankerFreq.Values.Where(_ => RoleOn("Tanker")))   // TP7: mission tanker
-                        .Concat(Ops.Ranges.Where(z => z.Freq > 0 && RoleOn("Range")).Select(z => z.Freq))   // #56: own range frequencies
                         .Concat(Ops.Leaders.Where(l => l.Freq > 0 && RoleOn("JTAC")).Select(l => l.Freq))   // J5: mission JTAC / FAC(A)
                         .Concat(Ops.Stations.Values.SelectMany(l => l.Where(s => s.Freq > 0 && On("gci")).Select(s => s.Freq)))   // A1: ground radar stations with their own frequency
-                        .Concat(Tower.CenterSectors.Where(s => s.Freq > 0 && (s.Gci ? On("gci") : RoleOn("Center"))).Select(s => s.Freq));   // Center sectors, #15 GCI sectors
+                        .Concat(Tower.CenterSectors.Where(s => s.Freq > 0 && (s.Gci ? On("gci") : RoleOn("Center"))).Select(s => s.Freq))   // Center sectors, #15 GCI sectors
+                        // Discord (Jaeger 2026-12-17, "Center unreachable"): ranges last, NTTR has more than 20 of them and they pushed the own Center sector (Joshua Control) out of the monitored 20
+                        .Concat(Ops.Ranges.Where(z => z.Freq > 0 && RoleOn("Range")).Select(z => z.Freq));   // #56: own range frequencies
         // A22: order active airfields of all players, then taxiing, then neighboring airfields (SrsListener takes at most Max, duplicates count once)
         static IEnumerable<double> Fq(IEnumerable<Airfield> fs) => fs.SelectMany(f => f.FreqsOf("*") ?? Array.Empty<double>());   // UHF, VHF or own per controller
         var act = pilots.Where(p => p.Active != null && Served(p.Coalition, p.Active.F)).Select(p => p.Active!.F);   // N1: own and neutral airfields only
         var near = pilots.Where(p => p.Tel != null).SelectMany(p => Fields.Where(f => Served(p.Coalition, f)).OrderBy(f => Dist(p.Tel!.X, p.Tel.Z, f.X, f.Z)).Take(2));
         bool atc = On("atc");   // modules switched off: not monitored (a real AWACS/tower player answers there)
         // #71: the radio crystals of the warbird pilots first (Ch B/C/D are no airfield frequencies, the limit of 20 would cut them)
-        return pilots.Where(p => CryOf(p) != null).SelectMany(p => CryOf(p)!.Ch.Where(f => f > 0)).Concat(Fq(act).Where(_ => atc)).Concat(roles).Concat(Ops.AwacsFreq.Values.Where(_ => On("awacs"))).Concat(Fq(near).Where(_ => atc));
+        // #79 (LtJaeger 2026-12-16): mission AWACS and the agency of an active flight plan (handover target) before the role and range frequencies: with many of them (NTTR) the limit of 20 cut Blackjack/Magic off, calls there were never heard
+        var plan = FlightPlans.Active.Values.Where(a => a.Plan.AgencyFreq > 0).Select(a => a.Plan.AgencyFreq);
+        return pilots.Where(p => CryOf(p) != null).SelectMany(p => CryOf(p)!.Ch.Where(f => f > 0)).Concat(Fq(act).Where(_ => atc)).Concat(Ops.AwacsFreq.Values.Where(_ => On("awacs"))).Concat(plan).Concat(roles).Concat(Fq(near).Where(_ => atc));
     }
 
     static Tx ToTx(Pilot p, Msg m) => new(m.Text, m.Role, p.Active!.StationOf(m.Role), p.Gid, Freqs: m.Role == "Center" ? new[] { p.Active.CenFreq } : FreqsFor(p, p.Active.F, m.Role), Side: m.Role == "Center" ? p.Coalition : SideOf(p.Active.F, p),

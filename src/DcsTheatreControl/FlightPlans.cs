@@ -21,7 +21,6 @@ static class FlightPlans
     static Dictionary<string, string> fileCs = new(StringComparer.OrdinalIgnoreCase), missionCs = new(StringComparer.OrdinalIgnoreCase);
     /// #79 (LtJaeger, 2026-12-10): own waypoints of the plans ("points": { "BTY": "36°48.0'N 116°44.9'W" } or [x, z]), so a route point needs no chart entry; mission first, they win over chart points of the same name.
     static Dictionary<string, JsonElement> filePts = new(StringComparer.OrdinalIgnoreCase), missionPts = new(StringComparer.OrdinalIgnoreCase);
-    static DateTime fileAt;
     /// Plan a pilot was cleared with (key: callsign as the tower knows it), for the handover and the return leg at any airfield.
     public static readonly Dictionary<string, (Plan Plan, Leg Leg)> Active = new(StringComparer.OrdinalIgnoreCase);
 
@@ -43,20 +42,35 @@ static class FlightPlans
     internal static string FilePath => Path.Combine(Program.Root, "flightplans.jsonc");
 
     /// Re-read flightplans.jsonc when it changed (cheap: only the time stamp otherwise). Errors go to the log, once per change.
+    /// #95: also maps\<map>\flightplans.jsonc and maps\<map>\points.jsonc ({ "BTY": "36°48.0'N 116°44.9'W" }); their plans, callsigns and points win over the shared file.
     public static void Refresh(Action<string> log)
     {
         try
         {
-            var at = File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue;
-            if (at == fileAt) return;
-            fileAt = at;
-            var (p, c, bad, pt) = at == DateTime.MinValue ? (new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase), new List<string>(), new(StringComparer.OrdinalIgnoreCase)) : Load(File.ReadAllText(FilePath));
+            var mf = MapFolder.File("flightplans.jsonc");
+            var mp = MapFolder.File("points.jsonc");
+            var stamp = $"{Stamp(FilePath)}|{mf}|{Stamp(mf)}|{Stamp(mp)}";
+            if (stamp == fileStamp) return;
+            fileStamp = stamp;
+            var (p, c, pt) = (new Dictionary<string, Plan>(StringComparer.OrdinalIgnoreCase), new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase), new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase));
+            foreach (var (f, name, onlyPts) in new[] { (FilePath, "flightplans.jsonc", false), (mf, mf == null ? "" : MapFolder.Rel(mf), false), (mp, mp == null ? "" : MapFolder.Rel(mp), true) })
+            {
+                if (f == null || !File.Exists(f)) continue;
+                var text = File.ReadAllText(f);
+                var (fp, fc, bad, fpt) = Load(onlyPts ? "{ \"points\": " + (text.Trim() == "" ? "{}" : text) + "\n}" : text);
+                foreach (var b in bad) log($"[ATC] {name}: " + b);
+                foreach (var (k, v) in fp) p[k] = v;
+                foreach (var (k, v) in fc) c[k] = v;
+                foreach (var (k, v) in fpt) pt[k] = v;
+                if (fp.Count > 0) log($"[ATC] {name}: {fp.Count} flight plan(s): {string.Join(", ", fp.Keys)}");
+                if (onlyPts && fpt.Count > 0) log($"[ATC] {name}: {fpt.Count} point(s)");
+            }
             (filePlans, fileCs, filePts) = (p, c, pt);
-            foreach (var b in bad) log("[ATC] flightplans.jsonc: " + b);
-            if (p.Count > 0) log($"[ATC] flightplans.jsonc: {p.Count} flight plan(s): {string.Join(", ", p.Keys)}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
+    static string fileStamp = "";
+    static DateTime Stamp(string? f) => f != null && File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue;
 
     /// Mission plans (DCSTC_CONFIG.FlightPlans), null = none; they win over the file.
     public static List<string> SetMission(JsonElement? root)

@@ -533,6 +533,14 @@ static partial class Program
             (Cfg.AwacsMissionFreq, Ops.AwacsFreq, Ops.TankerFreq) = (am, ka, kt);
             if (on != 155.0 || off != Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5) || tk != 156.0)
                 throw new Exception($"AwacsMissionFreq: an {on}, aus {off}, Tanker {tk}");
+            // forum (JSF_Aggie 2026-12-17): TankerMissionFreq=false -> tanker on Frequencies "Tanker" (DCS tanker stays on its mission frequency)
+            var tmf = Cfg.TankerMissionFreq;
+            (Ops.AwacsFreq, Ops.TankerFreq) = (new(), new());
+            Cfg.TankerMissionFreq = false; FreqLine(new[] { "F", "TkTest", "156.0", "t" }); FreqLine(new[] { "F", "AwTest", "155.0" });
+            var (tOff, aw) = (Ops.TankerFreq["TkTest"], Ops.AwacsFreq["AwTest"]);
+            (Cfg.TankerMissionFreq, Ops.AwacsFreq, Ops.TankerFreq) = (tmf, ka, kt);
+            if (tOff != Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5) || aw != 155.0)
+                throw new Exception($"TankerMissionFreq: aus {tOff}, AWACS {aw}");
         }
         var nest = "{\n  \"Frequencies\": { \"Tower\": 265.0, \"ATIS\": 263.5 },\n  \"Voices\": {\n    \"Tower\": \"ryan\",   // fest\n    \"ATIS\": \"amy\"\n  }\n}";   // Tower in both blocks: only the named one changes
         var nested = Settings.WithNested(Settings.WithNested(nest, "Voices", new[] { ("Tower", "\"alan|joe\"") }, ""), "Frequencies", new[] { ("Tower", "251.5"), ("Range", "267.5") }, "");
@@ -2588,6 +2596,20 @@ static partial class Program
         Request(pr, "Tanker: Texaco, Enfield 1-1, complete", "RAD", true);
         if (r387 != "Tanker -" || !r387l || pr.TankFq != 0 || ListenFreqs(new() { pr }).Contains(263.0)) throw new Exception($"R387 Tanker-Missionsfrequenz: {r387} / hört {r387l} / nach complete {pr.TankFq}");
         Console.WriteLine("OK   R387: vom DCS eingestellte Tankerfrequenz wird abgehört und dem Tanker des Senders zugeordnet, nach 'complete' zurückgesetzt");
+        // #79 (LtJaeger 2026-12-16): many range frequencies must not push the mission AWACS and the flight plan agency out of the 20 monitored frequencies
+        {
+            var (keepR, keepAw) = (Ops.Ranges, Ops.AwacsFreq);
+            Ops.Ranges = Enumerable.Range(0, 25).Select(i => new Ops.Zone($"R{i}", i, i, 1000, 300.0 + i)).ToList();
+            Ops.AwacsFreq = new() { ["Magic"] = 377.8 };
+            var keepSec = Tower.CenterSectors;
+            Tower.CenterSectors = new() { new() { Name = "Joshua Control", Freq = 280.5, X = 0, Z = 0, RadiusNm = 80 } };   // Discord (Jaeger 2026-12-17): own Center sector on NTTR
+            FlightPlans.Active["Raider 1-1"] = (new FlightPlans.Plan("P", "IFR", "", "", "", 0, "Blackjack", 377.85, Array.Empty<string>()), FlightPlans.Parse("", Fields[0], Fields[0], Fields));
+            var top = ListenFreqs(new() { pr }).Distinct().Take(SrsListener.Max).ToList();
+            FlightPlans.Active.Clear(); (Ops.Ranges, Ops.AwacsFreq, Tower.CenterSectors) = (keepR, keepAw, keepSec);
+            if (!top.Contains(377.8) || !top.Contains(377.85)) throw new Exception("#79 Abhören: AWACS/Planstelle fehlen in den ersten 20: " + string.Join(",", top));
+            if (!top.Contains(280.5)) throw new Exception("Center-Sektor (Joshua Control) fehlt in den ersten 20: " + string.Join(",", top));
+            Console.WriteLine("OK   #79: Missions-AWACS, Stelle des Flugplans und eigener Center-Sektor bleiben trotz vieler Range-Frequenzen unter den 20 abgehörten");
+        }
         // #56: own frequency of a range zone: Range role, monitored; Z line with and without a name
         var keepRz = Ops.Ranges;
         var rz0 = $"{SrsRole(null, 271.7) ?? "-"} {ListenFreqs(new()).Contains(271.7)}";
@@ -2755,6 +2777,17 @@ static partial class Program
             if (c0 != "0" || c1 != "12" || c2 != "0" || F(0, "ClientGuid").Length != 22 || F(0, "ClientGuid") == F(1, "ClientGuid"))
                 throw new Exception($"K4 Coalition Security: {c0} {c1} {c2}");
             Console.WriteLine("OK   SRS Coalition Security (K4): ohne Koalition 0 (Zuschauer), mit Security Blau + zweite Verbindung Rot (eigene GUID), aus -> wieder 0");
+            {   // Discord (Jaeger 2026-12-17): more than 20 frequencies (NTTR ranges, CWG airfields) -> further connections with the next 20 each
+                var many = Enumerable.Range(0, 45).Select(i => 300.0 + i).ToList();
+                var bk = new SrsListener(5002, many, _ => false, _ => { });
+                string Fr(int conn) => string.Join(",", System.Text.RegularExpressions.Regex.Matches(bk.Message(3, conn), "\"(?:freq|secFreq)\":(\\d+)").Select(m => m.Groups[1].Value).Where(v => v != "1").Select(v => (double.Parse(v) / 1e6).ToString(System.Globalization.CultureInfo.InvariantCulture)).OrderBy(v => v));
+                string Gd(int conn) => System.Text.RegularExpressions.Regex.Match(bk.Message(3, conn), "\"ClientGuid\":\"([^\"]*)").Groups[1].Value;
+                var (b0, b1, b2) = (Fr(0), Fr(2), Fr(4));
+                string Want(int from, int n) => string.Join(",", Enumerable.Range(from, n).Select(i => (300.0 + i).ToString(System.Globalization.CultureInfo.InvariantCulture)).OrderBy(v => v));
+                if (SrsListener.Max < 40 || b0 != Want(0, 20) || b1 != Want(20, 20) || b2 != Want(40, 5) || new[] { Gd(0), Gd(1), Gd(2), Gd(4) }.Distinct().Count() != 4)
+                    throw new Exception($"SRS über 20 Frequenzen: Bank 0 {b0} / Bank 1 {b1} / Bank 2 {b2}");
+                Console.WriteLine($"OK   SRS über 20 Frequenzen: 45 auf drei Verbindungen verteilt (20/20/5, eigene GUIDs), höchstens {SrsListener.Max}");
+            }
             // SPECTATORS_AUDIO_DISABLED: the server drops audio SENT by coalition-0 clients; we only listen, so we stay a spectator (no red connection)
             var nsl = new SrsListener(5002, lf, _ => false, _ => { });
             string G(int conn) => System.Text.RegularExpressions.Regex.Match(nsl.Message(3, conn), "\"Coalition\":\"?([^\",]*)").Groups[1].Value;

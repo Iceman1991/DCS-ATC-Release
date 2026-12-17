@@ -143,7 +143,7 @@ static partial class Program
     internal static void FreqLine(string[] p)
     {
         var f = double.Parse(p[2], CultureInfo.InvariantCulture);
-        if (p.Length > 3 && p[3] == "t") Ops.TankerFreq[p[1]] = f;
+        if (p.Length > 3 && p[3] == "t") Ops.TankerFreq[p[1]] = Cfg.TankerMissionFreq ? f : Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5);
         else Ops.AwacsFreq[p[1]] = Cfg.AwacsMissionFreq ? f : Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5);
     }
 

@@ -13,8 +13,10 @@ sealed class SrsListener
     public record Transmission(short[] Pcm, double FreqMHz, uint UnitId, string Name);
 
     readonly IPEndPoint server;
-    volatile double[] freqsMHz;   // max. 20: 10 SRS radios, plus a second frequency each (secFreq, A22); SetFreqs changes them continuously
-    internal const int Max = 20;
+    volatile double[] freqsMHz;   // SetFreqs changes them continuously
+    /// One SRS client has 10 radios plus a second frequency each (secFreq, A22) = 20 frequencies. Discord (Jaeger 2026-12-17): NTTR/CWG need more ->
+    /// up to Banks connections per side, each with the next 20 (bank 1 only while more than 20 are wanted, and so on).
+    internal const int PerConn = 20, Banks = 5, Max = PerConn * Banks;
     volatile int resync;   // counter: every connection sends RADIO_UPDATE when it changes
     volatile bool security;   // K4: COALITION_AUDIO_SECURITY of the server (SYNC/SERVER_SETTINGS) - it forwards voice only within the coalition
     volatile bool noSpec;   // SPECTATORS_AUDIO_DISABLED: the server drops audio SENT by coalition-0 clients (we only listen, so no change for us); players in coalition 0 are not heard
@@ -25,9 +27,10 @@ sealed class SrsListener
     string serverSettings = "";
     readonly Action<Transmission> onTx;
     readonly Func<string, bool> ignoreName;   // do not monitor own controller voices (ExternalAudio)
-    readonly string[] guids = { NewGuid(), NewGuid() };   // K4: connection 0 (spectator, blue with security), 1 (red, only with security)
+    readonly string[] guids = Enumerable.Range(0, 2 * Banks).Select(_ => NewGuid()).ToArray();   // K4: even connections spectator (blue with security), odd red (only with security); connection / 2 = bank
     static string NewGuid() => Convert.ToBase64String(Guid.NewGuid().ToByteArray()).Replace('/', '_').Replace('+', '-')[..22];
-    int Side(int conn) => conn == 1 ? 2 : Split ? 1 : 0;
+    int Side(int conn) => conn % 2 == 1 ? 2 : Split ? 1 : 0;
+    bool Needed(int conn) => (conn % 2 == 0 || Split) && freqsMHz.Length > conn / 2 * PerConn;   // red only with security, a bank only with frequencies for it
     readonly Dictionary<string, (string Name, uint UnitId, double[]? Freqs, Iff? Iff)> clients = new();
     readonly Dictionary<string, Rx> open = new();
     public bool Connected { get; private set; }
@@ -81,13 +84,13 @@ sealed class SrsListener
         return new Iff(m3, st, m4);
     }
 
-    public void Start() { for (int c = 0; c < 2; c++) { int conn = c; new Thread(() => Run(conn)) { IsBackground = true }.Start(); } }
+    public void Start() { for (int c = 0; c < 2 * Banks; c++) { int conn = c; new Thread(() => Run(conn)) { IsBackground = true }.Start(); } }
 
     void Run(int conn)
     {
         while (true)
         {
-            try { if (conn == 0 || Split) Session(conn); }   // K4: red connection only with coalition security
+            try { if (Needed(conn)) Session(conn); }   // K4: red connection only with coalition security; banks above 0 only with more than 20 frequencies
             catch (Exception e) { if (Connected) { if (conn == 0) Console.WriteLine(L("      SRS-Abhören getrennt: ", "      SRS listening disconnected: ") + e.Message); Program.Trace("SRS", $"getrennt ({conn}): {e.GetType().Name}: {e.Message}"); } }
             if (conn == 0) Connected = false;
             Thread.Sleep(5000);   // SRS server not there yet / restarted
@@ -132,7 +135,7 @@ sealed class SrsListener
         var noPongAt = (DateTime?)DateTime.Now.AddSeconds(10);   // Forum (Tony86): TCP up, UDP blocked (firewall) = no voice, no error
         var nextSync = DateTime.Now.AddSeconds(30);
         udp.Client.ReceiveTimeout = 100;
-        while (reader.IsAlive && (conn == 0 || Split))
+        while (reader.IsAlive && Needed(conn))
         {
             try { var any = new IPEndPoint(IPAddress.Any, 0); var b = udp.Receive(ref any); if (Debug) Console.WriteLine($"udp {b.Length}"); if (b.Length == 22) pong = true; else OnVoice(b); }   // K4: duplicate packets (global frequencies) land on the same packet ID
             catch (SocketException e) when (e.SocketErrorCode == SocketError.TimedOut) { }
@@ -148,7 +151,7 @@ sealed class SrsListener
 
     internal string Message(int type, int conn = 0)   // internal: self-test A22, K4
     {
-        var fq = freqsMHz;
+        var fq = freqsMHz.Skip(conn / 2 * PerConn).Take(PerConn).ToArray();   // this connection's bank
         var radios = Enumerable.Range(0, 11).Select(i => new Dictionary<string, object>
         {
             ["freq"] = i > 0 && i <= fq.Length ? fq[i - 1] * 1e6 : 1.0,

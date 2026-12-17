@@ -34,6 +34,7 @@ public class Config
     public string GciStyle { get; set; } = "auto";     // A3c: wording of the intercept control: nato, soviet, auto (Soviet for a red player in a MiG / Su without datalink)
     public List<WeaponZone> WeaponZones { get; set; } = new();   // A5b: sectors with a weapons status [{ "Name": "Batumi", "Status": "hold", "Lat": 41.6, "Lon": 41.6, "RadiusNm": 20, "Side": "blue" }]
     public double AwacsNewGroupNm { get; set; } = 200; // AWACS reports new groups (and picture clean) within this radius, 40-200 NM
+    public bool TankerMissionFreq { get; set; } = true;  // forum (JSF_Aggie, 2026-12-17): false = DCS Theatre Control's tanker stays on Frequencies "Tanker", the DCS tanker keeps the mission frequency (no double calls on a server)
     public bool AwacsMissionFreq { get; set; } = true;  // forum (JSF_Aggie): false = DCS Theatre Control's AWACS stays on Frequencies "AWACS", whatever frequency the AWACS group has in the mission (DCS's own AWACS calls keep the mission frequency)
     public Dictionary<string, double> OnSpeedAoa { get; set; } = new();   // LSO: on-speed AoA in degrees per type prefix, added to the built-in table (Carrier.OnSpeedDefault) or replacing a value there (calibrate with the log "[LSO] AoA im Mittel")
     public string CarrierOps { get; set; } = "flex";   // carrier recovery: flex (ship turns into the wind on demand) or cyclic (fixed recovery windows, CV NATOPS cyclic ops; Charlie times inside the window, Case fixed per window)
@@ -237,7 +238,7 @@ static partial class Program
         TestRun = args.Any(a => a is "--selftest" or "--anflugtest" or "--mptest" or "--asr-test" or "--srs-test" or "--platztest" or "--replay");
         if (args.Length >= 1 && args[0] == "--charttest") { if (args.Length > 1) Airfield.ChartFile = args[1]; ChartTest(); return 0; }   // chart data check, optionally a file instead of the embedded one
         if (args.Contains("--platztest")) { Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); return 0; }
-        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ServerInstancesTest(); ParallelInstancesTest(); ConfigTypoTest(); FlightCheckTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); StationNamesTest(); Tower.FlightPlanTest(); Tower.AckTest(); Tower.AirspaceTest(); Tower.ApproachTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
+        if (args.Contains("--selftest")) { RadioTest(); ChartTest(); Tower.PlatzTest(Airfield.Load(Path.Combine(Root, "airfields.txt"))); QueueTest(); SideTest(); FreqTest(); CaptureTest(); ControlAiTest(); RwyTaxiTest(); QraTest(); FunkTest(); ConfigTest(); ServerInstancesTest(); ParallelInstancesTest(); ConfigTypoTest(); FlightCheckTest(); DiagnoseTest(); ClientVersionTest(); ElevenSpeedTest(); ChildPriorityTest(); DetachTest(); RunTimeoutTest(); TmpCleanTest(); TelemetryLoopTest(); MissionResetTest(); ReasonTest(); SpeakOrderTest(); RadioGraphTest(); Update.Test(); Update.HashCacheTest(); LlmFallback.SelfTest(); LlmRequestTest(); OcsTest(); StationNamesTest(); Tower.FlightPlanTest(); MapFolderTest(); Tower.AckTest(); Tower.AirspaceTest(); Tower.ApproachTest(); AtisTest(); CrewTest(); MissionSayTest(); MissionOptsTest(); VoiceFileTest(); ExpectTest(); PromptTest(); GpuTest(); int rc = Tower.SelfTest(); ReplayTest(); return rc; }   // ReplayTest last: it runs the app loop (TickAll) and leaves static state behind
         if (LoadConfig() is { } configError)
         {
             var message = configError + L("\nDatei korrigieren, speichern und DCS Theatre Control erneut starten.", "\nCorrect the file, save it and restart DCS Theatre Control.");
@@ -477,7 +478,7 @@ static partial class Program
                 }
                 if (Clock >= nextScriptCheck) { nextScriptCheck = Clock.AddSeconds(15); CheckMissionScripting(); }
                 if (File.GetLastWriteTimeUtc(ConfigPath) != cfgAt) ReloadLive();
-                if (File.GetLastWriteTimeUtc(FreqPath) != freqAt) lock (TowerLock) { ApplyOwnFreqs(); Log("[ATC] frequencies.jsonc übernommen"); }   // own airfield frequencies immediately (airfield selection, monitoring, handovers, ATIS)
+                if (FreqStamp() != freqAt) lock (TowerLock) { ApplyOwnFreqs(); Log("[ATC] frequencies.jsonc übernommen"); }   // own airfield frequencies immediately (airfield selection, monitoring, handovers, ATIS)
                 TickAll();
             }
             Thread.Sleep(20);

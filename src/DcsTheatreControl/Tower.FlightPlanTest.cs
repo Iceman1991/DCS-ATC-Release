@@ -72,13 +72,28 @@ public partial class Tower
                 var dr = wp.depRoute!; var (a0, b0) = ((dr.Pts[0].X, dr.Pts[0].Z), (dr.Pts[1].X, dr.Pts[1].Z));
                 double ux = b0.Item1 - a0.Item1, uz = b0.Item2 - a0.Item2, ul = Math.Sqrt(ux * ux + uz * uz); (ux, uz) = (ux / ul, uz / ul);
                 var pos = (X: b0.Item1 + ux * 2.5 * NM - uz * 2.5 * NM, Z: b0.Item2 + uz * 2.5 * NM + ux * 2.5 * NM);
-                (wp.Phase, wp.handedOff, wp.depAt, wp.nav, wp.navName, wp.lastVector) = (Phase.Away, true, 1, b0, "Bty", 0);
+                (wp.Phase, wp.handedOff, wp.depAt, wp.nav, wp.navName, wp.lastVector, wp.fplan) = (Phase.Away, true, 1, b0, "Bty", 0, null);   // without plan handover (that comes 10 NM before, test below)
                 var hd = Math.Atan2(uz, ux); if (hd < 0) hd += 2 * Math.PI;
                 var t1 = new Telemetry(k.Elev + 5000, 5000, 300 * Kt, hd, pos.X, pos.Z, 0, 0, 760); (wp.lastTel, wp.lastSeen) = (t1, 299);   // same flight, no respawn
                 var pm = wp.Tick(t1, none, 300).ToList();
                 var pos2 = (X: pos.X + ux * 3 * NM, Z: pos.Z + uz * 3 * NM);
                 pm.AddRange(wp.Tick(new Telemetry(k.Elev + 5000, 5000, 300 * Kt, hd, pos2.X, pos2.Z, 0, 0, 760), none, 305));
                 Chk(!pm.Any(m => m.Text.Contains("Bty")) && wp.depAt == 2, $"#79 letzter Abflugpunkt 2.5 NM seitlich passiert = geflogen, kein Zurückschicken (depAt {wp.depAt}): " + J(pm));
+            }
+            // #79 (LtJaeger 2026-12-16): handover to the plan's agency about 10 NM before the clearance limit, not at it; 12 NM before: not yet
+            {
+                var wh = Hold();
+                wh.OnTranscript("Kutaisi Ground, Enfield 11, request clearance", G0(), none, 10);
+                var dr = wh.depRoute!; var (a0, b0) = ((dr.Pts[0].X, dr.Pts[0].Z), (dr.Pts[1].X, dr.Pts[1].Z));
+                double ux = b0.Item1 - a0.Item1, uz = b0.Item2 - a0.Item2, ul = Math.Sqrt(ux * ux + uz * uz); (ux, uz) = (ux / ul, uz / ul);
+                var hd = Math.Atan2(uz, ux); if (hd < 0) hd += 2 * Math.PI;
+                Telemetry Before(double nm) => new(k.Elev + 5000, 5000, 300 * Kt, hd, b0.Item1 - ux * nm * NM, b0.Item2 - uz * nm * NM, 0, 0, 760);
+                (wh.Phase, wh.handedOff, wh.depAt, wh.nav, wh.navName, wh.lastVector, wh.lastTel, wh.lastSeen) = (Phase.Away, true, 1, b0, "Bty", 299, Before(12), 299);
+                var h12 = wh.Tick(Before(12), none, 300).ToList();
+                var h8 = wh.Tick(Before(8), none, 310).ToList();
+                Chk(!h12.Any(m => m.Text.Contains("Nellis Control")) && h8.Any(m => m.Text.Contains("radar service terminated, contact Nellis Control three eight five decimal four")) && FlightPlans.Returning.Contains("Enfield 1-1"),
+                    "#79 Übergabe 10 NM vor der Freigabegrenze (12 NM: noch nicht): " + J(h12) + " / " + J(h8));
+                FlightPlans.Returning.Clear();
             }
             // end of the departure (last fix flown, beyond 15 NM): handover to the plan's agency, then the return leg
             (w.Phase, w.handedOff, w.depRoute, w.nav) = (Phase.Away, true, null, null);

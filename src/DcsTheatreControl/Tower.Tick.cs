@@ -441,7 +441,8 @@ public partial class Tower
 
         // Leaving airfield airspace (15 NM): Departure releases (V14: end of the Departure vector), with AWACS in the mission handoff there
         if (popM > 0) popM = Math.Min(popM, Dist(t.X, t.Z, CX, CZ) + 5 * NM);   // R113
-        if (!ground && Phase == Phase.Away && handedOff && !Following && (Dist(t.X, t.Z, CX, CZ) > Math.Max(15 * NM, popM) && !(depClr && DRt != null) || vfrDep && depRoute == null))   // #73: VFR departure clearance: radar service ends at the last point of the departure
+        bool planLimit = PlanHandoff() != null && DRt is { } pdr && depAt == pdr.Pts.Length - 1 && pdr.Pts[depAt].Cross != "hdg" && Dist(t.X, t.Z, pdr.Pts[depAt].X, pdr.Pts[depAt].Z) < 10 * NM;   // #79 (LtJaeger 2026-12-16): handover to the plan's agency about 10 NM before the clearance limit (last departure fix)
+        if (!ground && Phase == Phase.Away && handedOff && !Following && (Dist(t.X, t.Z, CX, CZ) > Math.Max(15 * NM, popM) && !(depClr && DRt != null) || vfrDep && depRoute == null || planLimit))   // #73: VFR departure clearance: radar service ends at the last point of the departure
         {
             bool ifr = depClr && nav != null;
             var end = AwacsContact is { } aw ? $"contact {aw}." : depClr ? "frequency change approved." : SquawkVfr() + "frequency change approved.";

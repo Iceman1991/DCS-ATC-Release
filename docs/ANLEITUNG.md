@@ -123,7 +123,7 @@ DCS Theatre Control läuft auch auf einem PC mit DCS Dedicated Server (`DCS_serv
 - **Multiplayer.** Alle verbinden ihren SRS-Client mit dem SRS-Server auf dem PC des Hosts, also dem PC mit DCS Theatre Control.
 - **Frequenzen rasten.** Alle Frequenzen sind AM.
   - **Flugplätze** nutzen ihre eigene DCS-Frequenz, die auf der F10-Karte. Ground, Tower und Approach teilen sie sich, UHF oder VHF geht beides. Beispiele Kaukasus: Kutaisi 263.0 / 134.0, Senaki 261.0 / 132.0, Batumi 260.0 / 131.0.
-  - **Andere Stationen** haben Standardwerte: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5, OCS 258.5. Hat ein AWACS, Tanker, Träger, JTAC oder FAC(A) in der Mission eine eigene Frequenz, gilt diese. Mit `"AwacsMissionFreq": false` in der config.jsonc bleibt das AWACS von DCS Theatre Control auf seiner `"AWACS"`-Frequenz, egal was die Mission sagt. Das DCS-eigene AWACS behält die Missionsfrequenz, seine eingebauten Rufe mischen sich dann nicht mit DCS Theatre Control, und die AWACS-Wegpunktaktion (Datenlink) kann in der Mission bleiben.
+  - **Andere Stationen** haben Standardwerte: ATIS 263.5, AWACS 251.5, Tanker 255.5, Range 267.5, Carrier 127.5, JTAC 133.5, OCS 258.5. Hat ein AWACS, Tanker, Träger, JTAC oder FAC(A) in der Mission eine eigene Frequenz, gilt diese. Mit `"AwacsMissionFreq": false` in der config.jsonc bleibt das AWACS von DCS Theatre Control auf seiner `"AWACS"`-Frequenz, egal was die Mission sagt. Das DCS-eigene AWACS behält die Missionsfrequenz, seine eingebauten Rufe mischen sich dann nicht mit DCS Theatre Control, und die AWACS-Wegpunktaktion (Datenlink) kann in der Mission bleiben. `"TankerMissionFreq": false` macht dasselbe für den Tanker: der Tanker von DCS Theatre Control bleibt auf seiner `"Tanker"`-Frequenz, der DCS-eigene Tanker behält die Missionsfrequenz. Den Funk (Communication) der Tankergruppe in der Mission eingeschaltet lassen, sonst kann sie den Korb nicht ausfahren.
   - **Das Funkrad** zeigt in der obersten Ebene die Frequenz jeder Station. Rot mit ✗ heißt: keines deiner SRS-Funkgeräte ist darauf gerastet.
 - **Du hörst nur, worauf du gerastet bist.** Lotsen senden auf ihrer Frequenz. Ein Lotsenspruch erscheint zusätzlich als Text für deine Gruppe, aber nur, wenn eines deiner Funkgeräte auf dieser Frequenz steht. Kennt SRS deine Funkgeräte nicht, siehst du allen Text.
 - **Reichweite und Sichtlinie.** Lotsen senden mit ihrem Standort: der Platz (Antenne 30 m darüber), die Einheit von AWACS, Tanker oder JTAC, KI-Flüge aus ihrem Flugzeug. Hat der SRS-Server *Sichtlinie* (line of sight) oder *Reichweite* (distance limit) an, hörst du einen Tower hinter dem Berg oder eine zu weit entfernte Station nicht. Sind beide aus, ändert sich nichts. Das Center hat keinen Standort (es steht für ein Netz aus Antennen), die Trägerstationen auch nicht. SRS prüft die Sichtlinie etwa zweimal pro Sekunde, der erste Moment eines Spruchs kann also noch durchkommen. Abschalten: **Einstellungen → Lotsen senden mit Standort** (`"StationPositions": false`).
@@ -3152,6 +3152,20 @@ Der Verfahrens-Editor ist eine Seite im Browser, die Meldepunkte und Routen für
 - Feinheiten (ein Punkt als Einflug nur für eine Bahn, Seite der Platzrunde, Rollwege) änderst du im Text wie oben beschrieben.
 - Die Seite ist auf Englisch.
 
+### Kartenordner (maps\<Karte>\)
+
+Alles für eine Karte kann in einem eigenen Ordner neben der `config.jsonc` liegen: `%LOCALAPPDATA%\Programs\DCS Theatre Control\maps\<Karte>\`, zum Beispiel `maps\Nevada\`. Der Ordner heißt wie die Karte in DCS (`Caucasus`, `Nevada`, `PersianGulf`, `Syria`, `MarianaIslands`, `SinaiMap` ...) oder wie ihr Ordner in `Mods\terrains` (`Sinai`). Groß- und Kleinschreibung egal. Jede Datei darin ist freiwillig:
+
+| Datei | Inhalt |
+|---|---|
+| `charts*.jsonc` | eigene Verfahren, Format wie `charts.jsonc` |
+| `frequencies.jsonc` | eigene Frequenzen, Format wie `frequencies.jsonc`; keine Überschrift `// ===== Karte =====` nötig, die ganze Datei gilt für diese Karte |
+| `pronunciation.jsonc` | `{ "Ramstein": "Rahm-shtine" }`, wie `Pronunciation` in der Konfiguration |
+| `flightplans.jsonc` | Flugpläne, Format wie `flightplans.jsonc` (`callsigns`, `flightplans`, `points`) |
+| `points.jsonc` | eigene Wegpunkte für Flugplan-Routen: `{ "BTY": "36°48.0'N 116°44.9'W", "GATE1": [x, z] }` |
+
+Die gemeinsamen Dateien neben der `config.jsonc` gelten weiter. Steht derselbe Platz, dasselbe Wort, derselbe Flugplan oder Punkt in beiden, gewinnt der Kartenordner. Die Dateien werden nur gelesen, solange diese Karte läuft, Änderungen gelten wie bei den gemeinsamen Dateien, und die Diagnose-Zip enthält die Kartenordner.
+
 ### Flugpläne (flightplans.jsonc)
 
 Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request clearance“, und der Lotse führt dich entlang. Das ist Stufe 1, vorgeschlagen von Lt_Jaeger (#79).
@@ -3598,7 +3612,7 @@ Wenn sich die Einstellungen nicht öffnen lassen, starte PowerShell im DCS-Theat
 
 Bei einem Problem während des Flugs helfen Uhrzeit, Platz, eine kurze Beschreibung und passende Auszüge aus `atc-log.txt` und `atc-debug.txt`. Bei einem Problem mit Vektoren oder dem Weg zur Bahn dazu `airfields.txt` aus dem DCS-Theatre-Control-Ordner, die Dateien `DcsTheatreControl-Terrain-*.txt` aus `%TEMP%` und deine `charts.jsonc`: damit lässt sich der Flug aus deinem Log durch die aktuelle Version noch einmal abspielen (`DcsTheatreControl.exe --replay atc-debug.txt`, die Dateien neben dem Log; listet die Lotsensprüche des Logs neben denen der aktuellen Version).
 
-Einfacher: Unter Erweitert, Diagnose, packt **Diagnose-Zip erstellen …** alles in eine Zip-Datei auf dem Desktop und zeigt sie im Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, alle `charts*.jsonc` (auch aus `charts\`) und `info.txt` mit Version, Windows und Uhrzeit. Die API-Schlüssel (`AsrApiKey`, `ElevenLabsKey`) fehlen in der Kopie, die Datei auf der Platte bleibt unverändert. Die Logs enthalten Rufzeichen und das, was auf dem Funk gesagt wurde; prüfe die Zip, bevor du sie weitergibst. Ist ein Log größer als 20 MB, steht nur sein Ende darin. Auch das Debug-Log enthält den API-Schlüssel nicht mehr; ältere Logs werden beim nächsten Start bereinigt. Wer einen `atc-debug.txt` gepostet hat, während ein Schlüssel eingetragen war, sollte diesen Schlüssel ersetzen.
+Einfacher: Unter Erweitert, Diagnose, packt **Diagnose-Zip erstellen …** alles in eine Zip-Datei auf dem Desktop und zeigt sie im Explorer: `atc-log.txt`, `atc-debug.txt`, `config.jsonc`, `frequencies.jsonc`, `flightplans.jsonc`, `modules.txt`, alle `charts*.jsonc` (auch aus `charts\`), die Kartenordner (`maps\`) und `info.txt` mit Version, Windows und Uhrzeit. Die API-Schlüssel (`AsrApiKey`, `ElevenLabsKey`) fehlen in der Kopie, die Datei auf der Platte bleibt unverändert. Die Logs enthalten Rufzeichen und das, was auf dem Funk gesagt wurde; prüfe die Zip, bevor du sie weitergibst. Ist ein Log größer als 20 MB, steht nur sein Ende darin. Auch das Debug-Log enthält den API-Schlüssel nicht mehr; ältere Logs werden beim nächsten Start bereinigt. Wer einen `atc-debug.txt` gepostet hat, während ein Schlüssel eingetragen war, sollte diesen Schlüssel ersetzen.
 
 Am schnellsten: **Problem melden …** (an derselben Stelle) erstellt diese Zip, zeigt sie im Explorer und öffnet das Formular für den Fehlerbericht auf GitHub, in dem Version, Karte, Flugzeug und die Uhrzeit deiner letzten Log-Markierung schon eingetragen sind. Du ziehst nur noch die Zip ins Formular und beschreibst, was passiert ist. Ohne GitHub-Konto schick dieselbe Zip im Forum oder über Discord.
 

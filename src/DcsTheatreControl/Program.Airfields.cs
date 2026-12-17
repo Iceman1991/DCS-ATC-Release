@@ -47,12 +47,13 @@ static partial class Program
     /// Forum (Lt_Jaeger): besides charts.jsonc every charts*.jsonc next to it ("charts-nevada.jsonc", one file per map or author). An airfield counts from the
     /// first file that has it, charts.jsonc first, then by name; a faulty file is skipped as a whole, the others stay.
     /// #41: the same charts*.jsonc pattern in the charts subfolder, after the ones next to charts.jsonc (the shipped caucasus.jsonc there does not match).
-    internal static JsonElement? OwnChart(string path)
+    /// #95: charts*.jsonc in the map folder (maps\<map>\) come first: an airfield there wins over the shared files.
+    internal static JsonElement? OwnChart(string path, string? mapDir = null)
     {
         var all = new Dictionary<string, string>();   // name -> entry text as written (#77: a JsonObject would drop the first of two equal keys)
         string[] Find(string d) => Directory.Exists(d) ? Directory.GetFiles(d, "charts*.jsonc").Where(f => !f.Equals(path, StringComparison.OrdinalIgnoreCase)).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray() : Array.Empty<string>();
         var dir = Path.GetDirectoryName(path)!;
-        foreach (var f in new[] { path }.Concat(Find(dir)).Concat(Find(Path.Combine(dir, "charts"))).Where(File.Exists))
+        foreach (var f in (mapDir != null ? Find(mapDir) : Array.Empty<string>()).Append(path).Concat(Find(dir)).Concat(Find(Path.Combine(dir, "charts"))).Where(File.Exists))
         {
             var name = Path.GetFileName(f);
             try
@@ -147,7 +148,7 @@ static partial class Program
         Tower.Freqs = Cfg.Frequencies;
         var file = FieldsFile ?? (MissionFields ? AirfieldFile : copy);
         if (File.Exists(file) && File.ReadLines(file).FirstOrDefault() is { } m && m.StartsWith("M;")) Airfield.Theatre = m[2..];   // charts.jsonc check with the projection of this map
-        if (!TestRun) Airfield.OwnChart = OwnChart(Path.Combine(Root, "charts.jsonc"));
+        if (!TestRun) Airfield.OwnChart = OwnChart(Path.Combine(Root, "charts.jsonc"), MapFolder.Dir());
         if (Airfield.OwnChart is { } oc && File.Exists(file))   // #28: charts.jsonc names like "Nellis AFB" for the DCS airfield "Nellis"
         {
             var notes = new List<string>();
@@ -377,9 +378,10 @@ static partial class Program
         string text;
         try { text = File.Exists(FreqPath) ? File.ReadAllText(FreqPath) : ""; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
-        freqAt = File.GetLastWriteTimeUtc(FreqPath);
+        freqAt = FreqStamp();
         var (own, err) = OwnFreqs(text, Airfield.Theatre, Path.GetFileName(Airfield.TerrainDir(DcsDir(), Airfield.Theatre)));   // #19: heading = folder of the map (Sinai for SinaiMap)
         if (err != null) Log(err);
+        foreach (var (k, v) in MapFreqs()) own[k] = v;   // #95: maps\<map>\frequencies.jsonc wins over the shared file
         foreach (var w in ApplyFreqs(Fields, own)) Log(w);
         Tower.All = Fields.Where(f => !f.Off).ToList();   // OnlyListed: not a destination, alternate or emergency field either
         foreach (var p in Pilots.Values.Append(Solo))   // switched on the fly: flights at a field that is now off lose it (no "captured" message)
@@ -389,6 +391,22 @@ static partial class Program
             foreach (var k in p.Towers.Where(t => t.Value.F.Off).Select(t => t.Key).ToList()) p.Towers.Remove(k);
         }
         if (atisOn.Count > 0) StartAtis();
+    }
+
+    /// #95: change time of frequencies.jsonc and of the map folder's frequencies.jsonc together (live reload of either).
+    internal static DateTime FreqStamp() => new[] { File.Exists(FreqPath) ? File.GetLastWriteTimeUtc(FreqPath) : DateTime.MinValue, MapFolder.Stamp("frequencies.jsonc") }.Max();
+
+    /// #95: entries of maps\<map>\frequencies.jsonc (same format, no "// ===== map =====" heading needed: the whole file is for this map); empty without the file.
+    internal static Dictionary<string, JsonElement> MapFreqs()
+    {
+        if (MapFolder.File("frequencies.jsonc") is not { } f || !File.Exists(f)) return new();
+        string text;
+        try { text = File.ReadAllText(f); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(); }
+        var (own, err) = OwnFreqs(text, Airfield.Theatre, Path.GetFileName(Airfield.TerrainDir(DcsDir(), Airfield.Theatre)));
+        if (err != null) Log(err.Replace("frequencies.jsonc", MapFolder.Rel(f)));
+        else if (own.Count > 0) Log(L($"[ATC] {MapFolder.Rel(f)}: {string.Join(", ", own.Keys)}", $"[ATC] {MapFolder.Rel(f)}: {string.Join(", ", own.Keys)}"));
+        return own;
     }
 
     /// Entries of frequencies.jsonc (comments, trailing comma allowed): under "// ===== Karte =====" only for this map, without a section for all. Invalid: none, with message.

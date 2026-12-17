@@ -618,7 +618,8 @@ static partial class Program
     internal static string ForPiper(string text, bool slow = false)
     {
         text = Regex.Replace(Regex.Replace(text.Replace("Kutaisi", "Koo-tie-see"), @"\bSAM\b", "sam"), @"\bSA-(\d+)\b", "S-A-$1");
-        foreach (var (k, v) in Cfg.Pronunciation) if (k != "") text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(k)}(?!\w)", v.Replace("$", "$$"), RegexOptions.IgnoreCase);
+        var map = MapFolder.Pronunciation();   // #95: maps\<map>\pronunciation.jsonc first, it wins over the config entry of the same word
+        foreach (var (k, v) in map.Concat(Cfg.Pronunciation.Where(x => !map.ContainsKey(x.Key)))) if (k != "") text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(k)}(?!\w)", v.Replace("$", "$$"), RegexOptions.IgnoreCase);
         return Regex.Replace(DigitRun.Replace(text, slow ? m => m.Value : m => m.Value.Replace(" ", "-")), @"[^.!?]+", m => SplitLong(m.Value));
     }
     /// #77 (LtJaeger, Nellis): Piper rushes a very long single sentence (57 words in 12 s, about 290 wpm instead of 150): above 40 words split at the comma nearest the middle.

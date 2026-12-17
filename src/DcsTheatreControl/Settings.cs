@@ -47,6 +47,8 @@ static class Settings
         foreach (var d in new[] { dir, Path.Combine(dir, "charts") })
             if (Directory.Exists(d))
                 foreach (var f in Directory.GetFiles(d, "charts*.jsonc")) Add(Path.GetRelativePath(dir, f));
+        if (Directory.Exists(Path.Combine(dir, "maps")))   // #95: map folders (maps\<map>\*.jsonc)
+            foreach (var f in Directory.GetFiles(Path.Combine(dir, "maps"), "*.jsonc", SearchOption.AllDirectories)) Add(Path.GetRelativePath(dir, f));
         var info = zip.CreateEntry("info.txt").Open();
         using var iw = new StreamWriter(info);
         iw.Write($"DCS Theatre Control {Update.Own}\r\n{RuntimeInformation.OSDescription}\r\n{DateTime.Now:yyyy-MM-dd HH:mm:ss zzz}\r\n");
