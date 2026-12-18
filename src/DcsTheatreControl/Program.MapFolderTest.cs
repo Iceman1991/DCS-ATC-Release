@@ -56,6 +56,24 @@ static partial class Program
             if (r61?.Route != "BTY" || sh == null || pos is not { X: 1000.0, Z: 2000.0 }) throw new Exception($"#95: Flugpläne/Punkte im Kartenordner: R61 {r61?.Route}, SHARED {sh != null}, BTY {pos}");
             if (!log.Any(l => l.Contains(Path.Combine("maps", "nevada", "points.jsonc")) && l.Contains("\"BAD\""))) throw new Exception("#95: falscher Punkt in points.jsonc nicht gemeldet: " + string.Join(" | ", log));
 
+            // LtJaeger diagnostics 18.12.: "pronounciation.jsonc" (misspelt) is read too, when the right name is missing
+            File.Delete(Path.Combine(nv, "pronunciation.jsonc"));
+            File.WriteAllText(Path.Combine(nv, "pronounciation.jsonc"), "{ \"Nellis\": \"Nel-lees\" }");
+            var sayTypo = ForPiper("Nellis Tower");
+            if (!sayTypo.Contains("Nel-lees")) throw new Exception("#95: pronounciation.jsonc (Tippfehler) nicht gelesen: " + sayTypo);
+            // LtJaeger diagnostics 18.12.: Joshua Control with "pos" and "Gci": true without module gci was never listened to, and the log said nothing
+            var (mods0, sec0, tcs0) = (Mods, OwnSectors, Tower.CenterSectors);   // ApplyFreqs also sets Tower.CenterSectors: left behind, it broke MissionOptsTest
+            try
+            {
+                Mods = new() { "atc", "center", "awacs" };
+                var sb = ApplyFreqs(new List<Airfield>(), OwnFreqs("""{ "CenterSectors": [ { "Name": "Joshua Control", "Freq": 381.9, "pos": [-475632, -236341], "RadiusNm": 83, "Side": "blue", "Gci": true } ] }""", "Nevada").Own);
+                if (!sb.Any(l => l.Contains("Joshua Control") && l.Contains("\"pos\"")) || !sb.Any(l => l.Contains("Joshua Control") && l.Contains("gci")) || !sb.Any(l => l.Contains("0/0")))
+                    throw new Exception("#95: CenterSectors-Fehler nicht gemeldet: " + string.Join(" | ", sb));
+                var ok = ApplyFreqs(new List<Airfield>(), OwnFreqs("""{ "CenterSectors": [ { "Name": "Joshua Control", "Freq": 381.9, "X": -475632, "Z": -236341, "RadiusNm": 83 } ] }""", "Nevada").Own);
+                if (ok.Count != 0) throw new Exception("#95: richtiger CenterSectors-Eintrag gemeldet: " + string.Join(" | ", ok));
+            }
+            finally { (Mods, OwnSectors, Tower.CenterSectors) = (mods0, sec0, tcs0); }
+
             // charts*.jsonc in the map folder come first
             var shCh = Path.Combine(dir, "charts.jsonc");
             File.WriteAllText(shCh, "{ \"Kutaisi\": { \"pattern_ft\": 1111 }, \"Batumi\": { \"pattern_ft\": 2222 } }");

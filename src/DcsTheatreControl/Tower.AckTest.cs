@@ -49,6 +49,17 @@ public partial class Tower
             Chk(jw != "" && jr.Count == 0, $"#79 \"{jw} holding short\" nach der Rollfreigabe ({J(jt)}) = Readback -> {J(jr)}");
             var jh = j.OnTranscript($"{jw} holding short, Raider 1-1.", Hp(), none, 200);
             Chk(jh.Count > 0, $"#79 \"{jw} holding short\" am Haltepunkt bleibt die Meldung -> {J(jh)}");
+            // Lt_Jaeger diagnostics 16.12.: airborne "Continue Dream, Raider 1-1" / "Continuing, Dream departure" after a vector to Dream -> "say again"/"say intentions"
+            Telemetry Up() => new(k.Elev + 1500, 1500, 140, e.Hdg * Math.PI / 180, k.X + 9000, k.Z + 9000, 0, 0, 760);
+            var d = new Tower(k, "Raider 1-1") { FieldWind = (-e.Dx * 5, -e.Dz * 5) };
+            d.Tick(Up(), none, 0);
+            d.Phase = Phase.Away;
+            d.last = new Msg("Approach", "Raider one one, Kutaisi Departure, fly heading zero niner zero, 4 miles to Dream.");
+            var dc = d.OnTranscript("Continue Dream, Raider 1-1.", Up(), none, 20);
+            var dd = d.OnTranscript("Continuing, Dream departure, Raider 1-1.", Up(), none, 30);
+            Chk(dc.Count == 0 && dd.Count == 0, $"Jaeger 16.12. \"Continue Dream\" / \"Continuing, Dream departure\" in der Luft = Readback -> {J(dc)} | {J(dd)}");
+            var dx = d.OnTranscript("Continuing, Bravo departure, Raider 1-1.", Up(), none, 40);
+            Chk(dx.Count > 0, $"Jaeger 16.12. fremder Punkt mit \"continuing\" ist kein Readback -> {J(dx)}");
         }
         finally { All = all0; }
         if (err.Count > 0) throw new Exception($"#89 Quittungen: {err.Count} Fehler");

@@ -256,6 +256,7 @@ static partial class Program
     /// Forum request: apply frequencies.jsonc (OwnFreqs) to the airfields (Airfield.OwnChart). Airfield name as in DCS or Radio.lua name (RadioName), case, hyphen/space irrelevant, a unique partial name suffices;
     /// per controller (ATIS, Ground, Tower, Departure, Approach) one frequency or a list (UHF, VHF), 30–400 MHz. Invalid: entry dropped, one line per error (return value, for the log);
     /// duplicate controller frequency (two airfields, also the map frequency of another): stays, one warning line.
+    static readonly HashSet<string> SectorKeys = new() { "name", "freq", "lat", "lon", "x", "z", "radiusnm", "side", "gci" };
     internal static List<string> ApplyFreqs(List<Airfield> fields, Dictionary<string, JsonElement>? cfg)
     {
         var bad = new List<string>();
@@ -277,8 +278,24 @@ static partial class Program
             {
                 List<CenterSector>? cs = null;
                 try { cs = roles.Deserialize<List<CenterSector>>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); } catch (JsonException) { }
+                // #95 (LtJaeger diagnostics 18.12.): "pos": [x, z] was dropped without a word (centre 0/0, sector far away), "Gci": true without module gci is never listened to
+                if (roles.ValueKind == JsonValueKind.Array)
+                    foreach (var e in roles.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+                        if (e.EnumerateObject().Select(x => x.Name).Where(k => !SectorKeys.Contains(N(k))).ToList() is { Count: > 0 } unk)
+                        {
+                            var sn = e.EnumerateObject().FirstOrDefault(x => N(x.Name) == "name").Value is { ValueKind: JsonValueKind.String } nv ? nv.GetString() : "";
+                            bad.Add(L($"[ATC] frequencies.jsonc: CenterSectors \"{sn}\": unbekannt {string.Join(", ", unk.Select(k => $"\"{k}\""))}, ignoriert. Mitte als \"Lat\"/\"Lon\" (Dezimalgrad, West und Süd negativ) oder \"X\"/\"Z\" (DCS-Meter)",
+                                      $"[ATC] frequencies.jsonc: CenterSectors \"{sn}\": unknown {string.Join(", ", unk.Select(k => $"\"{k}\""))}, ignored. Centre as \"Lat\"/\"Lon\" (decimal degrees, west and south negative) or \"X\"/\"Z\" (DCS metres)"));
+                        }
                 foreach (var s in cs ?? new())
-                    if (s.Name.Trim() != "" && s.Freq is >= 30 and <= 400) OwnSectors.Add(s);
+                    if (s.Name.Trim() != "" && s.Freq is >= 30 and <= 400)
+                    {
+                        OwnSectors.Add(s);
+                        if (s is { Lat: 0, Lon: 0, X: 0, Z: 0 }) bad.Add(L($"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" ohne Mitte (\"Lat\"/\"Lon\" oder \"X\"/\"Z\"), sie liegt bei 0/0 auf der Karte",
+                                                                      $"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" has no centre (\"Lat\"/\"Lon\" or \"X\"/\"Z\"), it sits at 0/0 on the map"));
+                        if (s.Gci && !On("gci")) bad.Add(L($"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" hat \"Gci\": true, aber das Modul gci ist aus (modules.txt): {s.Freq:0.0##} wird nicht abgehört. \"Gci\" weglassen (dann ein Center) oder gci einschalten",
+                                                           $"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" has \"Gci\": true, but module gci is off (modules.txt): {s.Freq:0.0##} is not listened to. Leave out \"Gci\" (then it is a Center) or switch gci on"));
+                    }
                     else bad.Add(L($"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" – {(s.Name.Trim() == "" ? "ohne \"Name\"" : "keine Frequenz 30–400 MHz")}, ignoriert",
                                    $"[ATC] frequencies.jsonc: CenterSectors \"{s.Name}\" – {(s.Name.Trim() == "" ? "without \"Name\"" : "no frequency 30–400 MHz")}, ignored"));
                 if (cs == null) bad.Add(L("[ATC] frequencies.jsonc: CenterSectors ist keine Liste [ { \"Name\": …, \"Freq\": … } ] – ignoriert", "[ATC] frequencies.jsonc: CenterSectors is not a list [ { \"Name\": …, \"Freq\": … } ] – ignored"));

@@ -44,6 +44,7 @@ static class MapFolder
     internal static Dictionary<string, string> Pronunciation()
     {
         var f = File("pronunciation.jsonc");
+        if (f != null && !System.IO.File.Exists(f) && File("pronounciation.jsonc") is { } typo && System.IO.File.Exists(typo)) f = typo;   // LtJaeger diagnostics 18.12.: common misspelling, read it as well
         var at = f != null && System.IO.File.Exists(f) ? System.IO.File.GetLastWriteTimeUtc(f) : DateTime.MinValue;
         if (f == pronAt.Path && at == pronAt.At) return pron;
         pronAt = (f, at);

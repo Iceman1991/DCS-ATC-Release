@@ -536,11 +536,19 @@ static partial class Program
             // forum (JSF_Aggie 2026-12-17): TankerMissionFreq=false -> tanker on Frequencies "Tanker" (DCS tanker stays on its mission frequency)
             var tmf = Cfg.TankerMissionFreq;
             (Ops.AwacsFreq, Ops.TankerFreq) = (new(), new());
+            // forum (JSF_Aggie 2026-12-18): the basket comes from the DCS tanker, which only hears its own frequency -> with false it is switched to the "Tanker" frequency once per mission
+            var (ahT, tcmd) = (AiHook, new List<string>());
+            AiHook = tcmd.Add;
+            TankerRetuned.Clear();
             Cfg.TankerMissionFreq = false; FreqLine(new[] { "F", "TkTest", "156.0", "t" }); FreqLine(new[] { "F", "AwTest", "155.0" });
+            FreqLine(new[] { "F", "TkTest", "156.0", "t" });   // next state file: no second command
             var (tOff, aw) = (Ops.TankerFreq["TkTest"], Ops.AwacsFreq["AwTest"]);
+            Cfg.TankerMissionFreq = true; FreqLine(new[] { "F", "TkTest2", "157.0", "t" });
+            AiHook = ahT; TankerRetuned.Clear();
             (Cfg.TankerMissionFreq, Ops.AwacsFreq, Ops.TankerFreq) = (tmf, ka, kt);
-            if (tOff != Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5) || aw != 155.0)
-                throw new Exception($"TankerMissionFreq: aus {tOff}, AWACS {aw}");
+            var tw = Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5);
+            if (tOff != tw || aw != 155.0 || string.Join(",", tcmd) != $"TFREQ;TkTest;{tw.ToString("0.000", CultureInfo.InvariantCulture)}")
+                throw new Exception($"TankerMissionFreq: aus {tOff}, AWACS {aw}, Befehle {string.Join(",", tcmd)}");
         }
         var nest = "{\n  \"Frequencies\": { \"Tower\": 265.0, \"ATIS\": 263.5 },\n  \"Voices\": {\n    \"Tower\": \"ryan\",   // fest\n    \"ATIS\": \"amy\"\n  }\n}";   // Tower in both blocks: only the named one changes
         var nested = Settings.WithNested(Settings.WithNested(nest, "Voices", new[] { ("Tower", "\"alan|joe\"") }, ""), "Frequencies", new[] { ("Tower", "251.5"), ("Range", "267.5") }, "");
@@ -1770,7 +1778,7 @@ static partial class Program
             var bad18 = OwnFreqs("{\n  \"Nellis\": { \"Tower\": 327.0 },\n  {\"Erndtebrück\": \"Loneship\", \"Freq\": 276.75 }\n}", "Nevada");
             ApplyFreqs(Fields, new());
             if (exErr != null || exBad.Count != 0 || exSf.Count != 7 || exSf["RedCrown"] != 252.5 || exCs.Count != Cfg.CenterSectors.Count + 2 || !exCs[^1].Gci || exCs[^1].Lat != 50.58 || exRc != 252.5 || exRole != "Carrier"
-                || hd.Count != 2 || !hd.ContainsKey("Nellis") || !hd.ContainsKey("Carrier") || csBad.Count != 2 || !csBad[0].Contains("\"Name\"") || !csBad[1].Contains("30–400") || csY is not { Name: "Y", Freq: 270.0, X: 1000, Z: 2000 }
+                || hd.Count != 2 || !hd.ContainsKey("Nellis") || !hd.ContainsKey("Carrier") || csBad.Count != 3 || !csBad[0].Contains("\"Erndtebrück\"") || !csBad[1].Contains("\"Name\"") || !csBad[2].Contains("30–400") || csY is not { Name: "Y", Freq: 270.0, X: 1000, Z: 2000 }
                 || csBad2.Count != 1 || bad18.Error == null || bad18.Own.Count != 0 || Tower.CenterSectors.Count != Cfg.CenterSectors.Count || Carrier.StationFreqs.Count != 0)
                 throw new Exception($"#18 Beispiele: {exErr} | {string.Join(" | ", exBad)} | {string.Join(",", exSf)} | {exCs.Count} {exRc} {exRole} | {string.Join(",", hd.Keys)} | {string.Join(" | ", csBad.Concat(csBad2))}\r\n{ex}");
             Console.WriteLine("OK   #18: Beispiele in frequencies.jsonc gehen ohne // (7 Trägerstationen mit Red Crown, Center und GCI), \"Carrier\" unter eigener Überschrift, CenterSectors-Fehler je Eintrag, kaputte Datei nennt die Beispiele");

@@ -1096,6 +1096,7 @@ public partial class Tower
 
     /// Readback of the controller's last transmission: the same instruction with the same digits behind it ("hold short", "contact …", "squawk 7171", "QNH 1019"),
     /// the same heading ("Left heading 045, maintain 2000, downwind"), without a report of its own also the same altitude or runway. "initial runway 25" is a report, "QNH?" a question.
+    static readonly HashSet<string> ContFill = new() { "continue", "continuing", "to", "the", "direct", "departure", "via", "as", "filed", "cleared", "proceed", "proceeding", "on", "and", "own", "navigation", "point" };
     bool ReadsBack(string n, string intent)
     {
         if (last == null || Has(n, @"ready\b") && !Has(n, "when ready")) return false;   // "holding short runway 25, ready" is the report (R111)
@@ -1111,6 +1112,10 @@ public partial class Tower
         if (Phase == Phase.TaxiOut && !AtHold(lastTel) && Has(n, "hold(?:ing)? short") && Regex.Match(l, @"\btaxi\b.*?\bvia ((?:[a-z]+ ?)+)") is { Success: true } via2
             && NoCs(n).Split(' ', StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } tw2 && tw2.Any(x => via2.Groups[1].Value.Split(' ').Contains(x) && x is not ("and" or "taxi"))
             && tw2.All(x => x is "via" or "and" or "taxi" or "taxiway" or "hold" or "holding" or "short" or "runway" or "left" or "right" or "center" || x.All(char.IsDigit) || via2.Groups[1].Value.Split(' ').Contains(x))) return true;
+        // Lt_Jaeger diagnostics 16.12. (Nellis): airborne "Continue Dream, Raider 1-1" / "Continuing, Dream departure" after a vector to Dream -> "say again", "say intentions":
+        // "continue/continuing" plus only names from the last transmission (and route filler words) is the acknowledgement
+        if (Has(n, @"continu(?:e|ing)\b") && Regex.Replace(NoCs(n), StationRx, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries) is var cw && l.Split(' ') is var lw
+            && cw.All(x => ContFill.Contains(x) || lw.Contains(x)) && cw.Any(x => !ContFill.Contains(x) && x.Length >= 3 && x.All(char.IsLetter) && lw.Contains(x))) return true;
         if (RwySlot(n) is { } r && RwySlot(l) is { } lr && r != lr) return false;   // other runway: no readback (reply corrects)
         static string? After(string s, string p) => Regex.Match(s, $@"\b{p}\b((?: \d+{(p == "altimeter" ? "| point(?= \\d)" : "")})*)") is { Success: true } m ? Regex.Replace(m.Groups[1].Value, @"\D", "") : null;   // "altimeter 29.92" = "2 9 9 2"
         return new[] { Phase is Phase.TaxiOut or Phase.TaxiIn ? "hold short" : "hold(?:ing)? short", "hold(?:ing)? position", "giv(?:e|ing) way", "line up", "contact", "vacate", "when vacated", "when ready", "expect", "squawk(?:ing)?", "qnh", "altimeter", "until established", "frequency change", "own navigation", "maintain vfr" }   // TaxiOut: "holding short runway 25" reports at the holding point, Ground's "Hold short, contact Tower" is read back only as "hold short" (R111); LA06: likewise taxiing in

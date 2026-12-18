@@ -490,7 +490,7 @@ static partial class Program
             return;
         }
         if (e[0] == "SAY") { if (!Off("mission", "DCSTC.say ignoriert")) MissionSay(line); return; }   // DCSTC.say{} of a mission script (B1)
-        if (e[0] == "SESSION") { lock (TowerLock) DropMissionOpts(); Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsTheatreControlMission.lua)
+        if (e[0] == "SESSION") { lock (TowerLock) { DropMissionOpts(); TankerRetuned.Clear(); } Log(SessionLine(e, Cfg, Dedicated)); stationsAt = Now() + 10; return; }   // once per mission start (DcsTheatreControlMission.lua)
         if (e[0] == "X") { lock (TowerLock) try { Ops.OnEvent(e, Now()); foreach (var q in Pilots.Values) q.Ops.OnCasEvent(e, q.Unit, Now()); Flights.OnEvent(e, Now(), FlightWorld()); } catch (FormatException x) { Trace("FEHLER", $"Ereignis {line}: {x.Message}"); } return; }   // AI radio
         List<Ops.Call> calls = new();
         Pilot? p;

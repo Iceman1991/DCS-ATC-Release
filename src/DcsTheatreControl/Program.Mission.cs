@@ -140,10 +140,17 @@ static partial class Program
     }
 
     /// F;group;freq[;t]: AWACS (or tanker "t") frequency of the mission; AwacsMissionFreq=false: AWACS stays on Frequencies "AWACS" (key kept for callsign recognition)
+    internal static readonly HashSet<string> TankerRetuned = new();   // tanker groups switched to the "Tanker" frequency in this mission (TankerMissionFreq=false)
     internal static void FreqLine(string[] p)
     {
         var f = double.Parse(p[2], CultureInfo.InvariantCulture);
-        if (p.Length > 3 && p[3] == "t") Ops.TankerFreq[p[1]] = Cfg.TankerMissionFreq ? f : Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5);
+        if (p.Length > 3 && p[3] == "t")
+        {
+            var own = Cfg.Frequencies.GetValueOrDefault("Tanker", 255.5);
+            Ops.TankerFreq[p[1]] = Cfg.TankerMissionFreq ? f : own;
+            // forum (JSF_Aggie 2026-12-18): the basket comes from the DCS tanker, and it only hears "Intent to refuel"/"Ready pre-contact" on its own frequency -> switch it to ours (once per mission)
+            if (!Cfg.TankerMissionFreq && Math.Abs(f - own) > 0.001 && TankerRetuned.Add(p[1])) AiCmd($"TFREQ;{p[1]};{own.ToString("0.000", CultureInfo.InvariantCulture)}");
+        }
         else Ops.AwacsFreq[p[1]] = Cfg.AwacsMissionFreq ? f : Cfg.Frequencies.GetValueOrDefault("AWACS", 251.5);
     }
 

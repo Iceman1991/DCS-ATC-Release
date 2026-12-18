@@ -2302,6 +2302,12 @@ local function start()
       end)
       return
     end
+    local tfg, tff = line:match("^TFREQ;(.+);([%d%.]+)$")   -- forum (JSF_Aggie): TankerMissionFreq=false -> DCS tanker on the app's tanker frequency, so it hears Intent to refuel
+    if tfg then
+      pcall(function() Group.getByName(tfg):getController():setCommand({ id = "SetFrequency", params = { frequency = tonumber(tff) * 1000000, modulation = 0 } }) end)
+      log("Tanker " .. tfg .. " auf " .. tff .. " MHz")
+      return
+    end
     if line:match("^DRAW;") then draw(line) return end
     local ti, ton, tu = line:match("^THREAT;(%d+);([01]);(.+)$")   -- #92: player checked in (1) / out (0) at threat range ti (0-based)
     if ti then
