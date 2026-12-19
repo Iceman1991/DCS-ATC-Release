@@ -56,6 +56,16 @@ static partial class Program
             if (r61?.Route != "BTY" || sh == null || pos is not { X: 1000.0, Z: 2000.0 }) throw new Exception($"#95: Flugpläne/Punkte im Kartenordner: R61 {r61?.Route}, SHARED {sh != null}, BTY {pos}");
             if (!log.Any(l => l.Contains(Path.Combine("maps", "nevada", "points.jsonc")) && l.Contains("\"BAD\""))) throw new Exception("#95: falscher Punkt in points.jsonc nicht gemeldet: " + string.Join(" | ", log));
 
+            // LtJaeger #95 18.12.: preplanned.jsonc (shared and in the map folder) assigns plans to callsigns; the map's wins
+            File.WriteAllText(FlightPlans.PrePath, "// mission 1\n{ \"SPEAR-6\": \"SHARED\", \"Raider 1\": \"SHARED\" }");
+            File.WriteAllText(Path.Combine(nv, "preplanned.jsonc"), "{ \"Raider-1\": \"R61\" }");
+            FlightPlans.Refresh(Log);
+            var (sp, ra) = (FlightPlans.ForCallsign("Spear 6-2")?.Name, FlightPlans.ForCallsign("Raider 1-1")?.Name);
+            File.Delete(FlightPlans.PrePath);
+            File.Delete(Path.Combine(nv, "preplanned.jsonc"));
+            FlightPlans.Refresh(Log);
+            if (sp != "SHARED" || ra != "R61" || FlightPlans.ForCallsign("Spear 6-2") != null || log.Any(l => l.Contains("preplanned.jsonc") && l.Contains("not in this file"))) throw new Exception($"#95: preplanned.jsonc: Spear {sp}, Raider {ra}");
+
             // LtJaeger diagnostics 18.12.: "pronounciation.jsonc" (misspelt) is read too, when the right name is missing
             File.Delete(Path.Combine(nv, "pronunciation.jsonc"));
             File.WriteAllText(Path.Combine(nv, "pronounciation.jsonc"), "{ \"Nellis\": \"Nel-lees\" }");

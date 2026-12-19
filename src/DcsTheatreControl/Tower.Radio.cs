@@ -144,7 +144,7 @@ public partial class Tower
         bool repeat = intent == lastIntent && now - lastAt < 30 + (last?.Text.Split(' ').Length ?? 0) / 2.5 && !Has(n, "ready") && !(intent == "fieldinsight" && visAsk)   // R115: after "negative field in sight", "field in sight" is the requested report, not a repeat
                       && last?.Text.EndsWith("say intentions.") != true;   // issue #80: "taxi to parking" answering "hold position, say intentions" is the answer, not the earlier request again
         // R8: route clearance read back with the assigned code -> "readback correct" (FAA JO 7110.65 4-2-1, ICAO Doc 4444 4.5.7.5)
-        if (depClr && lastIntent == "clearance" && Squawk != null && !Has(n, "request") && Regex.Match(n, @"\bsquawk((?: \d+)+)").Groups[1].Value.Replace(" ", "") == Squawk)
+        if (depClr && lastIntent == "clearance" && Squawk != null && !Has(n, "request") && SqRead(n, Squawk))
         {
             lastIntent = "readback";
             return new() { new Msg(Dep(role), $"{c}, readback correct.") };   // last stays the clearance ("say again" repeats it, further readbacks silent)
@@ -1096,7 +1096,7 @@ public partial class Tower
 
     /// Readback of the controller's last transmission: the same instruction with the same digits behind it ("hold short", "contact …", "squawk 7171", "QNH 1019"),
     /// the same heading ("Left heading 045, maintain 2000, downwind"), without a report of its own also the same altitude or runway. "initial runway 25" is a report, "QNH?" a question.
-    static readonly HashSet<string> ContFill = new() { "continue", "continuing", "to", "the", "direct", "departure", "via", "as", "filed", "cleared", "proceed", "proceeding", "on", "and", "own", "navigation", "point" };
+    static readonly HashSet<string> ContFill = new() { "continue", "continuing", "to", "the", "direct", "departure", "via", "as", "filed", "cleared", "proceed", "proceeding", "on", "and", "own", "navigation", "point", "push", "pushing", "switch", "switching", "frequency", "change", "changing", "over" };
     bool ReadsBack(string n, string intent)
     {
         if (last == null || Has(n, @"ready\b") && !Has(n, "when ready")) return false;   // "holding short runway 25, ready" is the report (R111)
@@ -1114,7 +1114,7 @@ public partial class Tower
             && tw2.All(x => x is "via" or "and" or "taxi" or "taxiway" or "hold" or "holding" or "short" or "runway" or "left" or "right" or "center" || x.All(char.IsDigit) || via2.Groups[1].Value.Split(' ').Contains(x))) return true;
         // Lt_Jaeger diagnostics 16.12. (Nellis): airborne "Continue Dream, Raider 1-1" / "Continuing, Dream departure" after a vector to Dream -> "say again", "say intentions":
         // "continue/continuing" plus only names from the last transmission (and route filler words) is the acknowledgement
-        if (Has(n, @"continu(?:e|ing)\b") && Regex.Replace(NoCs(n), StationRx, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries) is var cw && l.Split(' ') is var lw
+        if (Has(n, @"continu(?:e|ing)\b", @"push(?:ing)?\b", @"switch(?:ing)?\b", "frequency change", @"chang(?:e|ing) (?:to |over )") && Regex.Replace(NoCs(n), StationRx, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries) is var cw && l.Split(' ') is var lw
             && cw.All(x => ContFill.Contains(x) || lw.Contains(x)) && cw.Any(x => !ContFill.Contains(x) && x.Length >= 3 && x.All(char.IsLetter) && lw.Contains(x))) return true;
         if (RwySlot(n) is { } r && RwySlot(l) is { } lr && r != lr) return false;   // other runway: no readback (reply corrects)
         static string? After(string s, string p) => Regex.Match(s, $@"\b{p}\b((?: \d+{(p == "altimeter" ? "| point(?= \\d)" : "")})*)") is { Success: true } m ? Regex.Replace(m.Groups[1].Value, @"\D", "") : null;   // "altimeter 29.92" = "2 9 9 2"
@@ -1415,10 +1415,17 @@ public partial class Tower
         Program.Log($"[ATC] {callsign}: flight plan {fp.Name}{(fixes.Count > 0 ? ", then " + string.Join(", ", fixes) : "")}");
         var dep = F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}";
         if (vfr)
-            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{asFiled}, {(fp.Below && fp.Level > 0 ? $"maintain at or below {AltNum(FlightPlans.LevelFt(fp))}, " : "")}squawk {Digits(TakeSquawk())}.");
+            return Say($"{hdr}, {rwAck}cleared VFR departure to {lim}, {via}{hl}{asFiled}, {(fp.Below && fp.Level > 0 ? $"maintain at or below {AltNum(FlightPlans.LevelFt(fp))}, " : "")}{PlanSq(fp)}.");
         return Say($"{hdr}, {rwAck}cleared to {lim} {via}{hl}{asFiled}, climb and maintain {AltNum(depFt)}, " +
-                   $"{(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}{dep}, squawk {Digits(TakeSquawk())}.");
+                   $"{(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}{dep}, {PlanSq(fp)}.");
     }
+
+    /// R8 readback of the code; #99 also "squawk mode one 2 3, mode three 4 2 1 6" (the Mode 3 run reads "3 4 2 1 6").
+    static bool SqRead(string n, string code) => n.IndexOf("squawk", StringComparison.Ordinal) is >= 0 and var i
+        && Regex.Matches(n[i..], @"\d+(?: \d+)*").Select(m => m.Value.Replace(" ", "")).Any(r => r == code || r.Length == 5 && r == "3" + code);
+
+    /// #99: with "mode1" in the plan both codes ("squawk mode one two three, mode three four two one six"), otherwise as usual.
+    string PlanSq(FlightPlans.Plan fp) => $"squawk {(fp.Mode1 != null ? $"mode one {Digits(fp.Mode1)}, mode three " : "")}{Digits(TakeSquawk())}";
 
     /// #79: the plan's handover ("contact Nellis Control three eight five decimal four"), null = none.
     string? PlanHandoff() => fplan is { } fp && fp.Plan.Agency != "" ? $"contact {fp.Plan.Agency}{(fp.Plan.AgencyFreq > 0 ? " " + FreqSay(fp.Plan.AgencyFreq) : "")}." : null;

@@ -141,6 +141,20 @@ public partial class Tower
             var ror = Hold().OnTranscript("Kutaisi Ground, Enfield 1, request clearance, flight plan on request", G0(), none, 10);
             Chk(sbad.Count == 0 && FlightPlans.ForCallsign("Enfield 1-1")?.Name == "KLSV-DREAM4-GATE1" && ror.Any(m => m.Text.Contains("as filed")) && !ror.Any(m => m.Text.Contains("no flight plan")),
                 "#79 callsigns mit say-Namen, \"flight plan on request\": " + string.Join(" | ", sbad) + " / " + J(ror));
+            // #99 (LucaMoretti89): IFF codes per plan instead of a random squawk; wrong codes are reported
+            var (qp, _, qbad, _) = FlightPlans.Load("""{ "flightplans": { "Q1": { "from": "Kutaisi", "route": "BTY", "squawk": "4289" }, "Q2": { "from": "Kutaisi", "route": "BTY", "squawk": "7700", "mode1": "48" } } }""");
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "callsigns": { "ENFIELD-1": "SQ" }, "flightplans": { "SQ": { "from": "Kutaisi", "route": "BTY", "squawk": "4216", "mode1": "23" } } }""").RootElement);
+            var wq = Hold();
+            var rq = wq.OnTranscript("Kutaisi Ground, Enfield 11, request clearance", G0(), none, 10);
+            var rqb = wq.OnTranscript("Cleared to BTY as filed, climb and maintain 3000, squawk mode one two three, mode three four two one six, Enfield 1-1", G0(), none, 14);
+            Chk(rq.Any(m => m.Text.Contains("squawk mode one two three, mode three four two one six")) && wq.Squawk == "4216" && qbad.Count == 3 && qp["Q1"].Squawk == null && qp["Q2"] is { Squawk: null, Mode1: null } && rqb.Any(m => m.Text.Contains("readback correct")),
+                "#99 IFF-Codes aus dem Flugplan: " + string.Join(" | ", qbad) + " / " + J(rq) + " / " + J(rqb));
+            // #99 (LtJaeger): codes per callsign in "callsigns"/preplanned.jsonc, the plan itself stays shared
+            var (_, qcs, qcb, _) = FlightPlans.Load("""{ "callsigns": { "A-1": { "plan": "X", "squawk": "9999" }, "B-1": { "squawk": "1234" } }, "flightplans": { "X": { "from": "Kutaisi", "route": "BTY" } } }""");
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "callsigns": { "Enfield 1-1": { "plan": "SHARED", "squawk": "5301", "mode1": "12" }, "Enfield 1-2": "SHARED" }, "flightplans": { "SHARED": { "from": "Kutaisi", "route": "BTY", "squawk": "4000" } } }""").RootElement);
+            var (c11, c12) = (FlightPlans.ForCallsign("Enfield 1-1"), FlightPlans.ForCallsign("Enfield 1-2"));
+            Chk(c11 is { Name: "SHARED", Squawk: "5301", Mode1: "12" } && c12 is { Squawk: "4000", Mode1: null } && qcb.Count == 2 && qcs.Count == 1,
+                $"#99 Codes je Rufzeichen: {c11?.Squawk}/{c11?.Mode1}, {c12?.Squawk} / " + string.Join(" | ", qcb));
         }
         finally { All = all0; FlightPlans.SetMission(null); FlightPlans.Active.Clear(); FlightPlans.Returning.Clear(); }
         if (err.Count > 0) throw new Exception("Flugpläne: " + string.Join(" / ", err));

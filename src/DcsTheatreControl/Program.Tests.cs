@@ -80,6 +80,13 @@ static partial class Program
         Check(sub?.Sub != null && sub.Sub.Any(i => i.Text == "debrief") && sub.Sub.Any(i => i.Text == "mark log") && gen!.Sub!.Length <= 9, "Funkrad-Untermenü");
         Console.WriteLine("OK   Diagnose: Funkrad Allgemein -> Debriefing / Log (Debriefing, Log markieren), höchstens 9 Einträge");
 
+        // mouse wheel must not change closed dropdowns or unfocused sliders (forum TAX 1-1: Modulation flipped to FM)
+        var pick = typeof(Settings).GetNestedType("Pick", System.Reflection.BindingFlags.NonPublic);
+        var pw = pick?.GetMethod("OnMouseWheel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Check(pick != null && typeof(System.Windows.Forms.ComboBox).IsAssignableFrom(pick) && pw?.DeclaringType == pick, "Auswahlliste ohne Mausrad");
+        Check(Settings.WheelScroll(0, 120, 500) == 0 && Settings.WheelScroll(100, -120, 500) > 100 && Settings.WheelScroll(490, -1200, 500) == 500, "Mausrad scrollt Seite");
+        Console.WriteLine("OK   Einstellungen: Mausrad ändert geschlossene Auswahllisten und Regler ohne Fokus nicht, es scrollt die Seite");
+
         // report data from the log of the last run and the URL
         var log = "===== 2026-11-17 DCS Theatre Control 0.23.0 =====\r\n10:00:00 [ATC] Session: map Syria, Easy Communication on, mode host\r\n10:00:01 [MARK] old\r\n"
                 + "===== 2026-11-18 DCS Theatre Control 0.23.18-alpha =====\r\n22:00:00 [ATC] Session: map Caucasus, mission \"Op\", Easy Communication on, mode host\r\n22:00:05 [ATC] Spieler Max Mustermann (F-16C) als Enfield 1-1\r\n22:14:00 [MARK] a\r\n22:15:03 [MARK] b | x\r\n";

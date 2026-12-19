@@ -751,6 +751,24 @@ static partial class Program
             catch (Exception) { }
     }
 
+    /// #98 (Alexpasss): switched off with a clean DCS installation (DcsTheatreControl-Off.ps1 -Off): the files wait in <app>\dcs-off.
+    internal static bool CleanOff => File.Exists(Path.Combine(Root, "dcs-off", "off.txt"));
+
+    /// #98: runs DcsTheatreControl-Off.ps1 -Off/-On (it asks for admin rights itself for MissionScripting.lua and autoexec.lua).
+    internal static void SwitchClean(bool on)
+    {
+        var ps = Path.Combine(Root, "DcsTheatreControl-Off.ps1");
+        if (!File.Exists(ps)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("powershell", $"-NoProfile -ExecutionPolicy Bypass -File \"{ps}\" {(on ? "-On" : "-Off")} -Saved \"{SavedGamesDcs()}\" -App \"{Root.TrimEnd('\\')}\" -Dcs \"{DcsDir()}\"")
+                { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden });
+            Log(on ? L("[ATC] DCS Theatre Control wieder in DCS eingebaut (Hook, Skripte, Export.lua, MissionScripting.lua).", "[ATC] DCS Theatre Control put back into DCS (hook, scripts, Export.lua, MissionScripting.lua).")
+                   : L("[ATC] DCS Theatre Control aus DCS entfernt (Hook, Skripte, Export.lua, MissionScripting.lua), liegt in dcs-off.", "[ATC] DCS Theatre Control removed from DCS (hook, scripts, Export.lua, MissionScripting.lua), kept in dcs-off."));
+        }
+        catch (Exception e) { Log($"[ATC] DcsTheatreControl-Off.ps1: {e.Message}"); }
+    }
+
     static void CheckMissionScripting()
     {
         PatchCampaignTool();
@@ -759,7 +777,7 @@ static partial class Program
         var fix = Path.Combine(Root, "DcsTheatreControl-Patch.ps1");
         try
         {
-            if (fixAsked || !File.Exists(f) || !File.Exists(fix) || File.ReadAllText(f).Contains("DcsTheatreControlMission")
+            if (fixAsked || CleanOff || !File.Exists(f) || !File.Exists(fix) || File.ReadAllText(f).Contains("DcsTheatreControlMission")
                 && (!File.Exists(a) || !File.Exists(Path.Combine(DcsDir(), "bin", "DCS.exe")) || File.ReadAllText(a).Contains("DcsTheatreControlWing"))) return;
             fixAsked = true;   // ask only once per app start
             Log(L("[ATC] DCS-Theatre-Control-Zeile in MissionScripting.lua oder autoexec.lua fehlt (DCS-Update, neue Version) -> Admin-Abfrage (UAC). DCS danach neu starten.",

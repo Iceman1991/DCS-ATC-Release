@@ -820,7 +820,7 @@ partial class Ops
             return new() { A($"{c}, {awName}, {With($"{Nm(g)} {Braa(t, g.Lead)}", Fill(g, true))}{Tgt(g)}.") };
         }
         bool pic = Has(n, "picture");
-        if (pic || Has(n, "check in", "checking in", "with you", "on station"))   // P3-AW2: check-in before tanker and vector ("checking in, fuel 5.2")
+        if (pic || Has(n, "check in", "checking in", "with you", "on station", @"back (?:on|to) (?:your |the )?freq", "returning to (?:your )?freq"))   // #97 (Lt_Jaeger): "back on frequency" after the tanker = check-in again   // P3-AW2: check-in before tanker and vector ("checking in, fuel 5.2")
             return new() { A($"{c}, {awName}, {PictureCall(groups, t, me, now, !pic)}.") };
         if (Has(n, "tanker", "texaco", "shell", "arco"))   // R13: before the vector (radio wheel "vector to tanker"), without "fuel" ("bingo fuel" should go home)
         {
@@ -1754,6 +1754,14 @@ partial class Ops
         // R50: check-in in the air exactly one "radar contact"; bogey dope without groups "clean", afterwards no "radar contact, picture clean"
         var oc = new Ops();
         int rc = oc.OnTranscript("AWACS", "Overlord, Enfield 1-1, checking in", me, air, f, 0).Concat(new[] { 1, 2, 3, 4, 5 }.SelectMany(s => oc.Tick(me, air, s))).Count(x => x.Text.Contains("adar contact"));   // after the threat (AW-P3) "Radar contact"
+        {   // #97 (Lt_Jaeger, diagnostics 18.12.): "back on frequency" after the tanker -> check-in again, no "say again"
+            var o97 = new Ops();
+            o97.OnTranscript("AWACS", "Overlord, Enfield 1-1, checking in", me, air, f, 0);
+            o97.OnTranscript("AWACS", "Overlord, Enfield 1-1, pushing Texaco", me, air, f, 100);
+            var back = o97.OnTranscript("AWACS", "Overlord, Enfield 1-1, back on frequency", me, air, f, 400).Select(x => x.Text).ToList();
+            check(back.Count == 1 && back[0].Contains("picture") && !back[0].Contains("say again"),
+                  $"#97 back on frequency nach dem Tanker -> {string.Join(" | ", back)}");
+        }
         var blue = air.Where(a => a.Coalition != 1).ToList();
         var ob = new Ops();
         var bc = ob.OnTranscript("AWACS", "Overlord, Enfield 1-1, bogey dope", me, blue, f, 0).Concat(ob.Tick(me, blue, 1)).Concat(ob.Tick(me, blue, 2)).Select(x => x.Text).ToList();

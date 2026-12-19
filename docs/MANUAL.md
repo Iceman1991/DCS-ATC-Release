@@ -3161,6 +3161,7 @@ Everything for one map can live in its own folder next to `config.jsonc`: `%LOCA
 | `pronunciation.jsonc` | `{ "Ramstein": "Rahm-shtine" }`, like `Pronunciation` in the config |
 | `flightplans.jsonc` | flight plans, same format as `flightplans.jsonc` (`callsigns`, `flightplans`, `points`) |
 | `points.jsonc` | own waypoints for flight plan routes: `{ "BTY": "36°48.0'N 116°44.9'W", "GATE1": [x, z] }` |
+| `preplanned.jsonc` | only the callsign assignments, like `"callsigns"`: `{ "SPEAR-6": "NORTH RANGES" }`. Also allowed next to `config.jsonc`. On a server you swap just this file from mission to mission and leave `flightplans.jsonc` alone; it wins over `"callsigns"` in `flightplans.jsonc` |
 
 The shared files next to `config.jsonc` keep working. If the same airfield, word, flight plan or point is in both, the map folder wins. The files are only read while that map is running, changes apply like those of the shared files, and the diagnostics zip includes the map folders.
 
@@ -3201,6 +3202,8 @@ A flight plan tells ATC your whole route, so "request clearance" is enough and t
 - `*DOG-S..DOG-C..DOG-N..R-61*` (or `*DOG-S*..*DOG-C*..*R-61*`): handover block. Everything between the stars is flown under the agency; these names need not be on a chart or under "points". Only one block per route.
 - `"level": { "below": 100 }` (or `"level": "below 100"`): the VFR clearance says "maintain at or below 10000".
 - `"say": ["R61", "dogbone north"]`: short names for the radio. With "flight plan" anywhere in the call they pick the plan: "request clearance to R61, flight plan" or "request clearance, flight plan dogbone north".
+- `"squawk": "4216"`, `"mode1": "23"`: IFF codes for this plan. The clearance then gives these instead of a random code: "squawk mode one two three, mode three four two one six" (without `"mode1"` just "squawk four two one six"). Mode 3: four digits 0-7, not 7500/7600/7700; Mode 1: two digits, 0-7 then 0-3. Every aircraft that gets the plan gets the same codes. The readback "squawk mode one 2 3, mode three 4 2 1 6" counts as correct.
+  Codes per aircraft with a shared plan go under `"callsigns"` (or in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; they win over the plan's codes.
 - `"tankers"` is optional and only noted for now; a tanker track needs no place in the route. If you write it into the route outside the handover block, it must be a known point.
 - `BTY.APEX` at the end: recovery from the chart of the `to` airfield (charts.jsonc `routes`), with `BTY` as its transition.
 
@@ -3419,7 +3422,7 @@ Pick the page on the left: General, Voices, Radio & traffic, AWACS, Frequencies,
 | **SRS folder** `*` | The path, with "…" to browse. It is checked for `ExternalAudio\DCS-SR-ExternalAudio.exe`. | `SrsPath` |
 | **Set keys …** | Opens the key prompt (radio wheel, HOTAS, push-to-talk). | `WheelKey`, `PttKey`, … |
 | **Modules** | One box per module, as in [setup](#choosing-modules). The F10 menu changes with the next mission. | (`modules.txt`, `DcsTheatreControlModules.txt`) |
-| **DCS Theatre Control active** | on/off. Off: DCS Theatre Control no longer starts from the next mission, without uninstalling. No radio wheel, no F10 menu, the DCS AI radio works as without DCS Theatre Control. Back on: tick the box. | (`DcsTheatreControlOff.txt`) |
+| **DCS Theatre Control active** | on/off. Off: DCS Theatre Control no longer starts from the next mission, without uninstalling. No radio wheel, no F10 menu, the DCS AI radio works as without DCS Theatre Control. DCS is left clean: the hook, the scripts (with your `DcsTheatreControlOptions.lua`) and the Export.lua line move into the `dcs-off` folder of the app, the line in MissionScripting.lua and autoexec.lua comes out (admin prompt). Back on: tick the box; everything comes back (admin prompt again). Installing a new version also switches it back on. | (`DcsTheatreControlOff.txt`) |
 
 | **Write kneeboard pages at mission start** `*` | on/off | `KneeboardPages` |
 | **Draw control zones, reporting points and routes on the F10 map** `*` | on/off | `F10Drawings` |

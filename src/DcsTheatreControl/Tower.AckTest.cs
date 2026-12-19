@@ -58,6 +58,11 @@ public partial class Tower
             var dc = d.OnTranscript("Continue Dream, Raider 1-1.", Up(), none, 20);
             var dd = d.OnTranscript("Continuing, Dream departure, Raider 1-1.", Up(), none, 30);
             Chk(dc.Count == 0 && dd.Count == 0, $"Jaeger 16.12. \"Continue Dream\" / \"Continuing, Dream departure\" in der Luft = Readback -> {J(dc)} | {J(dd)}");
+            // #97 (Lt_Jaeger, diagnostics 18.12.): "pushing Blackjack" / "switching to Blackjack" / "frequency change to Blackjack" after "contact Blackjack ..." -> 4x "say again"
+            d.last = new Msg("Approach", "Raider one one, radar service terminated, contact Blackjack three seven seven decimal eight.");
+            var pb = new[] { "Raider 1-1, pushing blackjack, Raider 1-1.", "Switching to Blackjack, Raider 1-1.", "Frequency change to Blackjack, Raider 1-1." }.Select((x, i) => J(d.OnTranscript(x, Up(), none, 50 + i * 8))).ToList();
+            Chk(pb.All(x => x == "(still)"), "#97 \"pushing/switching to Blackjack\" nach \"contact Blackjack\" = Quittung -> " + string.Join(" | ", pb));
+            d.last = new Msg("Approach", "Raider one one, Kutaisi Departure, fly heading zero niner zero, 4 miles to Dream.");
             var dx = d.OnTranscript("Continuing, Bravo departure, Raider 1-1.", Up(), none, 40);
             Chk(dx.Count > 0, $"Jaeger 16.12. fremder Punkt mit \"continuing\" ist kein Readback -> {J(dx)}");
         }

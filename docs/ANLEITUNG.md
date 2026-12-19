@@ -3163,6 +3163,7 @@ Alles für eine Karte kann in einem eigenen Ordner neben der `config.jsonc` lieg
 | `pronunciation.jsonc` | `{ "Ramstein": "Rahm-shtine" }`, wie `Pronunciation` in der Konfiguration |
 | `flightplans.jsonc` | Flugpläne, Format wie `flightplans.jsonc` (`callsigns`, `flightplans`, `points`) |
 | `points.jsonc` | eigene Wegpunkte für Flugplan-Routen: `{ "BTY": "36°48.0'N 116°44.9'W", "GATE1": [x, z] }` |
+| `preplanned.jsonc` | nur die Zuordnung Rufzeichen zu Plan, wie `"callsigns"`: `{ "SPEAR-6": "NORTH RANGES" }`. Auch neben `config.jsonc` möglich. Auf einem Server tauschst du von Mission zu Mission nur diese Datei und lässt `flightplans.jsonc` in Ruhe; sie gewinnt gegen `"callsigns"` in `flightplans.jsonc` |
 
 Die gemeinsamen Dateien neben der `config.jsonc` gelten weiter. Steht derselbe Platz, dasselbe Wort, derselbe Flugplan oder Punkt in beiden, gewinnt der Kartenordner. Die Dateien werden nur gelesen, solange diese Karte läuft, Änderungen gelten wie bei den gemeinsamen Dateien, und die Diagnose-Zip enthält die Kartenordner.
 
@@ -3203,6 +3204,8 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
 - `*DOG-S..DOG-C..DOG-N..R-61*` (oder `*DOG-S*..*DOG-C*..*R-61*`): Übergabeblock. Alles zwischen den Sternen fliegst du unter der Agency; diese Namen müssen in keiner Karte und nicht unter "points" stehen. Nur ein Block pro Route.
 - `"level": { "below": 100 }` (oder `"level": "below 100"`): die VFR-Freigabe sagt „maintain at or below 10000“.
 - `"say": ["R61", "dogbone north"]`: Kurznamen für den Funk. Mit „flight plan“ irgendwo im Ruf wählen sie den Plan: „request clearance to R61, flight plan“ oder „request clearance, flight plan dogbone north“.
+- `"squawk": "4216"`, `"mode1": "23"`: IFF-Codes für diesen Plan. Die Freigabe nennt dann diese statt eines zufälligen Codes: „squawk mode one two three, mode three four two one six“ (ohne `"mode1"` nur „squawk four two one six“). Mode 3: vier Ziffern 0-7, nicht 7500/7600/7700; Mode 1: zwei Ziffern, 0-7 und 0-3. Jedes Flugzeug, das den Plan bekommt, bekommt dieselben Codes. Die Rücklesung „squawk mode one 2 3, mode three 4 2 1 6“ gilt als korrekt.
+  Codes je Flugzeug bei gemeinsamem Plan stehen unter `"callsigns"` (oder in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; sie gewinnen gegen die Codes des Plans.
 - `"tankers"` ist optional und wird vorerst nur vermerkt; eine Tankerstrecke braucht keinen Platz in der Route. Steht sie außerhalb des Übergabeblocks in der Route, muss sie ein bekannter Punkt sein.
 - `BTY.APEX` am Ende: Recovery aus der Karte des `to`-Platzes (charts.jsonc `routes`), mit `BTY` als Übergang.
 
@@ -3421,7 +3424,7 @@ Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenze
 | **SRS-Ordner** `*` | Der Pfad, mit „…“ zum Durchsuchen. Geprüft wird auf `ExternalAudio\DCS-SR-ExternalAudio.exe`. | `SrsPath` |
 | **Tasten festlegen …** | Öffnet die Tastenabfrage (Funkrad, HOTAS, Sprechtaste). | `WheelKey`, `PttKey`, … |
 | **Module** | Ein Kästchen pro Modul, wie im [Setup](#module-wählen). Das F10-Menü ändert sich ab der nächsten Mission. | (`modules.txt`, `DcsTheatreControlModules.txt`) |
-| **DCS Theatre Control aktiv** | an/aus. Aus: DCS Theatre Control startet ab der nächsten Mission nicht mehr, ohne Deinstallieren. Kein Funkrad, kein F10-Menü, der KI-Funk von DCS läuft wie ohne DCS Theatre Control. Wieder an: Haken setzen. | (`DcsTheatreControlOff.txt`) |
+| **DCS Theatre Control aktiv** | an/aus. Aus: DCS Theatre Control startet ab der nächsten Mission nicht mehr, ohne Deinstallieren. Kein Funkrad, kein F10-Menü, der KI-Funk von DCS läuft wie ohne DCS Theatre Control. Wieder an: Haken setzen. DCS bleibt sauber: Hook, Skripte (mit deiner `DcsTheatreControlOptions.lua`) und die Export.lua-Zeile wandern in den Ordner `dcs-off` des Programms, die Zeile in MissionScripting.lua und autoexec.lua kommt heraus (Admin-Abfrage). Wieder an: Haken setzen; alles kommt zurück (wieder mit Admin-Abfrage). Eine neue Version zu installieren schaltet ebenfalls wieder an. | (`DcsTheatreControlOff.txt`) |
 
 | **Kneeboard-Seiten bei Missionsstart schreiben** `*` | an/aus | `KneeboardPages` |
 | **Kontrollzonen, Meldepunkte und Routen auf die F10-Karte zeichnen** `*` | an/aus | `F10Drawings` |

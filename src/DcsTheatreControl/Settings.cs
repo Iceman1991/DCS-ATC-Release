@@ -43,7 +43,7 @@ static class Settings
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        foreach (var f in new[] { Program.InstanceFile("atc-log.txt"), Program.InstanceFile("atc-debug.txt"), Program.InstanceFile("config.jsonc"), "frequencies.jsonc", "flightplans.jsonc", "modules.txt" }) Add(f);   // flightplans.jsonc: #79 (LtJaeger)
+        foreach (var f in new[] { Program.InstanceFile("atc-log.txt"), Program.InstanceFile("atc-debug.txt"), Program.InstanceFile("config.jsonc"), "frequencies.jsonc", "flightplans.jsonc", "preplanned.jsonc", "modules.txt" }) Add(f);   // flightplans.jsonc: #79 (LtJaeger)
         foreach (var d in new[] { dir, Path.Combine(dir, "charts") })
             if (Directory.Exists(d))
                 foreach (var f in Directory.GetFiles(d, "charts*.jsonc")) Add(Path.GetRelativePath(dir, f));
@@ -247,7 +247,7 @@ static class Settings
             new() { Text = text, Width = width, BackColor = Box, ForeColor = Wheel.Ink, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = hint };
         ComboBox Combo(string[] items, int sel)
         {
-            var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 290, FlatStyle = FlatStyle.Flat, BackColor = Box, ForeColor = Wheel.Ink, DrawMode = DrawMode.OwnerDrawFixed };
+            var c = new Pick { DropDownStyle = ComboBoxStyle.DropDownList, Width = 290, FlatStyle = FlatStyle.Flat, BackColor = Box, ForeColor = Wheel.Ink, DrawMode = DrawMode.OwnerDrawFixed };
             c.DrawItem += (_, e) =>   // List dark, selection in accent color
             {
                 if (e.Index < 0) return;
@@ -706,7 +706,8 @@ static class Settings
         Page(L("Module", "Modules"));   // like the installer: modules.txt (app) and DcsTheatreControlModules.txt (F10 menu)
         Group(L("Ein- und ausschalten", "Switch on and off"));
         var offFile = Path.Combine(Program.SavedGamesDcs(), "Scripts", "DcsTheatreControl", "DcsTheatreControlOff.txt");   // forum 0.13: off without uninstalling, hook and mission script check it
-        var active = Check(L("DCS Theatre Control aktiv (aus: startet ab der nächsten Mission nicht mehr)", "DCS Theatre Control active (off: no longer starts from the next mission)"), !File.Exists(offFile));
+        var wasOn = !File.Exists(offFile) && !Program.CleanOff;
+        var active = Check(L("DCS Theatre Control aktiv (aus: startet ab der nächsten Mission nicht mehr, Hook und Skripte werden aus DCS entfernt)", "DCS Theatre Control active (off: no longer starts from the next mission, hook and scripts are removed from DCS)"), wasOn);
         var mods = Program.Modules.Select(m => { var b = Check(L(m.De, m.En), Program.On(m.Id)); grid.SetColumnSpan(b, 1); return (m.Id, Box: b); }).ToArray();
         Note(L("abgewählt: kein Funk, kein Eintrag im Funkrad und F10-Menü (F10 ab der nächsten Mission)", "unticked: no radio, no entry in the wheel and F10 menu (F10 from the next mission)"));
 
@@ -879,9 +880,10 @@ static class Settings
                 var ml = string.Join(",", mods.Where(m => m.Box.Checked).Select(m => m.Id).Append("m2").Append("m3").Append("m4").Append("m5"));   // before config.jsonc: its reload reads modules.txt; m2 = list knows jtac, m3 = center, m4 = gci/csar/checkride/wingman/mission (without m4 they count as on)
                 File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "modules.txt"), ml);
                 foreach (var d in Program.Dedicated ? Program.ServerScriptDirs(dcs, Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\DCS Theatre Control", "ServerInstances", null) as string) : new[] { dcs }.Where(Directory.Exists))
-                    File.WriteAllText(Path.Combine(d, "DcsTheatreControlModules.txt"), ml);   // dedicated server: every instance of the installer (forum: Killg0re NL)
+                    if (Directory.Exists(d)) File.WriteAllText(Path.Combine(d, "DcsTheatreControlModules.txt"), ml);   // #98: switched off, the folder is in dcs-off (DcsTheatreControl-Off.ps1 -On writes modules.txt back)   // dedicated server: every instance of the installer (forum: Killg0re NL)
                 if (!active.Checked && Directory.Exists(dcs)) File.WriteAllText(offFile, "DCS Theatre Control aus / off: DCS Theatre Control Einstellungen / settings -> DCS Theatre Control aktiv / active\n");
                 else if (active.Checked && File.Exists(offFile)) File.Delete(offFile);
+                if (active.Checked != wasOn) Program.SwitchClean(active.Checked);   // #98 (Alexpasss): off = clean DCS installation, on = everything back (admin prompt for MissionScripting.lua)
                 string text = File.ReadAllText(Program.ConfigPath), before = text;
                 foreach (var s in set.Where(s => !was.TryGetProperty(s.Key, out var o) || Touched(s.Value, o.GetRawText(), init[s.Key]))) text = Program.WithConfigValue(text, s.Key, s.Value, s.After);
                 text = WithNested(text, "Frequencies", mhz.Where(x => x.Value != cfg.Frequencies[x.Key]).Select(x => (x.Key, D(x.Value))), J(mhz));
@@ -914,6 +916,25 @@ static class Settings
         return f;
     }
 
+    /// Mouse wheel over a closed dropdown or an unfocused slider scrolls the page instead of changing the value (forum TAX 1-1: Modulation flipped to FM while scrolling).
+    internal static int WheelScroll(int y, int delta, int max) => Math.Clamp(y - delta / 120 * 48, 0, Math.Max(0, max));
+    internal static void PassWheel(Control c, MouseEventArgs e)
+    {
+        if (e is HandledMouseEventArgs h) h.Handled = true;
+        for (var p = c.Parent; p != null; p = p.Parent)
+            if (p is ScrollableControl { AutoScroll: true } sc)
+            {
+                sc.AutoScrollPosition = new Point(0, WheelScroll(-sc.AutoScrollPosition.Y, e.Delta, sc.DisplayRectangle.Height - sc.ClientSize.Height));
+                return;
+            }
+    }
+
+    /// Dropdown that only changes with the wheel while its list is open.
+    sealed class Pick : ComboBox
+    {
+        protected override void OnMouseWheel(MouseEventArgs e) { if (DroppedDown) base.OnMouseWheel(e); else PassWheel(this, e); }
+    }
+
     /// Sidebar button: no white default-button frame while it has the focus.
     sealed class Tab : Button { public override void NotifyDefault(bool value) => base.NotifyDefault(false); }
 
@@ -937,7 +958,7 @@ static class Settings
         void Set(double v) { Value = Math.Round(Math.Clamp(Math.Round(v / step) * step, min, max), 3); Invalidate(); }
         protected override void OnMouseDown(MouseEventArgs e) { Focus(); Set(min + (e.X - 9) / Span * (max - min)); }
         protected override void OnMouseMove(MouseEventArgs e) { if (e.Button == MouseButtons.Left) Set(min + (e.X - 9) / Span * (max - min)); }
-        protected override void OnMouseWheel(MouseEventArgs e) => Set(Value + Math.Sign(e.Delta) * step);
+        protected override void OnMouseWheel(MouseEventArgs e) { if (Focused) Set(Value + Math.Sign(e.Delta) * step); else PassWheel(this, e); }
         protected override bool IsInputKey(Keys k) => k is Keys.Left or Keys.Right || base.IsInputKey(k);
         protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode is Keys.Left or Keys.Right) Set(Value + (e.KeyCode == Keys.Right ? step : -step)); }
         protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }

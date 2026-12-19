@@ -983,6 +983,7 @@ public partial class Tower
     /// A90: code once per flight (digits 0-7, not 1200/7500/7600/7700), unchanged afterwards.
     string TakeSquawk()
     {
+        Squawk ??= fplan?.Plan.Squawk;   // #99: the flight plan's code
         while (Squawk == null || Squawk is "1200" or "7500" or "7600" or "7700")
             Squawk = string.Concat(Enumerable.Range(0, 4).Select(_ => (char)('0' + Random.Shared.Next(0, 8))));
         return Squawk;

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace DcsTheatreControl;
 
 /// #95 (LtJaeger, 2026-12-16): one folder per map next to config.jsonc, "maps\<map>\", with the map's own files:
-///   charts*.jsonc, frequencies.jsonc, pronunciation.jsonc, flightplans.jsonc (with "points"), points.jsonc.
+///   charts*.jsonc, frequencies.jsonc, pronunciation.jsonc, flightplans.jsonc (with "points"), points.jsonc, preplanned.jsonc ("callsigns" only).
 /// The map is named as DCS names it (Nevada, Caucasus, Syria, SinaiMap) or as its folder in Mods\terrains (Sinai). Every file is optional; the shared
 /// files next to config.jsonc keep working, and an entry in the map folder wins over the shared entry of the same name.
 static class MapFolder

@@ -1,7 +1,7 @@
 ﻿; DCS Theatre Control Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-Theatre-Control-Setup.exe und (ISCC /DSmall) dist\DCS-Theatre-Control-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.98.7-beta"
+#define AppVer "0.99.0-beta"
 #define Src ".."
 
 [Setup]
@@ -190,6 +190,8 @@ Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"; Des
 Source: "{#Src}\export\DcsTheatreControlExport.lua"; DestDir: "{code:SavedGames}\Scripts"; Check: HasClient; Flags: ignoreversion
 ; Dedicated server: hook and mission script for its instances (no Export.lua: no own aircraft). DcsTheatreControl-Server.ps1 copies them into each chosen Saved Games folder (CurStepChanged)
 Source: "{#Src}\mod\DcsTheatreControl-Server.ps1"; DestDir: "{app}"; Flags: ignoreversion
+; #98: switched off with a clean DCS installation (settings window), files wait in {app}\dcs-off
+Source: "{#Src}\mod\DcsTheatreControl-Off.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\mod\Scripts\Hooks\DcsTheatreControlHook.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
 Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlMission.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
 Source: "{#Src}\mod\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"; DestDir: "{app}\server"; Check: WantServer; Flags: ignoreversion
@@ -237,6 +239,7 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\tmp"
+Type: filesandordirs; Name: "{app}\dcs-off"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlPath.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlLang.txt"
 Type: files; Name: "{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlVersion.txt"
@@ -662,6 +665,10 @@ begin
   if CurStep = ssInstall then begin
     OldExe := FileExists(ExpandConstant('{app}\DcsAtc.exe'));   { before the files are copied: decides the DcsAtc.exe copy }
     CleanAddon();   { before RemoveOldSaved: looks for the addon's files in Scripts\DcsAtc }
+    if HasClient() and DirExists(ExpandConstant('{app}\dcs-off')) then begin   { #98: setup while switched off = on again; the user's options come back, the rest is installed new }
+      MoveUserFile(ExpandConstant('{app}\dcs-off\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua'), SavedGames('') + '\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua');
+      DelTree(ExpandConstant('{app}\dcs-off'), True, True, True);
+    end;
     if HasClient() then RemoveOldSaved(SavedGames(''), True);
     if WantServer() then RemoveOldSavedAll(InstList(''), True);
   end;
