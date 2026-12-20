@@ -372,11 +372,13 @@ static partial class Program
     /// Discord (Jaeger, 2026-12-08): own station name in a call ("Nellis Control, Enfield 1-1, inbound") -> the map station name of the field it belongs to ("Creech Approach, …"),
     /// so routing and the controller logic work as for "Creech Approach". Several fields with that name: the called frequency's field, the player's current field, then the nearest.
     /// Not after "contact" (readback of a handover). Longest name first.
+    /// One station name for several airfields ("Nellis Control" = Approach of Nellis and Creech): the airfield whose route the call names (#95: "request strike recovery"
+    /// = Nellis STRYK, also near Creech), then the airfield of the frequency (via), the current one, the nearest.
     internal static string OwnNames(string text, Telemetry? tel, Airfield? via, Airfield? cur)
     {
         var all = Fields.SelectMany(f => Airfield.Roles.Select(r => (F: f, R: r, N: f.NameOf(r)))).Where(x => x.N != null).ToList();
         if (all.Count == 0) return text;
-        foreach (var (f, role, name) in all.OrderByDescending(x => x.N!.Length).ThenBy(x => x.F != via).ThenBy(x => x.F != cur).ThenBy(x => tel == null ? 0 : Dist(tel.X, tel.Z, x.F.X, x.F.Z)))
+        foreach (var (f, role, name) in all.OrderByDescending(x => x.N!.Length).ThenBy(x => !Tower.NamesRoute(x.F, text)).ThenBy(x => x.F != via).ThenBy(x => x.F != cur).ThenBy(x => tel == null ? 0 : Dist(tel.X, tel.Z, x.F.X, x.F.Z)))
         {
             var rx = $@"(?<!\bcontact\W+)\b{string.Join(@"\W+", Regex.Split(name!.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b";
             if (Regex.IsMatch(text, rx, RegexOptions.IgnoreCase)) return Regex.Replace(text, rx, f.DefaultStation(role), RegexOptions.IgnoreCase);

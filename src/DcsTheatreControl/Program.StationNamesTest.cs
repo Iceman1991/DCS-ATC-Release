@@ -39,6 +39,13 @@ static partial class Program
             Chk(ac == "Creech Approach, Enfield 1-1, inbound for landing" && an == "Nellis Approach, colt 1-1, inbound" && ack == "Contact Nellis Control 385.4, Enfield 1-1",
                 $"\"Nellis Control\" im Spruch: bei Creech -> Creech Approach, bei Nellis -> Nellis Approach, nach contact unverändert: {ac} / {an} / {ack}");
 
+            // #95 (Lt_Jaeger diagnostics 20.12.): near Creech, Creech on the frequency, "request strike recovery" = Nellis route STRYK (say STRIKE) -> Nellis, not "Unable Strike recovery, not on file"
+            nel.Routes["STRYK"] = new Airfield.Route("STRYK", new[] { "21" }, "", new[] { ("STRYK", nel.X + 20 * NM, nel.Z, 9500.0, "at or above", 0.0) }, new[] { "STRIKE", "STRIKE RECOVERY" });
+            var (sr, sl) = (OwnNames("Nellis Control, Raider 1-1. Checking in, request, strike recovery.", pc.Tel, cre, cre), OwnNames("Nellis Control, Enfield 1-1, inbound for landing", pc.Tel, cre, cre));
+            nel.Routes.Remove("STRYK");
+            Chk(sr == "Nellis Approach, Raider 1-1. Checking in, request, strike recovery." && sl == "Creech Approach, Enfield 1-1, inbound for landing",
+                $"#95: \"Nellis Control\" + Strike Recovery bei Creech -> Nellis (Route STRYK), ohne Route bleibt Creech: {sr} / {sl}");
+
             pc.CalledOn = 385.4;
             Request(pc, "Nellis Control, Enfield 1-1, inbound for landing", "T", false, cre);
             var rep = Take().Where(t => t.Role != "Info").ToList();

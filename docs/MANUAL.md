@@ -3531,7 +3531,7 @@ Own frequencies per airfield and controller are not in `config.jsonc` but in the
 | `AiOwnWingmen` | `false` | Your own AI wingmen also talk. DCS already voices them. |
 | `AiFollowAwacs` | `true` | Friendly AI fighters fly the group the AWACS commits them on. The AWACS evades threats. `false`: the AI flies its mission, the radio follows it. |
 | `AwacsBullseye` | `true` | Picture and updates to everyone in bullseye format; `false` = everything in BRAA from you. |
-| `AwacsBraaTypes` | `[]` | Aircraft types (start of the DCS type name, e.g. `["F-4E", "F-5E"]`, upper/lower case does not matter) whose pilot gets the AWACS picture and replies in BRAA from him instead of bullseye. Situation updates to everyone stay bullseye. |
+| `AwacsBraaTypes` | `[]` | Aircraft types (start of the DCS type name, e.g. `["F-4E", "F-5E"]`, upper/lower case does not matter; `*` stands for any characters, `"F-14*"` or `"F-14A*"`; `!` in front excludes a type, `["F-14*", "!F-14B"]`) whose pilot gets the AWACS picture and replies in BRAA from him instead of bullseye. Situation updates to everyone stay bullseye. |
 | `AwacsNewGroupNm` | `200` | AWACS calls new groups (and "picture clean") within this range, 40–200 NM. |
 | `JtacKeypad` | `false` | `true` = the JTAC gives line 6 as a 1 km grid square with keypad (*"grid three seven tango, golf hotel, two six, two one, keypad seven"*) for every aircraft. The keypad splits the square into nine parts like a number pad: 7 8 9 in the north, 1 2 3 in the south. |
 | `JtacMarkOffsetM` | `100` | Smoke and WP marks land this many metres beside the target and the JTAC gives direction and distance from the smoke to the target. `0` = smoke on the target. |

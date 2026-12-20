@@ -449,6 +449,13 @@ public partial class Tower
     Airfield.Route? PlanRecovery(string n) =>
         FlightPlans.Returning.Contains(callsign) && FlightPlans.Active.TryGetValue(callsign, out var a) && a.Leg.Recovery is { } r && F.Routes.TryGetValue(r, out var ro)
         && (a.Plan.To == "" || FlightPlans.FieldOf(All, a.Plan.To) == F) && Has(n, "inbound", "checking in", "check in", "with you", "recovery", @"flight ?plan", "rtb", "returning", "for landing") ? ro : null;
+    /// #95 (Lt_Jaeger diagnostics 20.12.): does the transmission name one of this airfield's routes ("request strike recovery" = STRYK, say "STRIKE")?
+    internal static bool NamesRoute(Airfield f, string text)
+    {
+        if (f.Routes.Count == 0) return false;
+        var n = Sq(Normalize(text));
+        return f.Routes.Values.Any(r => (r.Say ?? Array.Empty<string>()).Prepend(r.Name).Any(k => Regex.IsMatch(n, $@"\b{Sq(Rx(Normalize(k)))}\b")));
+    }
     /// Route named in the transmission; several variants under one name (charts.jsonc array): the one for the runway in use first.
     /// Forum Lt_Jaeger 2026-12-01: `ifr` (departures only) prefers the variant whose "ifr" key fits; runway first, so an excluded only-variant still falls back to today's pick.
     Airfield.Route? Named(Dictionary<string, Airfield.Route> d, string n, bool? ifr = null) =>

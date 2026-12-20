@@ -3533,7 +3533,7 @@ Eigene Frequenzen je Platz und Lotse stehen nicht in `config.jsonc`, sondern in 
 | `AiOwnWingmen` | `false` | Auch deine eigenen KI-Rottenflieger funken. DCS vertont sie schon. |
 | `AiFollowAwacs` | `true` | Eigene KI-Jäger fliegen die Gruppe an, auf die das AWACS sie ansetzt. Das AWACS weicht Bedrohungen aus. `false`: die KI fliegt ihre Mission, der Funk folgt ihr. |
 | `AwacsBullseye` | `true` | Picture und Updates an alle im Bullseye-Format; `false` = alles BRAA von dir. |
-| `AwacsBraaTypes` | `[]` | Flugzeugtypen (Anfang des DCS-Typnamens, z. B. `["F-4E", "F-5E"]`, Groß-/Kleinschreibung egal), deren Pilot Picture und Antworten des AWACS in BRAA von ihm statt im Bullseye bekommt. Lage-Updates an alle bleiben Bullseye. |
+| `AwacsBraaTypes` | `[]` | Flugzeugtypen (Anfang des DCS-Typnamens, z. B. `["F-4E", "F-5E"]`, Groß-/Kleinschreibung egal; `*` steht für beliebige Zeichen, `"F-14*"` oder `"F-14A*"`; `!` davor schließt einen Typ aus, `["F-14*", "!F-14B"]`), deren Pilot Picture und Antworten des AWACS in BRAA von ihm statt im Bullseye bekommt. Lage-Updates an alle bleiben Bullseye. |
 | `AwacsNewGroupNm` | `200` | AWACS meldet neue Gruppen (und „picture clean“) bis zu dieser Entfernung, 40–200 NM. |
 | `JtacKeypad` | `false` | `true` = der JTAC gibt Zeile 6 für jedes Flugzeug als 1-km-Gitterquadrat mit Keypad (*„grid three seven tango, golf hotel, two six, two one, keypad seven“*). Das Keypad teilt das Quadrat in neun Felder wie ein Ziffernblock: 7 8 9 im Norden, 1 2 3 im Süden. |
 | `JtacMarkOffsetM` | `100` | Rauch- und WP-Markierungen landen so viele Meter neben dem Ziel, der JTAC nennt Richtung und Entfernung vom Rauch zum Ziel. `0` = Rauch direkt auf dem Ziel. |

@@ -266,7 +266,7 @@ partial class Ops
         }
         if (Has(n, "winchester"))   // N36: ammunition empty -> end pass, switch safe
             return new() { R($"{c}, {Ended(post: ", ")}check switches safe, report checking out.") };
-        if (Has(n, "off"))
+        if (Has(n, "off") || Regex.IsMatch(n, @"\bout$"))   // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 out" = off ("checking out" is handled above)
         {
             if (hung != null) return new() { R($"{c}, {Ended(post: ", ")}copy {hung}, check switches safe, no further hot passes, report checking out.") };   // R290 (AFI 11-214)
             if (!isHot) { Cold(); return new() { R($"{c}, {OneOf("roger", "copy")}, range is cold.") }; }   // Cold: no longer waits for "cleared hot" (R236); also end of an "in dry"
@@ -278,7 +278,8 @@ partial class Ops
         if (Has(n, "in hot", @"and hot\b(?! gun)", "rolling in", "inbound hot") || !Has(n, "check") && (Has(n, "in from", "in heading", "in now", "ready in") || Regex.IsMatch(n, @"\bin$")))   // "checking in from the north" is a check-in, not an in hot; issue #80 (Lt_Jaeger): "Raider 1-1 and hot." = in hot, as transcribed
             { dryReq = false; return new() { R(InHot(me, z, now)) }; }
         // R234: "IP inbound" after the check-in is not a new check-in (no reset, no briefing), only "continue"; before it, it is not one
-        if (Has(n, "inbound") && !Has(n, "check") && (checkedIn || Has(n, "ip", "i p")))
+        // issue #80 (Lt_Jaeger diagnostics 20.12.): the range asks "Report IP", so "Raider 1-1 IP" (without "inbound") is that report
+        if (Has(n, "inbound") && !Has(n, "check") && (checkedIn || Has(n, "ip", "i p")) || checkedIn && !Has(n, "check") && Regex.IsMatch(n, @"\bi ?p\b"))
             return new() { R(checkedIn ? $"{c}, continue." : $"{c}, {Z.Name}, negative, you are not checked in. Report check in.") };
         if (Has(n, "check in", "checking in", "inbound", "request entry", "entering", "with you", "request range"))
         {
@@ -678,6 +679,13 @@ partial class Ops
     /// LK4 (ATP 1-02.1: PICTURE in bullseye format; BRAA for one flight): picture and situation updates with bullseye, if the mission has one and AwacsBullseye is on
     /// (default); null = all BRAA from the player (fallback). Threat, bogey dope, snap, spike and commit stay BRAA to the one flight.
     public static string[] AwacsBraaTypes = [];                        // Issue #72: aircraft type prefixes whose pilot gets AWACS replies in BRAA instead of bullseye (config AwacsBraaTypes)
+    /// Issue #72 (LtJaeger 20.12.): start of the type name, "*" = any characters ("F-14*", "F-14A*"), "!" in front excludes ("!F-14B"); an exclusion wins.
+    internal static bool BraaType(string type)
+    {
+        static bool Hit(string type, string pat) => pat != "" && Regex.IsMatch(type, "^" + Regex.Escape(pat).Replace("\\*", ".*"), RegexOptions.IgnoreCase);
+        var l = AwacsBraaTypes.Select(p => (p ?? "").Trim()).ToList();
+        return l.Where(p => !p.StartsWith('!')).Any(p => Hit(type, p)) && !l.Where(p => p.StartsWith('!')).Any(p => Hit(type, p[1..].Trim()));
+    }
     bool braaType;                                      // Issue #72: the current call is a reply to a player of such a type
     (double X, double Z)? Bull() => AwacsBullseye && !braaType && (Bulls.TryGetValue(side, out var b) || Bulls.TryGetValue(0, out b)) ? b : null;
     /// Location for picture/updates: "bullseye 030, 45, 20 thousand, track south" (same for all), without bullseye BRAA from the player.
@@ -717,7 +725,7 @@ partial class Ops
         awacsIn = true;
         bool blind = StationMode(air, me) && StationOf(me) == null;   // A2: no station sees him
         if (t != null && !OnGround(t) && !blind) radarContact = true;  // R50: any reply in the air (also low after takeoff) is the radar contact, otherwise "radar contact, picture" still comes while climbing
-        SetAwacs(air, me); braaType = AwacsBraaTypes.Any(p => p != "" && me.Type.StartsWith(p, StringComparison.OrdinalIgnoreCase));   // Issue #72: his own replies in BRAA
+        SetAwacs(air, me); braaType = BraaType(me.Type);   // Issue #72: his own replies in BRAA
         var groups = Hostiles(air, me, now);
         if (t != null) groups = groups.OrderBy(g => Dist(t.X, t.Z, g.Lead.X, g.Lead.Z)).ToList();
         if (tac != null && TacOver.Match(n) is { Success: true } over) TacEnd(over.Value, over.Value, now);   // A3: he has it or has to leave; answered as always below
@@ -1741,6 +1749,11 @@ partial class Ops
         var (p72a, p72b, p72c) = (Pic72("F-4E-45MC"), Pic72("F-5E-3"), Pic72("FA-18C_hornet"));
         AwacsBullseye = false; AwacsBraaTypes = [];
         check(p72a.Contains("BRAA") && !p72a.Contains("bullseye") && p72b.Contains("BRAA") && !p72b.Contains("bullseye") && p72c.Contains("bullseye") && !p72c.Contains("BRAA"), $"Issue #72: AwacsBraaTypes -> F-4E: {p72a} | F-5E: {p72b} | F/A-18: {p72c}");
+        // Issue #72 (LtJaeger 20.12.): "*" as placeholder and "!" to exclude a variant
+        AwacsBraaTypes = ["F-14*", "!F-14B"]; var w72 = (BraaType("F-14A-135-GR"), BraaType("F-14A-135-GR-Early"), BraaType("F-14B"), BraaType("FA-18C_hornet"));
+        AwacsBraaTypes = ["F-14A*", "F-4E"]; var w72b = (BraaType("F-14A-135-GR-Early"), BraaType("F-14B"), BraaType("F-4E-45MC"));
+        AwacsBraaTypes = [];
+        check(w72 == (true, true, false, false) && w72b == (true, false, true), $"Issue #72: AwacsBraaTypes mit * und ! -> {w72} {w72b}");
         var bd = Say("AWACS", "bogey dope");
         check(bd.Contains("hot") && bd.Contains("20 thousand") && !bd.Contains("angels"), "AWACS: BRAA hot -> " + bd);
         check(Thousand(6096) == "20 thousand" && Thousand(150) == "5 hundred" && Thousand(10) == "1 hundred" && Thousand(2130) == "7 thousand" && Angels(6096) == "angels 20", "R52 Feindhöhe thousand/hundred, Angels bleibt für Tanker");
@@ -2526,6 +2539,10 @@ partial class Ops
         var s237 = new[] { string.Join(" | ", rgI.Tick(rgMe, air, 9, false).Select(x => x.Text)), RgI("off", 10), RgI("checking out", 11) };
         check(i234[0].Contains("not checked in") && i234[4] == "Enfield one one, continue." && i234[5] == "Enfield one one, cleared hot." && s237[0] == "Enfield one one, shack." && s237[1] == "Enfield one one, pass 2, shack."
               && s237[2].Contains("2 passes, best impact shack. Cleared off") && rgI.Debrief[^1] == "Range Alpha Anflug 2: shack", "R234/R237: " + string.Join(" | ", i234.Concat(s237)));
+        // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 IP" after "Report IP" = continue, "Raider 1-1 out" = off (hot: pass ends, cold: range is cold)
+        var rgIp = new Ops(); string RgIp(string s, double t = 0) => string.Join(" | ", rgIp.OnTranscript("Range", s, rgMe, air, f, t).Select(x => x.Text));
+        var o80 = new[] { RgIp("Range Alpha, Enfield 1-1, checking in"), RgIp("Enfield 1-1 IP", 1), RgIp("Enfield 1-1 out", 2), RgIp("Enfield 1-1 in hot", 3), RgIp("Enfield 1-1 out", 4), RgIp("Enfield 1-1, checking out", 5) };
+        check(o80[1] == "Enfield one one, continue." && o80[2].Contains("range is cold") && o80[3].Contains("cleared hot") && o80[4].Contains("pass 1") && o80[5].Contains("Cleared off"), "Issue #80: IP / out -> " + string.Join(" | ", o80));
         // A72/R58: salvo = one call with best value; without clearance one "check fire" and one violation line per drop; shot only with clearance, once per pass
         var mr = me with { Tel = me.Tel! with { X = 5 * NM } };   // in the range
         var rg = new Ops();
