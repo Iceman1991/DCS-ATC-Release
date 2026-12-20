@@ -448,6 +448,19 @@ public partial class Tower
                 bool Bye(Msg m) => m.Text.Contains("resume own navigation") || m.Text.Contains("radar service terminated") || m.Text.Contains("frequency change approved") || m.Text.Contains("contact ");
                 Chk(clrR && cr.Any(m => m.Text.Contains("cleared to")) && !before.Any(Bye) && after.Count(Bye) == 1 && !after.Any(m => m.Text.Contains("proceed direct")),
                     $"#73 IFR-Abflug: Radardienst bis zum letzten Punkt, ein Ende danach ({clrR}): " + J(cr) + " / " + J(before) + " // " + J(after));
+                // #79 (LtJaeger, Nellis 2026-12-16 13:32: "cleared VFR departure via the Dream departure, radar service until Dream", ended at 15 NM, 40 NM before DREAM): the same for VFR
+                var wvr = Hold();
+                var cvr = wvr.OnTranscript("Kutaisi Ground, Enfield 11, request VFR clearance via romeo departure", G0(), none, 10);
+                wvr.OnTranscript("Kutaisi Tower, Enfield 11, ready for departure", G0(), none, 12);
+                wvr.Tick(ar, none, 15); wvr.OnTranscript("Kutaisi Approach, Enfield 11, airborne", ar, none, 17);
+                var (vb, va) = (new List<Msg>(), new List<Msg>()); rs = 20;
+                foreach (var (from, to, list) in new[] { (e.At(-e.Len, 0), e.At(-e.Len - 22 * NM, 0), vb), (e.At(-e.Len - 22 * NM, 0), beyond, va) })
+                {
+                    double len = Dist(from.X, from.Z, to.X, to.Z), hd = Bearing(from.X, from.Z, to.X, to.Z);
+                    for (double q = 0; q <= len; q += 772) list.AddRange(wvr.Tick(new Telemetry(k.Elev + 3000, 3000, 300 * Kt, hd * Math.PI / 180, from.X + (to.X - from.X) * q / len, from.Z + (to.Z - from.Z) * q / len, 0, 0, 760), none, rs += 5));
+                }
+                Chk(cvr.Any(m => m.Text.Contains("radar service until Tango")) && !vb.Any(Bye) && va.Count(m => m.Text.Contains("radar service terminated")) == 1,
+                    "#79 VFR-Abflug: Radardienst bis zum letzten Punkt, nicht bei 15 NM: " + J(cvr) + " / " + J(vb) + " // " + J(va));
             }
             {   // #73 (LtJaeger): heading legs ("fly runway heading until 5800, turn left heading 200 until 12 miles, then direct Bravo"): read in the clearance, done at the altitude / distance from the field
                 int hm = (int)Math.Round(e.Hdg - k.MagVar);

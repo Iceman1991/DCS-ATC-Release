@@ -3332,6 +3332,7 @@ Jeder Auftrag der [Auftragsstation](#auftragsstation-ocs) ist eine Triggerzone (
 
 - **Zählen:** alle 2 Sekunden zählt das Missionsskript die lebenden Bodeneinheiten und Statics jeder Seite in jeder Auftragszone. Daraus kommen das „three enemy ground targets reported“ im Briefing, die Wirkungszahl bei „task complete“ und der Hinweis „no further targets“. Bei SEAD zählen zusätzlich die feindlichen SAM-Stellungen, die die App kennt. Einheiten beider Seiten in einer Zone werden getrennt gezählt, eine Auftragszone über einer Frontlinie funktioniert also für beide Seiten.
 - **Erledigt** ist ein Auftrag durch die Meldung des Piloten. DCS Theatre Control entscheidet nicht, ob er erfüllt wurde, es setzt nur das `doneflag`.
+- **Auftragsgebiet zur Laufzeit verschieben:** Ein Missions- oder Spielleiter-Skript kann `DCSTC.setTaskPosition("CAS", "Alpha", side, x, z, radius)` aufrufen (side 1 rot, 2 blau, `nil` beliebig; Radius optional, Meter; x/z Kartenkoordinaten wie bei `trigger.misc.getZone`). Es gibt `true` zurück, wenn der Auftrag gefunden wurde. Piloten bekommen ab der nächsten Auftragsvergabe die neue Position.
 
 #### Optionen nur für diese Mission
 

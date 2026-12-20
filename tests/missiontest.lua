@@ -1161,6 +1161,15 @@ do
   files["9-921.cmd"] = "THREAT;3;0;P1"; run(T + 1)
   assert(THREATROE.SAM == 4, "#92: nach dem Auschecken wieder Waffen halten: " .. tostring(THREATROE.SAM))
 end
+-- #66 (Skydogs PM 20.12.): DCSTC.setTaskPosition moves a task area at runtime (O line), unknown task/side = false
+do
+  local ok1, ok2, ok3 = DCSTC.setTaskPosition("cas", "alpha", nil, -30000, 5000), DCSTC.setTaskPosition("CAS", "Bravo", nil, 0, 0), DCSTC.setTaskPosition("SEAD", "", 2, 0, 0)
+  local ok4 = DCSTC.setTaskPosition("SEAD", "", 1, -51000, 1000, 4000)
+  run(T + 3)
+  local s = "\n" .. stateFile()
+  assert(ok1 and not ok2 and not ok3 and ok4 and s:find("\nO;0;CAS;-30000;5000;2000;Alpha;", 1, true) and s:find("\nO;1;SEAD;-51000;1000;4000;", 1, true), "#66: setTaskPosition: " .. tostring(ok1) .. tostring(ok2) .. tostring(ok3) .. tostring(ok4) .. s)
+  print("OK   #66 setTaskPosition")
+end
 -- Hook: file paths with a real backslash (Lua 5.1: '\D' becomes 'D' -> %TMP%DcsTheatreControl-..., autostart/session/DCS folder never arrived)
 local opened = {}
 io.open = function(p) opened[#opened + 1] = p end

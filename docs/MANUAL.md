@@ -3330,6 +3330,7 @@ Each task of the [tasking station](#tasking-station-ocs) is a trigger zone (circ
 
 - **Counting:** every 2 seconds the mission script counts the living ground units and statics of each side inside each task zone. That gives the "three enemy ground targets reported" in the briefing, the damage count on "task complete" and the "no further targets" call. SEAD also counts the enemy SAM sites the app knows. Units of both sides in a zone are counted separately, so a task zone over a front line works for both sides.
 - **Completion** is the pilot's report. DCS Theatre Control does not decide whether a task was done, it only sets the `doneflag`.
+- **Moving a task area at runtime:** a mission or game-master script can call `DCSTC.setTaskPosition("CAS", "Alpha", side, x, z, radius)` (side 1 red, 2 blue, `nil` any; radius optional, metres; x/z map coordinates like `trigger.misc.getZone`). It returns `true` when the task was found. Pilots get the new position from the next tasking on.
 
 #### Options for this mission only
 

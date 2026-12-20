@@ -1719,6 +1719,17 @@ local function start()
       A._tasks[#A._tasks + 1] = t
     end
   end
+  -- #66 (Skydogs PM 20.12.): official way for a mission/Gamemaster script to move a task area at runtime instead of writing DCSTC._tasks:
+  -- DCSTC.setTaskPosition("CAS", "Alpha", side, x, z[, radius]); side 1/2 = that side's zone only, nil/0 = any; true = moved, false = no such task.
+  A.setTaskPosition = function(ty, name, side, x, z, r)
+    for _, t in ipairs(A._tasks) do
+      if t.ty == tostring(ty or ""):upper() and t.name:lower() == tostring(name or ""):lower() and (not side or side == 0 or t.side == side) and tonumber(x) and tonumber(z) then
+        t.x, t.z, t.r = tonumber(x), tonumber(z), tonumber(r) or t.r
+        return true
+      end
+    end
+    return false
+  end
   HAS.ocs = function(side) for _, t in ipairs(A._tasks) do if t.side == 0 or t.side == side then return true end end end   -- F10 Tasking group, like the wheel (Wheel.Ocs)
   A._tcount = function(o, side)   -- #66: a living ground unit or static of `side` counts for every task zone it is in
     local ok, life = pcall(function() return o:isExist() and o:getLife() end)
