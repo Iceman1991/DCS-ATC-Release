@@ -3203,7 +3203,7 @@ A flight plan tells ATC your whole route, so "request clearance" is enough and t
 - `"level": { "below": 100 }` (or `"level": "below 100"`): the VFR clearance says "maintain at or below 10000".
 - `"say": ["R61", "dogbone north"]`: short names for the radio. With "flight plan" anywhere in the call they pick the plan: "request clearance to R61, flight plan" or "request clearance, flight plan dogbone north".
 - `"squawk": "4216"`, `"mode1": "23"`: IFF codes for this plan. The clearance then gives these instead of a random code: "squawk mode one two three, mode three four two one six" (without `"mode1"` just "squawk four two one six"). Mode 3: four digits 0-7, not 7500/7600/7700; Mode 1: two digits, 0-7 then 0-3. Every aircraft that gets the plan gets the same codes. The readback "squawk mode one 2 3, mode three 4 2 1 6" counts as correct.
-  Codes per aircraft with a shared plan go under `"callsigns"` (or in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; they win over the plan's codes.
+  Codes per aircraft with a shared plan go under `"callsigns"` (or in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; they win over the plan's codes. Without a plan (`"plan": ""` or left out) only the codes count: `"Viking 1-1": { "plan": "", "squawk": "6101", "mode1": "21" }` gives any clearance of that aircraft these codes, with or without a flight plan.
 - `"tankers"` is optional and only noted for now; a tanker track needs no place in the route. If you write it into the route outside the handover block, it must be a known point.
 - `BTY.APEX` at the end: recovery from the chart of the `to` airfield (charts.jsonc `routes`), with `BTY` as its transition.
 
@@ -3331,6 +3331,7 @@ Each task of the [tasking station](#tasking-station-ocs) is a trigger zone (circ
 - **Counting:** every 2 seconds the mission script counts the living ground units and statics of each side inside each task zone. That gives the "three enemy ground targets reported" in the briefing, the damage count on "task complete" and the "no further targets" call. SEAD also counts the enemy SAM sites the app knows. Units of both sides in a zone are counted separately, so a task zone over a front line works for both sides.
 - **Completion** is the pilot's report. DCS Theatre Control does not decide whether a task was done, it only sets the `doneflag`.
 - **Moving a task area at runtime:** a mission or game-master script can call `DCSTC.setTaskPosition("CAS", "Alpha", side, x, z, radius)` (side 1 red, 2 blue, `nil` any; radius optional, metres; x/z map coordinates like `trigger.misc.getZone`). It returns `true` when the task was found. Pilots get the new position from the next tasking on.
+- **Reusing a completed task:** switch its `flag` to 0 for at least 5 seconds and back to 1 (for example after moving it and spawning new targets). The task is then open again for everyone. Reset the `doneflag` yourself if your triggers use it. The mission reports its tasks every 2 seconds, so a shorter switch can go unnoticed.
 
 #### Options for this mission only
 

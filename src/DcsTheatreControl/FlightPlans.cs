@@ -74,7 +74,7 @@ static class FlightPlans
                 if (only == "callsigns" && fc.Count > 0) log($"[ATC] {name}: {fc.Count} callsign(s)");
                 if (only == "points" && fpt.Count > 0) log($"[ATC] {name}: {fpt.Count} point(s)");
             }
-            foreach (var (k, v) in c) if (Find(p.Concat(missionPlans), v.Split('|')[0]) == null) log($"[ATC] callsign \"{k}\": flight plan \"{v.Split('|')[0]}\" not found (neither a plan name nor one of its \"say\" names)");
+            foreach (var (k, v) in c) if (v.Split('|')[0] != "" && Find(p.Concat(missionPlans), v.Split('|')[0]) == null) log($"[ATC] callsign \"{k}\": flight plan \"{v.Split('|')[0]}\" not found (neither a plan name nor one of its \"say\" names)");
             (filePlans, fileCs, filePts) = (p, c, pt);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -142,7 +142,7 @@ static class FlightPlans
             else if (top.Name.Equals("callsigns", StringComparison.OrdinalIgnoreCase) && top.Value.ValueKind == JsonValueKind.Object)
                 foreach (var e in top.Value.EnumerateObject())
                     if (e.Value.ValueKind == JsonValueKind.String) cs[e.Name.Trim()] = e.Value.GetString()!.Trim();
-                    else if (e.Value.ValueKind == JsonValueKind.Object && S(e.Value, "plan") is { Length: > 0 } pn)   // #99 (LtJaeger): { "plan": "...", "squawk": "4216", "mode1": "23" }, codes per callsign
+                    else if (e.Value.ValueKind == JsonValueKind.Object && S(e.Value, "plan") is var pn && (pn != "" || S(e.Value, "squawk") != "" || S(e.Value, "mode1") != ""))   // #99 (LtJaeger): { "plan": "...", "squawk": "4216", "mode1": "23" }, codes per callsign; 21.12.: "plan": "" = only the codes, no plan
                     {
                         var (csq, cm1) = (S(e.Value, "squawk"), S(e.Value, "mode1"));
                         if (csq != "" && !Regex.IsMatch(csq, "^[0-7]{4}$") || csq is "7500" or "7600" or "7700") { bad.Add($"callsign \"{e.Name}\": squawk \"{csq}\" (four digits 0-7, not 7500/7600/7700), ignored"); csq = ""; }
@@ -158,7 +158,7 @@ static class FlightPlans
                     else bad.Add($"point \"{e.Name}\": not \"36°48.0'N 116°44.9'W\" or [x, z], ignored");
             else bad.Add($"unknown key \"{top.Name}\" (callsigns, flightplans, points), ignored");
         }
-        foreach (var (k, v) in cs.ToList()) if (Find(plans, v.Split('|')[0]) == null) bad.Add($"callsign \"{k}\": flight plan \"{v.Split('|')[0]}\" {NotIn}");
+        foreach (var (k, v) in cs.ToList()) if (v.Split('|')[0] != "" && Find(plans, v.Split('|')[0]) == null) bad.Add($"callsign \"{k}\": flight plan \"{v.Split('|')[0]}\" {NotIn}");
         return (plans, cs, bad, pts);
     }
 
@@ -190,6 +190,22 @@ static class FlightPlans
                 if (Tower.SameCallsign(k, callsign) && Find(AllPlans, part[0]) is { } p) return p with { Squawk = Code("squawk") ?? p.Squawk, Mode1 = Code("mode1") ?? p.Mode1 };
             }
         return null;
+    }
+
+    /// #99 (LtJaeger 2026-12-21): IFF codes of a callsign (mission first), also without a plan ("plan": ""); the plan's codes when the entry has none.
+    public static (string? Squawk, string? Mode1) Codes(string callsign)
+    {
+        foreach (var map in new[] { missionCs, fileCs })
+            foreach (var (k, v) in map)
+                if (Tower.SameCallsign(k, callsign))
+                {
+                    var part = v.Split('|');
+                    string? Code(string c) => part.Skip(1).FirstOrDefault(x => x.StartsWith(c + "="))?[(c.Length + 1)..];
+                    var p = part[0] != "" ? Find(AllPlans, part[0]) : null;
+                    if (p == null && part.Length == 1) continue;
+                    return (Code("squawk") ?? p?.Squawk, Code("mode1") ?? p?.Mode1);
+                }
+        return (null, null);
     }
 
     /// Plan by its name or, #79 (LtJaeger 2026-12-13: "RAIDER-1": "Gate 1 DREAM"), by one of its "say" names; plan names first.

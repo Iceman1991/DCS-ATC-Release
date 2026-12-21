@@ -3205,7 +3205,7 @@ Ein Flugplan sagt der Flugsicherung deine ganze Route, dann reicht „request cl
 - `"level": { "below": 100 }` (oder `"level": "below 100"`): die VFR-Freigabe sagt „maintain at or below 10000“.
 - `"say": ["R61", "dogbone north"]`: Kurznamen für den Funk. Mit „flight plan“ irgendwo im Ruf wählen sie den Plan: „request clearance to R61, flight plan“ oder „request clearance, flight plan dogbone north“.
 - `"squawk": "4216"`, `"mode1": "23"`: IFF-Codes für diesen Plan. Die Freigabe nennt dann diese statt eines zufälligen Codes: „squawk mode one two three, mode three four two one six“ (ohne `"mode1"` nur „squawk four two one six“). Mode 3: vier Ziffern 0-7, nicht 7500/7600/7700; Mode 1: zwei Ziffern, 0-7 und 0-3. Jedes Flugzeug, das den Plan bekommt, bekommt dieselben Codes. Die Rücklesung „squawk mode one 2 3, mode three 4 2 1 6“ gilt als korrekt.
-  Codes je Flugzeug bei gemeinsamem Plan stehen unter `"callsigns"` (oder in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; sie gewinnen gegen die Codes des Plans.
+  Codes je Flugzeug bei gemeinsamem Plan stehen unter `"callsigns"` (oder in `preplanned.jsonc`): `"Spear 6-1": { "plan": "KLSV-DESERT", "squawk": "4216", "mode1": "23" }`; sie gewinnen gegen die Codes des Plans. Ohne Plan (`"plan": ""` oder weggelassen) zählen nur die Codes: `"Viking 1-1": { "plan": "", "squawk": "6101", "mode1": "21" }` gibt jeder Freigabe dieses Flugzeugs diese Codes, mit oder ohne Flugplan.
 - `"tankers"` ist optional und wird vorerst nur vermerkt; eine Tankerstrecke braucht keinen Platz in der Route. Steht sie außerhalb des Übergabeblocks in der Route, muss sie ein bekannter Punkt sein.
 - `BTY.APEX` am Ende: Recovery aus der Karte des `to`-Platzes (charts.jsonc `routes`), mit `BTY` als Übergang.
 
@@ -3333,6 +3333,7 @@ Jeder Auftrag der [Auftragsstation](#auftragsstation-ocs) ist eine Triggerzone (
 - **Zählen:** alle 2 Sekunden zählt das Missionsskript die lebenden Bodeneinheiten und Statics jeder Seite in jeder Auftragszone. Daraus kommen das „three enemy ground targets reported“ im Briefing, die Wirkungszahl bei „task complete“ und der Hinweis „no further targets“. Bei SEAD zählen zusätzlich die feindlichen SAM-Stellungen, die die App kennt. Einheiten beider Seiten in einer Zone werden getrennt gezählt, eine Auftragszone über einer Frontlinie funktioniert also für beide Seiten.
 - **Erledigt** ist ein Auftrag durch die Meldung des Piloten. DCS Theatre Control entscheidet nicht, ob er erfüllt wurde, es setzt nur das `doneflag`.
 - **Auftragsgebiet zur Laufzeit verschieben:** Ein Missions- oder Spielleiter-Skript kann `DCSTC.setTaskPosition("CAS", "Alpha", side, x, z, radius)` aufrufen (side 1 rot, 2 blau, `nil` beliebig; Radius optional, Meter; x/z Kartenkoordinaten wie bei `trigger.misc.getZone`). Es gibt `true` zurück, wenn der Auftrag gefunden wurde. Piloten bekommen ab der nächsten Auftragsvergabe die neue Position.
+- **Erledigten Auftrag wiederverwenden:** sein `flag` für mindestens 5 Sekunden auf 0 und dann wieder auf 1 setzen (etwa nach dem Verschieben und neuen Zielen). Dann ist der Auftrag für alle wieder offen. Das `doneflag` setzt du selbst zurück, wenn deine Trigger es nutzen. Die Mission meldet ihre Aufträge alle 2 Sekunden, ein kürzeres Aus kann daher untergehen.
 
 #### Optionen nur für diese Mission
 

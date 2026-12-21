@@ -266,7 +266,7 @@ static partial class Program
         Warbirds.Cry = cry;
         Warbirds.Ground = gnd;
         foreach (var (es, el) in stn) Ops.NameStations(el, es, Tower.All);
-        (Ops.Stations, Ops.NoAlt, Ops.Sams, Ops.MissionWz, Ops.Tasks) = (stn, noAlt, sams, wzs, tasks);
+        (Ops.Stations, Ops.NoAlt, Ops.Sams, Ops.MissionWz) = (stn, noAlt, sams, wzs); Ops.SetTasks(tasks);   // #66: SetTasks reopens a completed task switched off and on
         Ops.OcsFreq = Cfg.Frequencies.GetValueOrDefault("OCS", 258.5);   // #66: also from DCSTC_CONFIG
         WriteGciPage();
         Ops.Detected = det;

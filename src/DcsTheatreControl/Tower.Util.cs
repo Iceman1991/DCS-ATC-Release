@@ -391,6 +391,8 @@ public partial class Tower
         s = Regex.Replace(s, @"(?<=\brequest +)(?:bog(?:ey|ie|i|y) ?(?:dobe|tope|dop)|book it up)\b", "bogey dope");   // Issue #49 (log 2026-11-30): "bogidobe", "bogi tope", "book it up" after "request" as transcribed
         s = Regex.Replace(s, @"\bbandit dope\b", "bogey dope");
         s = Regex.Replace(s, @"\bflat ?panels?\b", "flight plan");   // #79 (LtJaeger 2026-12-13): "flight plan" as transcribed   // 1944: "request bandit dope" = bogey dope
+        s = Regex.Replace(s, @"\b(three|3) +legs?(?= +range\b)", "$1 lakes");   // #97 (LtJaeger diag 2026-12-21): "three lakes range" heard as "three legs range"
+        s = Regex.Replace(s, @"\bwire ?fighter\b", "via fighter");   // #97: "via fighter" (FYTTR) heard as "wirefighter"
         s = Regex.Replace(s, @"\bclear(?= +(?:to|the|for) +(?:land|take ?off)\b)", "cleared");   // #23: readback "clear to land"/"clear the land" as transcribed
         return string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                  .Select(w => Words.TryGetValue(w, out var d) ? d : w));

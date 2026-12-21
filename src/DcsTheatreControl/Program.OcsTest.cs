@@ -95,6 +95,13 @@ static partial class Program
             var co = oa.OnTranscript("OCS", "Bossman, Hawg 1-1, checking out", hawg, air, fields, 2020);
             var after = oa.Tick(hawg with { Tel = At(50 * NM, 0) }, air, 2021);
             Chk(Txt(co) == "Hawg one one, Bossman, copy checking out. Good day." && !oa.OcsIn && after.Count == 0, "#66 checking out: " + Txt(co));
+            // Skydogs PM 20.12.: the completed CAS Alpha stays closed while it stays on; switched off and on again by the mission it is open again
+            var oc = new Ops(); var hawg3 = hawg with { Callsign = "Hawg 1-3" };
+            Ops.SetTasks(Ops.Tasks.ToList()); var still = oc.OnTranscript("OCS", "Bossman, Hawg 1-3, request CAS tasking", hawg3 with { Tel = At(40 * NM, 0) }, air, fields, 2030);
+            Ops.SetTasks(Ops.Tasks.Select(t => t.Label == "CAS Alpha" ? t with { On = false } : t).ToList());
+            Ops.SetTasks(Ops.Tasks.Select(t => t.Label == "CAS Alpha" ? t with { On = true, Red = 2 } : t).ToList());
+            var reopen = oc.OnTranscript("OCS", "Bossman, Hawg 1-3, request CAS tasking", hawg3 with { Tel = At(40 * NM, 0) }, air, fields, 2040);
+            Chk(!Txt(still).Contains("tasking CAS Alpha") && Txt(reopen).StartsWith("Hawg one three, Bossman, tasking CAS Alpha."), "#66 erledigter Auftrag nach Aus/An wieder offen: " + Txt(still) + " / " + Txt(reopen));
             // no task zone in the mission: no OCS role
             Ops.Tasks = new();
             Chk(Ops.RoleOf("bossman enfield 1 1 request tasking") == null && Ops.RoleOf("enfield 1 1 request tasking") == null, "#66 ohne Aufgabenzone keine OCS-Rolle");

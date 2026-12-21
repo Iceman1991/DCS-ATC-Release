@@ -247,5 +247,13 @@ partial class Ops
     }
 
     /// Program (new mission): completed tasks and assignments of the old mission are gone.
+    /// New task list from the mission (every O block). Skydogs PM 20.12.: a completed task that the mission switches off and on again (activation flag) is open again,
+    /// so a game master can reuse one task zone during a mission (move it with DCSTC.setTaskPosition, new targets, flag on).
+    internal static void SetTasks(List<OcsTask> next)
+    {
+        foreach (var t in next.Where(t => t.On && Tasks.Any(o => o.Label == t.Label && o.Side == t.Side && !o.On)))
+            foreach (var k in taskDone.Keys.Where(k => k.EndsWith("|" + t.Label) && (t.Side == 0 || k.StartsWith(t.Side + "|"))).ToList()) taskDone.Remove(k);
+        Tasks = next;
+    }
     internal static void OcsNewMission() { taskDone.Clear(); ocsAll.Clear(); ocsEpoch++; }
 }

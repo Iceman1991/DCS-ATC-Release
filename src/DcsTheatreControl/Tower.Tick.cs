@@ -983,11 +983,14 @@ public partial class Tower
     /// A90: code once per flight (digits 0-7, not 1200/7500/7600/7700), unchanged afterwards.
     string TakeSquawk()
     {
-        Squawk ??= fplan?.Plan.Squawk;   // #99: the flight plan's code
+        Squawk ??= fplan?.Plan.Squawk ?? FlightPlans.Codes(callsign).Squawk;   // #99: the flight plan's code, else the callsign's (preplanned.jsonc, also without a plan)
         while (Squawk == null || Squawk is "1200" or "7500" or "7600" or "7700")
             Squawk = string.Concat(Enumerable.Range(0, 4).Select(_ => (char)('0' + Random.Shared.Next(0, 8))));
         return Squawk;
     }
+
+    /// #99: code as spoken, with Mode 1 first when the plan or the callsign has one ("mode one two one, mode three six one zero one").
+    string SqSay() => (fplan?.Plan.Mode1 ?? FlightPlans.Codes(callsign).Mode1) is { } m1 ? $"mode one {Digits(m1)}, mode three {Digits(TakeSquawk())}" : Digits(TakeSquawk());
 
     /// "squawk VFR, " only en route after a code was assigned (releases it); IFR keeps the code.
     string SquawkVfr()
@@ -1000,7 +1003,7 @@ public partial class Tower
     /// R128 + FI1: code for the identification; with IffCheck and a transponder "and ident", identification then waits for the ident (at most 20 s).
     string SqId(double now)
     {
-        var s = $"squawk {Digits(TakeSquawk())}";
+        var s = $"squawk {SqSay()}";
         (identWant, idRetry) = (IffCheck && Iff != null, false);
         idAt = now + (identWant ? 20 : 6);
         return identWant ? s + " and ident" : s;

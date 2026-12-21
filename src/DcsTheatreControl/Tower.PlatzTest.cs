@@ -360,9 +360,12 @@ public partial class Tower
             Tower Blue() { var w = Hold(); w.Side = 2; return w; }
             var r73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Three Lakes Range, tiki departure", G0(), none, 10);
             var h73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Tonopah, tiki departure", G0(), none, 10);
+            var l97 = Blue().OnTranscript("Kutaisi Ground, Enfield 11. Request clearance, three legs range via tiki", G0(), none, 10);   // #97 (LtJaeger diag 20261221-1147): "lakes" heard as "legs"
+            var n97 = Normalize("Request clearance, Three Lakes Range, Wirefighter.");
             (k.Side, Tower.All, Ops.Ranges) = (sdSv, allSv2, rgSv2);
             Chk(r73.Any(m => m.Text.Contains("cleared to Three Lakes Range via the Tiki departure")) && h73.Any(m => m.Text.Contains("unable clearance to Tonopah Test Range")),
                 "#73: Range-Wort ist kein Flugplatzname: " + J(r73) + " / " + J(h73));
+            Chk(l97.Any(m => m.Text.Contains("cleared to Three Lakes Range via the Tiki departure")) && n97.EndsWith("lakes range via fighter"), "#97 three legs range / wirefighter: " + J(l97) + " / " + n97);
             // #73: the chart has FYTTR and FYTTR FIVE: the longer name wins, "fyttr departure" still takes FYTTR
             k.Departures["FYTTR"] = new("FYTTR", new[] { "25" }, "", new[] { ("ALPHA", pa.X, pa.Z, 0.0, "", 0.0) }, null, false);
             k.Departures["FYTTR FIVE"] = new("FYTTR FIVE", new[] { "25" }, "", new[] { ("BRAVO", pb.X, pb.Z, 0.0, "", 0.0) }, null, true);

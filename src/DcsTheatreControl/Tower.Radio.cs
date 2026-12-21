@@ -453,7 +453,7 @@ public partial class Tower
                     Phase = Phase.Away; handedOff = true; Following = false;
                     popM = Dist(t.X, t.Z, CX, CZ) + 5 * NM;   // already far out: do not hand over on the very next tick
                     if (!known && fresh) { idFf = false; popDf = df; return Say($"{hdr}, {SqId(now)}.", "Approach"); }   // R219/R128: first the code, "radar contact" and clearance after observing (tick)
-                    return Say($"{hdr}, {(fresh ? $"squawk {Digits(TakeSquawk())}, " : "")}" + (known ? PopClr(t, df) : $"radar contact, {Where(t)}. {Cap(PopClr(t, df))}"), "Approach");
+                    return Say($"{hdr}, {(fresh ? $"squawk {SqSay()}, " : "")}" + (known ? PopClr(t, df) : $"radar contact, {Where(t)}. {Cap(PopClr(t, df))}"), "Approach");
                 }
                 var dpq = DepOf(n, !vfr);   // forum Lt_Jaeger 2026-12-01: this is the IFR clearance, the "ifr": true variant; #40 (log Nellis: "request clearance, Dream"): charts.jsonc departure named in the clearance request is kept for the takeoff clearance
                 if (dpq != null && !dpq.Rwy.Contains(rw))
@@ -463,7 +463,7 @@ public partial class Tower
                 {
                     vfrDep = dpq != null;
                     var (vto, vlast, vhl) = (toRange?.Name ?? df?.Name.Replace('-', ' '), dpq?.Pts.LastOrDefault(p => !Airfield.Silent(p.Fix) && p.Cross != "hdg").Fix, dpq != null ? HdgTxt(dpq) : "");
-                    return Say($"{hdr}, {rwAck}cleared VFR departure{(vto != null ? " to " + vto : "")}{(dpq != null ? $" via the {Airfield.SayName(dpq.Name)} departure" : "")}, {(vhl != "" ? vhl + ", " : "")}{(vlast != null ? $"radar service until {Airfield.SayLimit(vlast)}, " : "")}squawk {Digits(TakeSquawk())}.");
+                    return Say($"{hdr}, {rwAck}cleared VFR departure{(vto != null ? " to " + vto : "")}{(dpq != null ? $" via the {Airfield.SayName(dpq.Name)} departure" : "")}, {(vhl != "" ? vhl + ", " : "")}{(vlast != null ? $"radar service until {Airfield.SayLimit(vlast)}, " : "")}squawk {SqSay()}.");
                 }
                 vfrDep = false;
                 if (dpq != null && dpq.Pts.Where(p => p.Cross is "at or above" or "between").Select(p => p.Ft).DefaultIfEmpty(0).Max() is var need && need > depFt)   // #31 (log Nellis): cleared altitude not below what the departure requires
@@ -474,7 +474,7 @@ public partial class Tower
                 return Say($"{hdr}, {rwAck}cleared " + (lim != null && dpq != null ? $"to {lim} via the {Airfield.SayName(dpq.Name)} departure, {hl}" :
                            $"{(toRange != null ? $"to {toRange.Name}" : dest != null ? $"to {dest.Name.Replace('-', ' ')} airport" : $"out of {Zone}")} via radar vectors, " +
                            $"after departure {(dpq != null ? $"fly the {Airfield.SayName(dpq.Name)} departure" : "fly runway heading")}, {hl}") + $"climb and maintain {AltNum(depFt)}, {(cruiseFt > depFt ? $"expect {AltNum(cruiseFt)} ten minutes after departure, " : "")}" +
-                           $"{(F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}")}, squawk {Digits(TakeSquawk())}.");   // own departure frequency (AirfieldFrequencies): the one in the clearance
+                           $"{(F.Own.ContainsKey("Departure") ? $"departure frequency {FreqSay(FreqOf(F, "Departure"))}" : $"departure {Contact("Approach")}")}, squawk {SqSay()}.");   // own departure frequency (AirfieldFrequencies): the one in the clearance
             }
 
             case "alternate":   // N40: new IFR destination in the air, Departure leads there (handover at 15 NM to its Approach, R43)
@@ -513,7 +513,7 @@ public partial class Tower
                 var go = TaxiOut(home, rw, RwSay(rw), IsHeli);   // R347: helicopter air taxi (FAA JO 7110.65 3-11-1); K29: named holding point from the chart
                 taxiSaid = go + hx;
                 return Say($"{hdr}, {rwAck}{(first && StartReq(n) ? "start up approved, " : "")}{go}{hx}{(hp != null ? ", " + hp : "")}" +
-                           $"{(first && !AtisHeard(n) ? $", {Wind(t)}, {Qnh(t)}.{AtisNote(n)}" : ".")}{(depClr || Warbird ? "" : $" Squawk {Digits(TakeSquawk())}.")}" +
+                           $"{(first && !AtisHeard(n) ? $", {Wind(t)}, {Qnh(t)}.{AtisNote(n)}" : ".")}{(depClr || Warbird ? "" : $" Squawk {SqSay()}.")}" +
                            (SameFreq("Tower") ? $" Hold short runway {RwSay(rw)}, report ready for departure." : $" Hold short runway {RwSay(rw)}, contact {Contact("Tower")} when ready for departure.") + TaxiNote(home, rw));   // R104: no change to the same frequency
             }
 
@@ -583,7 +583,7 @@ public partial class Tower
                 Following = true;
                 if (Phase is Phase.ClearedTakeoff or Phase.Departing) { Phase = Phase.Away; nav = null; handedOff = true; }   // A51: counts as check-in like "airborne", otherwise tick signs off at the zone edge anyway
                 if (Squawk == null && t != null && Phase == Phase.Away && !OnGround(t)) { idFf = true; return Say($"{hdr}, {SqId(now)}.", "Approach"); }   // R128: first the code, "radar contact" after observing (tick)
-                return Say($"{hdr}, {(Squawk == null ? $"squawk {Digits(TakeSquawk())}, " : "")}{FfRc(t)}", "Approach");
+                return Say($"{hdr}, {(Squawk == null ? $"squawk {SqSay()}, " : "")}{FfRc(t)}", "Approach");
 
             case "ffoff":
             {

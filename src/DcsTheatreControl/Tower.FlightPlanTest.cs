@@ -153,8 +153,15 @@ public partial class Tower
             var (_, qcs, qcb, _) = FlightPlans.Load("""{ "callsigns": { "A-1": { "plan": "X", "squawk": "9999" }, "B-1": { "squawk": "1234" } }, "flightplans": { "X": { "from": "Kutaisi", "route": "BTY" } } }""");
             FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "callsigns": { "Enfield 1-1": { "plan": "SHARED", "squawk": "5301", "mode1": "12" }, "Enfield 1-2": "SHARED" }, "flightplans": { "SHARED": { "from": "Kutaisi", "route": "BTY", "squawk": "4000" } } }""").RootElement);
             var (c11, c12) = (FlightPlans.ForCallsign("Enfield 1-1"), FlightPlans.ForCallsign("Enfield 1-2"));
-            Chk(c11 is { Name: "SHARED", Squawk: "5301", Mode1: "12" } && c12 is { Squawk: "4000", Mode1: null } && qcb.Count == 2 && qcs.Count == 1,
+            Chk(c11 is { Name: "SHARED", Squawk: "5301", Mode1: "12" } && c12 is { Squawk: "4000", Mode1: null } && qcb.Count == 1 && qcs.Count == 2,
                 $"#99 Codes je Rufzeichen: {c11?.Squawk}/{c11?.Mode1}, {c12?.Squawk} / " + string.Join(" | ", qcb));
+            // #99 (LtJaeger 2026-12-21): only callsign and codes ("plan": ""), no plan: the normal clearance uses the codes, no "not found" error
+            var (_, ocs, obad, _) = FlightPlans.Load("""{ "callsigns": { "VIKING 1-1": { "plan": "", "squawk": "6101", "mode1": "21" }, "TRIDENT 5-1": { "plan": "", "squawk": "6501", "mode1": "" } } }""");
+            FlightPlans.SetMission(System.Text.Json.JsonDocument.Parse("""{ "callsigns": { "Enfield 1-1": { "plan": "", "squawk": "6101", "mode1": "21" } } }""").RootElement);
+            var wo = Hold();
+            var ro = wo.OnTranscript("Kutaisi Ground, Enfield 11, request IFR clearance to Senaki", G0(), none, 10);
+            Chk(obad.Count == 0 && ocs.Count == 2 && FlightPlans.ForCallsign("Enfield 1-1") == null && wo.Squawk == "6101" && ro.Any(m => m.Text.Contains("mode one two one, mode three six one zero one")),
+                "#99 nur Rufzeichen und Codes: " + string.Join(" | ", obad) + " / " + J(ro));
         }
         finally { All = all0; FlightPlans.SetMission(null); FlightPlans.Active.Clear(); FlightPlans.Returning.Clear(); }
         if (err.Count > 0) throw new Exception("Flugpläne: " + string.Join(" / ", err));
