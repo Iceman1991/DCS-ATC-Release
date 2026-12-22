@@ -377,7 +377,7 @@ public partial class Tower
         // Monitor altitude in the control zone (not VFR departure: over 500 ft the Tower has already handed over to Approach, forum log 0.9.4)
         bool ifrDep = Phase == Phase.Departing && depClr;   // R7: IFR departure against the cleared altitude, not against the pattern/zone altitude
         if ((Phase is Phase.Entering or Phase.Initial or Phase.Pattern && option != "low pass" && !sfo || ifrDep) && IndFt(t) > (ifrDep ? depFt : MaxFt) + 400 && t.Vs > -2.5 &&   // A47: low pass from outside; R204: SFO from high key
-            Dist(t.X, t.Z, CX, CZ) < CtrM && now - lastAltWarn > 90 && now - lastVecSaid > 30 && now - handoffAt > 60)   // after handoff (with descent) allow 60 s
+            Dist(t.X, t.Z, CX, CZ) < CtrM && now - lastAltWarn > 90 && now - lastVecSaid > 30 && now - handoffAt > 60 && !(rtbAt == handoffAt && towerDue))   // #100: VFR RTB without altitude, the Tower gives the pattern altitude   // after handoff (with descent) allow 60 s
         {
             lastAltWarn = now;
             return Say(ifrDep ? $"{c}, check altitude, maintain {AltNum(depFt)}." : $"{c}, check altitude, pattern altitude {Alt(PatternFt)}.");
@@ -433,7 +433,8 @@ public partial class Tower
 
         // Reporting obligation: handed over, but not reported to the Tower: after 60 s or 5 NM before the airfield once Approach "contact Tower now" (landing clearance only on report, otherwise go around)
         // shared map frequency (K2): no frequency change, so no "contact Tower now" (there "report initial/overhead" and the landing report apply)
-        if (!ground && towerDue && !towerNag && Phase == Phase.Entering && Math.Abs(FreqOf(F, "Tower") - FreqOf(F, "Approach")) >= 0.005 && !(entry != null && navName == CrpSay(entry) && nav is { } rp && Dist(t.X, t.Z, rp.X, rp.Z) > 2 * NM) && (now - handoffAt > 60 || now - handoffAt > 20 && Dist(t.X, t.Z, CX, CZ) < 5 * NM))
+        if (!ground && towerDue && !towerNag && Phase == Phase.Entering && Math.Abs(FreqOf(F, "Tower") - FreqOf(F, "Approach")) >= 0.005 && !(entry != null && navName == CrpSay(entry) && nav is { } rp && Dist(t.X, t.Z, rp.X, rp.Z) > 2 * NM) && (now - handoffAt > 60 || now - handoffAt > 20 && Dist(t.X, t.Z, CX, CZ) < 5 * NM)
+            && !(rtbAt == handoffAt && Dist(t.X, t.Z, CX, CZ) > 10 * NM))   // #100: VFR RTB "contact Tower 10 miles prior": only then
         {
             towerNag = true;
             return Say($"{c}, contact {F.StationOf("Tower")} now, {FreqSay(FreqOf(F, "Tower"))}.", "Approach");
@@ -521,7 +522,7 @@ public partial class Tower
                 return Say($"{c}, no clearance to join, remain outside the pattern, say intentions.");
             }
             if (navName == "six mile final" && (d < 1.5 * NM || OnFinal(t.X, t.Z, t.Hdg, t.Agl, rw, 7 * NM))) nav = null;
-            else if (!holding && Phase != Phase.ClearedLand && leaveAt < 0 && now - lastVector > 45 && d > 1.5 * NM &&
+            else if (!holding && Phase != Phase.ClearedLand && leaveAt < 0 && now - lastVector > 45 && d > 1.5 * NM && !(rtbAt == handoffAt && Phase == Phase.Entering) &&   // #100: VFR RTB navigates itself
                      (DRt is { } dq && depAt < dq.Pts.Length ? OffRoute(t, dq) && HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, goal.X, goal.Z)) > 15 : HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, goal.X, goal.Z)) > 30) &&   // #57: chart departure only when more than 4 NM off the route (#79 Lt_Jaeger: and not already heading for the point, no repeat every 45 s), otherwise 30 degrees
                      !(Phase is Phase.ClearedTakeoff or Phase.Departing && (Dist(t.X, t.Z, CX, CZ) < 2 * NM || handedOff)))   // Reporting obligation #8: handed over, no check-in yet: Departure does not vector; landing clearance (e.g. emergency on the way to the initial), A13 after "say intentions": no heading any more
             {

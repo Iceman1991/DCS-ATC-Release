@@ -687,7 +687,9 @@ static partial class Program
         // #79 (Lt_Jaeger, diagnostics 2026-12-13 22:26): handed over at the plan's marker, then back on a frequency that also serves the plan's destination (Nellis Control 385.4 = Creech Approach too):
         // the destination of the plan, not the nearest airfield on that frequency (vectors to Creech instead of the Nellis recovery)
         if (tel != null && !Tower.OnGround(tel) && (FlightPlans.ReturnField(Fields, p.Active?.Callsign ?? p.Callsign) ?? FlightPlans.ReturnField(Fields, p.Callsign)) is { } rf && Ok(rf) && (tuned.Contains(rf) || tuned.Count == 0 && p.Active?.F == rf)) { p.Fresh = null; return TowerFor(p, rf); }
-        if (tuned.Count > 0) return p.Fresh is { } fr && tuned.Contains(fr) ? TowerFor(p, fr) : run && tuned.Contains(p.Active!.F) ? p.Active! : TowerFor(p, Near(tuned)!);
+        // #97 (Lt_Jaeger diag 20261221-1526): airborne on a frequency of several fields (Nellis Control 385.4 = Creech too), not in a running flow there: the field he departed from, not the nearest
+        var home = tel != null && !Tower.OnGround(tel) && tuned.Count > 1 ? tuned.FirstOrDefault(f => f.Name == p.DepField) : null;
+        if (tuned.Count > 0) return p.Fresh is { } fr && tuned.Contains(fr) ? TowerFor(p, fr) : run && tuned.Contains(p.Active!.F) ? p.Active! : TowerFor(p, home ?? Near(tuned)!);
         if (run) return p.Active!;
         return Near(Fields.Where(Ok)) is { } nf ? TowerFor(p, nf) : null;
 

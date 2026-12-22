@@ -360,6 +360,15 @@ public partial class Tower
             Tower Blue() { var w = Hold(); w.Side = 2; return w; }
             var r73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Three Lakes Range, tiki departure", G0(), none, 10);
             var h73 = Blue().OnTranscript("Kutaisi Ground, Enfield 11, request clearance to Tonopah, tiki departure", G0(), none, 10);
+            {   // #97 (Lt_Jaeger diag 20261221-1526): the frequency prefix with the own station name ("Nellis Ground: Taxi via Foxtrot Alpha, hold short 03, Trident 5-1") is no call-up:
+                // the taxi readback stays silent instead of repeating the whole taxi clearance
+                var pk = new Telemetry(k.Elev, 0, 0, 0, -284246.6, 683966.5, 0, 0, 760);
+                var tx = new Tower(k, "Trident 5-1"); tx.Tick(pk, none, 0);
+                var a97 = tx.OnTranscript("Kutaisi Ground, Trident 5-1, request taxi", pk, none, 1);
+                var b97 = tx.OnTranscript("Kutaisi Ground: Taxi via November Delta, Hold short 25, Trident 5-1.", pk, none, 30);
+                var c97 = tx.OnTranscript("Kutaisi Ground: Kutaisi Ground, Trident 5-1, request taxi", pk, none, 60);
+                Chk(a97.Count == 1 && b97.Count == 0 && c97.Count == 1 && tx.Phase == Phase.TaxiOut, "#97 Taxi-Rücklesung mit \"Kutaisi Ground:\" davor still, Anruf bleibt Anruf: " + J(b97) + " / " + J(c97));
+            }
             var l97 = Blue().OnTranscript("Kutaisi Ground, Enfield 11. Request clearance, three legs range via tiki", G0(), none, 10);   // #97 (LtJaeger diag 20261221-1147): "lakes" heard as "legs"
             var n97 = Normalize("Request clearance, Three Lakes Range, Wirefighter.");
             (k.Side, Tower.All, Ops.Ranges) = (sdSv, allSv2, rgSv2);

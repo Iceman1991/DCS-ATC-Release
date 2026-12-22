@@ -266,7 +266,7 @@ partial class Ops
         }
         if (Has(n, "winchester"))   // N36: ammunition empty -> end pass, switch safe
             return new() { R($"{c}, {Ended(post: ", ")}check switches safe, report checking out.") };
-        if (Has(n, "off") || Regex.IsMatch(n, @"\bout$"))   // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 out" = off ("checking out" is handled above)
+        if (Has(n, "off") || Regex.IsMatch(n, @"\bout(?: (?:cold|dry|safe))?$"))   // #97 (Lt_Jaeger diag 21.12.): "Trident 5-1 out cold" too   // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 out" = off ("checking out" is handled above)
         {
             if (hung != null) return new() { R($"{c}, {Ended(post: ", ")}copy {hung}, check switches safe, no further hot passes, report checking out.") };   // R290 (AFI 11-214)
             if (!isHot) { Cold(); return new() { R($"{c}, {OneOf("roger", "copy")}, range is cold.") }; }   // Cold: no longer waits for "cleared hot" (R236); also end of an "in dry"
@@ -2541,8 +2541,8 @@ partial class Ops
               && s237[2].Contains("2 passes, best impact shack. Cleared off") && rgI.Debrief[^1] == "Range Alpha Anflug 2: shack", "R234/R237: " + string.Join(" | ", i234.Concat(s237)));
         // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 IP" after "Report IP" = continue, "Raider 1-1 out" = off (hot: pass ends, cold: range is cold)
         var rgIp = new Ops(); string RgIp(string s, double t = 0) => string.Join(" | ", rgIp.OnTranscript("Range", s, rgMe, air, f, t).Select(x => x.Text));
-        var o80 = new[] { RgIp("Range Alpha, Enfield 1-1, checking in"), RgIp("Enfield 1-1 IP", 1), RgIp("Enfield 1-1 out", 2), RgIp("Enfield 1-1 in hot", 3), RgIp("Enfield 1-1 out", 4), RgIp("Enfield 1-1, checking out", 5) };
-        check(o80[1] == "Enfield one one, continue." && o80[2].Contains("range is cold") && o80[3].Contains("cleared hot") && o80[4].Contains("pass 1") && o80[5].Contains("Cleared off"), "Issue #80: IP / out -> " + string.Join(" | ", o80));
+        var o80 = new[] { RgIp("Range Alpha, Enfield 1-1, checking in"), RgIp("Enfield 1-1 IP", 1), RgIp("Enfield 1-1 out", 2), RgIp("Enfield 1-1 in hot", 3), RgIp("Enfield 1-1 out", 4), RgIp("Enfield 1-1, checking out", 5), RgIp("Range Alpha, Enfield 1-1, checking in", 6), RgIp("Enfield 1-1 in hot", 7), RgIp("Enfield 1-1 out cold", 8) };
+        check(o80[1] == "Enfield one one, continue." && o80[2].Contains("range is cold") && o80[3].Contains("cleared hot") && o80[4].Contains("pass 1") && o80[5].Contains("Cleared off") && o80[8].Contains("pass 1"), "Issue #80: IP / out -> " + string.Join(" | ", o80));
         // A72/R58: salvo = one call with best value; without clearance one "check fire" and one violation line per drop; shot only with clearance, once per pass
         var mr = me with { Tel = me.Tel! with { X = 5 * NM } };   // in the range
         var rg = new Ops();

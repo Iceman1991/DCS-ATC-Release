@@ -170,6 +170,26 @@ static partial class Program
         return new Tx($"{Tower.SpokenCallsign(p.Callsign)}, Channel B set to {to.Name.Replace('-', ' ')} Tower.", "Tower", to.Station, p.Gid, Freqs: new[] { c.Ch[1] }, Side: p.Coalition);
     }
 
+    /// #100: fields of one radar: the same own station names on mhz as via (served for the coalition), else null
+    static List<Airfield>? RadarFields(Airfield via, double mhz, int coalition)
+    {
+        if (via.Own.Count == 0 || StationsOn(via, mhz) is not { Length: > 0 } key) return null;
+        var l = Fields.Where(f => f.Own.Count > 0 && Served(coalition, f) && StationsOn(f, mhz) == key).ToList();
+        return l.Contains(via) ? l : null;
+    }
+
+    /// #100 (rmac7664): a field of the radar named anywhere in the call ("Eifel Control, inbound for landing at Spangdahlem"), or whose route it names; not after "contact",
+    /// the station names themselves do not count ("Nellis Control" names no field)
+    static Airfield? NamedField(string text, List<Airfield> radar, Telemetry? tel)
+    {
+        var n = text.ToLowerInvariant();
+        foreach (var name in radar.SelectMany(f => Airfield.Roles.Select(f.NameOf)).OfType<string>().Distinct().OrderByDescending(x => x.Length))
+            n = Regex.Replace(n, $@"\b{string.Join(@"\W+", Regex.Split(name.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b", " ");
+        n = Regex.Replace(n, "[^a-z ]", " ");
+        var ordered = radar.OrderBy(f => tel == null ? 0 : Dist(tel.X, tel.Z, f.X, f.Z)).ToList();
+        return Tower.ByName(ordered, w => Regex.IsMatch(n, $@"(?<!\bcontact\W+(?:\w+\W+){{0,3}})\b{w}\b")) ?? ordered.FirstOrDefault(f => Tower.NamesRoute(f, text));
+    }
+
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
     /// Discord (Jaeger): several fields with the same own station name on the frequency (Creech Approach "Nellis Control" on the Nellis Approach frequency) = one radar:
@@ -601,6 +621,7 @@ static partial class Program
             Trace("ANFRAGE", $"{src} {p.Callsign} (unit {p.Id}) via {via?.Name ?? "-"} menu {fromMenu} conf {conf:0.00} aktiv {(p.Lead ?? p).Active?.F.Name ?? "-"} {(p.Lead ?? p).Active?.Phase} Pin {(p.Lead ?? p).Pinned?.F.Name ?? "-"}: {text}");
             if (Ops.Disregard(Tower.Normalize(text.Contains(':') ? text[(text.IndexOf(':') + 1)..] : text), p.Callsign)) return;   // #49: "disregard" / "correction" withdraws the last call: no reply, no "say again", for every controller
             tracedReq[p.Unit] = (text, Now());
+            var rawText = text;   // #100: before OwnNames (the station name stands for one of its fields)
             text = OwnNames(text, (p.Lead ?? p).Tel, via, (p.Lead ?? p).Active?.F);   // Discord (Jaeger): "Nellis Control" -> "Creech Approach"
             int colon = text.IndexOf(':');
             string? to = colon > 0 ? text[..colon].Trim() : null;
@@ -739,8 +760,31 @@ static partial class Program
                 if (!distress) { Hostile(p, hf); return; }
                 via = null;
             }
+            bool askField = false;
+            if (via != null && p.CalledOn > 0 && !fromMenu && RadarFields(via, p.CalledOn, q.Coalition) is { Count: > 1 } radar)   // #100 (rmac7664): one approach for several fields ("Eifel Control" = Spangdahlem and Hahn)
+            {
+                var named = NamedField(rawText, radar, q.Tel);
+                bool landing = Tower.LandingCall(sn), answer = q.FieldAsk is { } fa && fa.Until > Now() && named != null && !landing;
+                if (answer) rawText = q.FieldAsk!.Value.Text;   // "Spangdahlem" after "say airfield for landing": the asked call for that field
+                q.FieldAsk = null;
+                if (named != null)
+                {
+                    via = named;
+                    text = OwnNames(rawText, q.Tel, via, q.Active?.F);
+                    spoken = text.IndexOf(':') is var cix && cix > 0 ? text[(cix + 1)..].Trim() : text;
+                }
+                else if (landing && q.Tel is { } lt && !Tower.OnGround(lt) && !(q.Active is { Phase: not (Phase.Parked or Phase.Away) } ra && radar.Contains(ra.F))
+                         && !(q.Pinned is { } wp && q.PinFreqs == null && radar.Contains(wp.F)) && !radar.Any(f => f.Name == q.DepField)
+                         && !radar.Contains(FlightPlans.ReturnField(Fields, q.Callsign)!))
+                    (askField, q.FieldAsk) = (true, (rawText, Now() + 60));
+            }
             if (via != null) (q.Pinned, q.PinFreqs) = (TowerFor(q, via), Srs?.TunedFreqs(q.Id));   // called on its frequency: this airfield (SRS state may be older than the call)
             var other = via != null && Called(text, q.Tel, via) is { } cf && cf != via ? cf : null;   // called a different airfield there: frequency hint, no change
+            if (other != null && p.CalledOn > 0 && Served(q.Coalition, other) && FieldFreqs(other, "*")?.Any(x => Math.Abs(x - p.CalledOn) < 0.01) == true)
+            {   // #97 (LtJaeger diag 20261221-1526): Creech and Nellis share 385.4 ("Nellis Control"); "Nellis Control, request strike recovery" near Creech = Nellis on the same frequency, no "you are on Creech frequency, contact 385.4" loop
+                via = other; other = null;
+                (q.Pinned, q.PinFreqs) = (TowerFor(q, via), Srs?.TunedFreqs(q.Id));
+            }
             // emergency without called or selected airfield and without tuned airfield frequency: nearest suitable own airfield, valid until landing (enemy ones do not count, N1)
             if (distress && via == null && q.Pinned == null && q.Tel is { Agl: > 30 } et && q.Active?.Emergency != true && !(Called(text, et, null) is { } dc && Served(q.Coalition, dc)) &&
                 !(Srs?.TunedFreqs(q.Id) is { } tf && Fields.Any(f => Served(q.Coalition, f) && FieldFreqs(f, "*") is { } fs && fs.Any(x => tf.Any(m => Math.Abs(m - x) < 0.005)))) &&
@@ -771,7 +815,7 @@ static partial class Program
                                                                                      : new Msg("Info", L($"Kein ATIS für {tw.F.Name} (keine Wetterdaten aus der Mission).", $"No ATIS for {tw.F.Name} (no weather data from the mission).")) };
                 fromMenu = false;
             }
-            else { tw.Reason = null; msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu); }   // uncertain recognition: ask back instead of acting
+            else { tw.Reason = null; msgs = conf < MinConf ? tw.SayAgain(text, Now()) : other != null ? tw.OtherField(text, other) : askField ? tw.SayField() : tw.OnTranscript(text, q.Tel, TrafficFor(q), Now(), fromMenu); }   // uncertain recognition: ask back instead of acting
             if (ReasonLine(q.Callsign, conf, spoken, tw.Reason, msgs) is { } rl) Trace("GRUND", rl);   // F1 (#84): recognition or logic, next to the transcript
             if (tw.Reason?.Hint is { } hint && conf >= MinConf) outq.Add(new Tx(hint, "Info", "", p.Gid));   // F1: what a controller would not say, as text
             foreach (var cm in tw.Cmds) AiCmd(cm); tw.Cmds.Clear();   // Warbirds part 3: Very flares at the field
@@ -1325,6 +1369,7 @@ static partial class Program
                 }
                 outq.AddRange(bt.Select(c => OpsTx(p, c)));
                 if (On("carrier")) outq.AddRange(BoatWatch(p));
+                if (p.Tel is { Agl: < 5 } && (p.Lead ?? p).Active?.F is { } gf && Dist(p.Tel.X, p.Tel.Z, gf.X, gf.Z) < 5 * NM) p.DepField = gf.Name;   // #97: field of departure (last one stood on)
                 if (p.Tel is { Agl: > 30 } && p.Airborne == null) { p.Airborne = Clock; p.HostileTold.Clear(); }   // N1: "enemy" hint reset for each flight
                 var ph = (p.Lead ?? p).Active?.Phase;
                 if (p.LastPhase == Phase.TaxiIn && ph == Phase.Parked && p.Airborne != null) outq.Add(DebriefTx(p, true));   // A7: only after a flight

@@ -156,12 +156,14 @@ class Pilot
     public readonly Carrier Boat = new();             // carrier: Marshal, Paddles (M5)
     public Phase LastPhase;
     public DateTime? Airborne;                        // start of the flight (debrief)
+    public string? DepField;                          // #97 (Lt_Jaeger): airfield the aircraft last stood on; airborne on a frequency shared by several fields (Nellis/Creech 385.4) that one is meant
     public readonly Dictionary<(int, string), double> LitAt = new();   // (airfield ID, atc|dep) -> time of the last DCS Theatre Control request (lighting)
     public string? Arrival;                           // Warbirds part 4: Ch B arrival field (voice, wheel, mayday), null = mission destination
     public Tower? Pinned;                           // airfield selected in the radio wheel, valid until the next landing
     public double[]? PinFreqs;                        // Pinned by a call on the airfield frequency: SRS frequencies included, valid until turning away from the airfield (null = selected in the radio wheel)
     public double[]? LastFq; public Airfield? Fresh;   // last reported SRS frequencies; airfield most recently tuned in (wins when several are tuned)
     public double TankMenuAt = -1e9, TankFq;         // R304: last press in the DCS tanker menu; frequency DCS (Easy Comms) tuned itself afterwards (mission frequency of the tanker, 0 = none)
+    public (string Text, double Until)? FieldAsk;   // #100: "say airfield for landing" asked for this call (one radar for several fields)
     public (double Mhz, bool Field)? SharedPick;      // shared frequency (airfield = AWACS/tanker/...): last choice by station name, unnamed calls go there
     public (double Mhz, string Role)? OpsPick;        // issue #3: AWACS and tanker on one frequency: last station named there
     public (string Role, double At)? LastOps;         // R393: Range/AWACS/tanker spoke last (an airfield call clears it): "say again" without a station goes there

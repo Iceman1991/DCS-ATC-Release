@@ -48,9 +48,43 @@ static partial class Program
 
             pc.CalledOn = 385.4;
             Request(pc, "Nellis Control, Enfield 1-1, inbound for landing", "T", false, cre);
+            var ask = Take().Where(t => t.Role != "Info").ToList();
+            // #100 (rmac7664): one approach for two fields, landing call without a field, no flow, no departure field: "say airfield for landing"; the answer "Creech" carries out the call there
+            Chk(ask.Count == 1 && ask[0].Text.EndsWith(", Nellis Control, say airfield for landing.") && ask[0].Station == "Nellis Control" && pc.FieldAsk != null,
+                $"#100 gemeinsamer Anflug ohne Platz: say airfield for landing: {string.Join(" | ", ask.Select(t => $"{t.Role} {t.Station}: {t.Text}"))}");
+            Request(pc, "Nellis Control, Enfield 1-1, Creech", "T", false, cre);
             var rep = Take().Where(t => t.Role != "Info").ToList();
             Chk(rep.Count > 0 && rep[0].Station == "Nellis Control" && rep[0].Text.Contains("Nellis Control") && pc.Active?.F == cre,
                 $"Spruch an Nellis Control bei Creech: Creech antwortet als Nellis Control: {string.Join(" | ", rep.Select(t => $"{t.Role} {t.Station}: {t.Text}"))} (aktiv {pc.Active?.F.Name})");
+
+            // #97 (Lt_Jaeger diagnostics 20261221-1526): near Creech on 385.4, "Nellis Control, request strike recovery" (STRYK route of Nellis) goes to Nellis on the same frequency,
+            // not "you are on Creech frequency, contact Nellis Control 385.4" (looped four times)
+            nel.Routes["STRYK"] = new Airfield.Route("STRYK", new[] { "21" }, "", new[] { ("STRYK", nel.X + 20 * NM, nel.Z, 9500.0, "at or above", 0.0) }, new[] { "STRIKE", "STRIKE RECOVERY" });
+            Take();
+            Request(pc, "Nellis Control, Enfield 1-1, inbound, request strike recovery", "T", false, cre);
+            nel.Routes.Remove("STRYK");
+            var rep97 = Take().Where(t => t.Role != "Info").ToList();
+            Chk(rep97.Count > 0 && !rep97.Any(t => t.Text.Contains("you are on")) && pc.Active?.F == nel,
+                $"#97 Strike Recovery bei Creech auf 385.4 geht an Nellis, kein Frequenzhinweis: {string.Join(" | ", rep97.Select(t => $"{t.Role} {t.Station}: {t.Text}"))} (aktiv {pc.Active?.F.Name})");
+
+            // #100 (rmac7664): a field named anywhere in the call picks it ("inbound for landing at Nellis" near Creech), not only at the start or before Approach/Tower
+            (pc.Active, pc.Pinned, pc.PinFreqs, pc.Fresh) = (null, null, null, null); pc.Towers.Clear(); Take();
+            Request(pc, "Nellis Control, Enfield 1-1, inbound for landing at Nellis", "T", false, cre);
+            var r100 = Take().Where(t => t.Role != "Info").ToList();
+            Chk(r100.Count > 0 && !r100.Any(t => t.Text.Contains("say airfield")) && pc.Active?.F == nel,
+                $"#100 Platzname irgendwo im Spruch wählt den Platz: {string.Join(" | ", r100.Select(t => $"{t.Role} {t.Station}: {t.Text}"))} (aktiv {pc.Active?.F.Name})");
+
+            // #97 (Lt_Jaeger): airborne near Creech after "radar service terminated" on 385.4 (Nellis and Creech): the field he took off from (Nellis), not the nearest (Creech)
+            var srs0 = Srs;
+            Srs = new SrsListener(5002, Array.Empty<double>(), _ => false, _ => { });
+            Srs.OnServerMessage("""{"MsgType":1,"Clients":[{"ClientGuid":"g77","Name":"x77","RadioInfo":{"unitId":77,"radios":[{"freq":385400000}]}}]}""");
+            var ph = new Pilot { Unit = "N7", Callsign = "Trident 5-1", Gid = 7, Id = 77, Tel = new Telemetry(4000, 3500, 300, 0, cre.X + 3 * NM, cre.Z, 0, 0, 0) };
+            string Pk() { ph.Active = null; ph.Pinned = null; ph.Fresh = null; ph.LastFq = null; ph.Towers.Clear(); return Pick(ph, null)?.F.Name ?? "-"; }
+            var (h0, _) = (Pk(), ph.DepField = "Nellis");
+            var h1 = Pk();
+            ph.DepField = "Creech"; var h2 = Pk();
+            Srs = srs0;
+            Chk(h0 == "Creech" && h1 == "Nellis" && h2 == "Creech", $"#97 gemeinsame 385.4 in der Luft: Abflugplatz statt nächster: ohne {h0}, ab Nellis {h1}, ab Creech {h2}");
 
             var bad2 = ApplyFreqs(Fields, OwnFreqs("""{ "Creech": { "Names": { "Clearance": "Creech Delivery", "Tower": "1" } }, "Nellis": { "Names": "Nellis Control" } }""", "Nevada").Own);
             Chk(bad2.Count == 3 && bad2.Any(b => b.Contains("\"Clearance\"")) && bad2.Any(b => b.Contains("\"Tower\"")) && bad2.Any(b => b.Contains("Nellis") && b.Contains("Names")) && cre.Names.Count == 0 && cre.StationOf("Approach") == "Creech Approach",

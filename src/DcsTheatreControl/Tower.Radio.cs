@@ -53,6 +53,9 @@ public partial class Tower
         return Neg($"{Cs()}, this is {Station}, you are on {F.Name.Replace('-', ' ')} frequency, contact {o.StationOf(role)} {FreqSay(FreqOf(o, role))}.");
     }
 
+    /// #100 (rmac7664): one approach for several fields, landing call without a field: ask which one
+    public List<Msg> SayField() { role = "Approach"; return Say($"{Cs()}, {Station}, say airfield for landing."); }
+
     public List<Msg> OnTranscript(string text, Telemetry? t, IReadOnlyList<Traffic> traffic, double now, bool fromMenu = false)
     {
         wbMenu = fromMenu; var r = Heard(text, t, traffic, now, fromMenu); wbMenu = false;
@@ -134,7 +137,7 @@ public partial class Tower
         // New request: anyone who calls the controller at the start of the transmission ("Kutaisi Tower, ...") or says "request/again/confirm/say" always gets a reply.
         var intent = Intent(n, ground);
         if (!fromMenu && SignedOff(n, intent, now)) return new();   // LA08: "Springfield 1-1, goodbye" after "frequency change approved. Goodbye." -> no "say again", no second farewell
-        var spoken = Normalize(Regex.Replace(text, @"^\s*[A-Za-z]+:", ""));   // "Ground: " (config frequency/menu) is not a call
+        var spoken = Normalize(Regex.Replace(text, @"^\s*[A-Za-z][\w .'-]{0,40}:", ""));   // "Ground: " (config frequency/menu) is not a call; #97 (LtJaeger diag 20261221-1526): nor "Nellis Ground: " (own station name)
         // forum 0.15: "Kutaisi Departure, Enfield 1-1" right after a Departure call without readback is the acknowledgement, not a new call-up (after a handover the last call is another station's)
         bool stAck = addressed != null && last != null && Dep(addressed) == last.Role && now - lastAt < 30 + last.Text.Split(' ').Length / 2.5 && AckOnly(spoken, true);
         bool request = Addressed(spoken) != null && !stAck && !(Has(n, "squawk", "qnh", "altimeter") && ReadsBack(n, intent)) || Has(n, "request", "requesting", "again", "confirm", "verify", "still", "say");   // #27: "Tbilisi Control, squawk 4321, Enfield 1-1" reads back, no new call
@@ -296,6 +299,7 @@ public partial class Tower
             return HeliClear(t, hdr, heliArr == 0);
         }
 
+        bool ownNav = false;   // #100: VFR RTB, own navigation to initial / C R P instead of radar vectors
         switch (intent)
         {
             case "goaround":
@@ -914,7 +918,7 @@ public partial class Tower
                                      (OtherEmergency ? "emergency in progress." : QueueAhead >= 0 ? $"you are number {QueueAhead + 1}." : $"{busy} aircraft in the pattern.") : "";
                 string pos = $"{hdr}, {Position(t)}", wx = $"{Qnh(t)}.{AtisNote(n)}{WxNote()} ";   // WxNote once per approach
                 var info = $"{pos}. Runway {RwSay(rw)} in use, {Wind(t)}, {wx}";
-                if (!holding && t != null)   // Radar vectoring as in BMS: headings and altitudes up to the centerline
+                if (!holding && t != null && !ownNav)   // Radar vectoring as in BMS: headings and altitudes up to the centerline
                 {
                     Phase = Phase.Inbound;
                     entry = null;
@@ -938,6 +942,13 @@ public partial class Tower
                     holdFt = RouteFt(t, traffic, fix, holdFt);
                     return Say(info + $"{Cap(Steer(t, fix, "the hold"))}, {AltTo(t, holdFt)}{HoldSpd(t)}, {(HoldAt(fix) is { } hr2 ? $"hold {hr2}, {MilesTxt(hd)} to go" : $"{MilesTxt(hd)} to the holding point")}, " +
                                $"I will call you there. {Cap(hold)}");
+                }
+                if (ownNav && t != null && (!F.Charted || !EntryChart(rw)))   // #100: own navigation to initial, handover to the Tower 10 NM before the field (Tick: "contact Tower now" if he forgets)
+                {
+                    entry = null; nav = OnCenterline(rw, Ini(rw)); navName = "initial";
+                    Phase = Phase.Entering; lastAltFt = -1;   // Tower gives the pattern altitude
+                    handoffAt = rtbAt = now; towerDue = true; towerNag = false;
+                    return Say($"{pos}, proceed VFR to initial runway {RwSay(rw)}, {F.Name.Replace('-', ' ')} {Qnh(t)}.{AtisNote(n)}{WxNote()} 10 miles prior, contact {Contact("Tower")}.{TrafficNote(traffic, rw)}");
                 }
                 if (!F.Charted || !EntryChart(rw))
                 {
@@ -969,6 +980,13 @@ public partial class Tower
                     var v = Cap(StartVectors(t, false, now));
                     return Say($"{hdr}, roger{(Has(n, "cancel") ? ", I F R cancelled" : "")}. {PlanText(rw)}{v}", "Approach");
                 }
+                goto case "inbound";
+
+            case "rtbvfr":   // #100 (rmac7664): radar advisories, the flight navigates VFR to initial (or the entry C R P), Tower about 10 NM before the field
+                if (Ifr && Has(n, "vfr")) goto case "visual";
+                if (Ifr) goto case "inbound";
+                wantStraight = wantVisual = visAsk = visSeen = false; wantOverhead = true; ownNav = true;
+                if (Phase == Phase.Inbound && vec != null && !holding) vec = null;
                 goto case "inbound";
 
             case "altitude":   // "request higher / lower", "request flight level 200", "request 6000 feet"
@@ -1211,6 +1229,7 @@ public partial class Tower
             if (Phase is Phase.Away or Phase.Departing && Has(n, "transit", "crossing", "cross the", "overfl", "pass through") && !Has(n, "inbound", "landing")) return "transit";   // N3 ("transition" too; "crossing the coast, inbound for landing" is a first call)
             if (Phase is Phase.Inbound or Phase.Entering or Phase.Initial or Phase.Pattern or Phase.ClearedLand && Has(n, "zone transit", "request transit") && !Has(n, "inbound", "landing")) return "transitno";   // R389: in the landing flow no transit, not a new check-in
             if ((Has(n, "visual approach") && !Has(n, "vfr") || Has(n, "vfr") && Has(n, "straight in")) && !Ifr && !Has(n, "cancel ifr", "cancelling ifr")) return "straightin";   // "request VFR straight-in" is no overhead   // P3-AP7: straight-in approach without procedure; IFR weather: "visual" rejects
+            if (Phase is Phase.Away or Phase.Departing or Phase.Inbound && VfrRtb(n) && RouteOf(n) == null) return "rtbvfr";   // #100 (rmac7664): "request RTB Spangdahlem VFR", "VFR recovery", "request recovery"
             if (Has(n, "cancel ifr", "cancelling ifr", "vfr", "visual approach", "visual recovery")) return "visual";
             if (Has(n, FieldSight) && !Has(n, "report", "request", "inbound", "landing", "final", "initial", "overhead")) return "fieldinsight";   // R115: reply to "report field in sight" (airfield/runway in sight); after cancel/flight following/visual ("field in sight, cancel IFR" stays a sign-off)
             if (Has(n, "leaving frequency", "leaving your frequency")) return "ffoff";   // itself requires "report leaving frequency"
@@ -1263,6 +1282,12 @@ public partial class Tower
     /// LA08: up to 60 s after the own handover/sign-off a farewell or frequency readback stays silent, also below the confidence threshold (SayAgain)
     bool SignedOff(string n, string intent, double now) => intent is "bye" or "unknown" && last != null && now - lastAt < 60 + last.Text.Split(' ').Length / 2.5 && HandoffRe.IsMatch(last.Text) && Farewell(n);
 
+    /// #100: a call for landing (inbound, RTB, recovery, full stop)
+    public static bool LandingCall(string n) => Has(n, "inbound", "landing", "full stop", "rtb", "r t b", @"return(?:ing)? to base", "recovery") || VfrRtb(n);
+    /// #100 (rmac7664): VFR recovery with own navigation ("request RTB Spangdahlem VFR", "VFR recovery", "request recovery", "inbound VFR for landing"); vectors only on request ("request vectors / request initial")
+    internal static bool VfrRtb(string n) => !Has(n, "vectors", "cancel ifr", "cancelling ifr", "visual approach", "straight in", "initial", "overhead", "flight following") &&
+        (Has(n, "rtb", "r t b", @"return(?:ing)? to base", "vfr recovery", @"(?:request|requesting) (?:a |the )?recovery\b") || Has(n, @"vfr\b") && Has(n, "inbound", "landing", "full stop"));
+
     /// Startup requested ("request startup", "start up", "request engine start", "ready to start"), not "engines started".
     internal static bool StartReq(string n) => Has(n, "start up", "startup", @"(?:request|requesting|ready (?:to|for)) (?:engines? )?start\b");
 
@@ -1281,7 +1306,7 @@ public partial class Tower
         "fieldinsight" => visAsk ? "Approach" : null,   // R115: only the requested visual report belongs to Approach, otherwise the station called acknowledges (on final the Tower)
         "centercheck" => "Center",
         "crp" when Phase == Phase.Entering => "Tower",   // K22: handed over 2 minutes before the point
-        "straightin" or "crp" or "airborne" or "ff" or "ffoff" or "leavezone" or "route" or "fix" => "Approach",
+        "straightin" or "rtbvfr" or "crp" or "airborne" or "ff" or "ffoff" or "leavezone" or "route" or "fix" => "Approach",
         "transit" => t != null && Dist(t.X, t.Z, CX, CZ) < 5 * NM ? "Tower" : "Approach",   // N3: without a station called (OnTranscript otherwise takes the one called)
         "transitoff" => transitBy,
         "inbound" when Phase == Phase.Inbound && vec != null && !holding => "Approach",   // under radar vectoring, also close to the field

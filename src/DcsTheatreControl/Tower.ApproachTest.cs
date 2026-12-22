@@ -65,6 +65,43 @@ public partial class Tower
             w3.Tick(Air(far, 12000, e.Hdg), none, 0); w3.Phase = Phase.Away;
             var tc = w3.OnTranscript("Kutaisi Approach, Wichita 5-1, request TACAN approach", Air(far, 12000, e.Hdg), none, 10);
             Chk(w3.pubApp == ap, "#91 \"request TACAN approach\" nimmt das veröffentlichte TACAN-Verfahren: " + J(tc));
+
+            // #100 (rmac7664): VFR RTB with own navigation: "proceed VFR to initial", Tower 10 NM before the field (Approach reminds only then), no vectors; synonyms; vectors only on request
+            var ku = Airfield.Kutaisi(false);
+            (ku.PatternFt, ku.MaxFt) = (1600, 2600);   // as Airfield.FromDcs
+            All = new List<Airfield> { ku };
+            var ue = ku.End("25");
+            Tower Rtb(string call, out List<Msg> r, Airfield? fld = null)
+            {
+                var f = fld ?? ku; var fe = f.End("25");
+                var tw = new Tower(f, "Wichita 5-1") { FieldWind = (-fe.Dx * 5, -fe.Dz * 5) };
+                var p0 = fe.At(-fe.Len - 30 * NM, 8 * NM);
+                tw.Tick(Air(p0, 9000, fe.Hdg), none, 0); tw.Phase = Phase.Away;
+                r = tw.OnTranscript($"{f.Name} Approach, Wichita 5-1, {call}", Air(p0, 9000, fe.Hdg), none, 10);
+                return tw;
+            }
+            var wr = Rtb("request RTB Kutaisi VFR", out var rr);
+            Chk(J(rr).Contains("proceed VFR to initial runway two five") && J(rr).Contains("10 miles prior, contact Kutaisi Tower") && !J(rr).Contains("heading") && !J(rr).Contains("vectors")
+                && wr.Phase == Phase.Entering && wr.vec == null && wr.towerDue, "#100 RTB VFR: selbst zum Initial, Tower 10 NM vorher: " + J(rr));
+            var at20 = ue.At(-ue.Len - 20 * NM, 4 * NM);
+            var n20 = wr.Tick(Air(at20, 4000, ue.Hdg), none, 150).Concat(wr.Tick(Air(at20, 4000, ue.Hdg), none, 160)).ToList();
+            var at9 = ue.At(-ue.Len - 8 * NM, 2 * NM);
+            var n9 = wr.Tick(Air(at9, 3000, ue.Hdg), none, 260).ToList();
+            Chk(!J(n20).Contains("contact") && !J(n20).Contains("heading") && J(n9).Contains("contact Kutaisi Tower now"), "#100 RTB VFR: Erinnerung erst unter 10 NM: " + J(n20) + " // " + J(n9));
+            var tc100 = wr.OnTranscript("Kutaisi Tower, Wichita 5-1, 8 miles, inbound for landing", Air(at9, 3000, ue.Hdg), none, 265);
+            Chk(J(tc100).Contains("report initial runway two five") && J(tc100).Contains("1600"), "#100 RTB VFR: Tower: report initial: " + J(tc100));
+            foreach (var syn in new[] { "VFR recovery", "request recovery", "inbound VFR for landing", "RTB" })
+            {
+                var ws = Rtb(syn, out var rs);
+                Chk(J(rs).Contains("proceed VFR to initial") && ws.vec == null, $"#100 \"{syn}\" = RTB VFR: " + J(rs));
+            }
+            Rtb("request RTB, request vectors to initial", out var rv100);
+            Chk(J(rv100).Contains("heading") && !J(rv100).Contains("proceed VFR"), "#100 mit vectors: Radarführung wie bisher: " + J(rv100));
+            Rtb("inbound for landing", out var ri100);
+            Chk(J(ri100).Contains("heading") && !J(ri100).Contains("proceed VFR"), "#100 inbound ohne VFR/RTB: Radarführung wie bisher: " + J(ri100));
+            All = new List<Airfield> { k };
+            var wc = Rtb("request RTB VFR", out var rc100, k);
+            Chk(J(rc100).Contains("Enter via") && wc.vec == null && !J(rc100).Contains("vectors"), "#100 RTB VFR mit Platzkarte: selbst zum C R P: " + J(rc100));
         }
         finally { All = all0; }
         if (err.Count > 0) throw new Exception("Anflugverfahren: " + string.Join(" / ", err));
