@@ -541,6 +541,9 @@ wpn.alive = false; run(T + 3); assert(has("X;trashed;Viper;Bandit1"), "Trashed f
 for _ = 1, 40 do T = T + 0.05; fire({ id = world.event.S_EVENT_HIT, initiator = vip, target = low, weapon = wpn }) end
 local nHit = 0; for _, x in ipairs(events) do if x:find("^X;hit;Viper;") then nHit = nHit + 1 end end
 assert(nHit >= 1 and nHit <= 3, "Treffer-Drossel (R382): " .. nHit .. " X;hit in 2 s")
+T = T + 2   -- #97: online the weapon object of a hit can be gone already: X;hit goes out all the same, with the name DCS gives
+fire({ id = world.event.S_EVENT_HIT, initiator = vip, target = low, weapon = { getTypeName = function() error("Weapon doesn't exist") end }, weapon_name = "M61A1" })
+assert(has("X;hit;Viper;Viper;Bandit1;;M61A1;1.00"), "X;hit ohne lesbares Waffenobjekt fehlt: " .. table.concat(events, " "))
 fire({ id = world.event.S_EVENT_KILL, initiator = vip, target = low }); assert(has("X;kill;Viper;Viper;Bandit1;;FA-18C_hornet;1;1"), "X;kill fehlt")
 -- F7 (review no. 10): app not running (no fresh alive heartbeat) -> no event file per event (SESSION/CFG still go out); the main timer survives a failing lfs.dir
 do
@@ -665,6 +668,41 @@ for _, c in ipairs({ { 20000, 1980, "Warehouse" }, { 20000, -2020, "Speedboat" }
 end
 local shell = { getDesc = function() return { category = 0 } end, getTypeName = function() return "shell" end }
 fire({ id = world.event.S_EVENT_HIT, initiator = p1, target = tank, weapon = shell }); assert(has("H;P1;T-72B;0"), "H-Ereignis (Kanonentreffer) fehlt")
+do   -- #97 (LtJaeger): online a gun hit can come without a usable weapon: still a gun hit, but not while a weapon of the player is in the air or has just hit
+  local function hits(e)   -- H events of one hit (default: no weapon object at all)
+    local n = 0
+    for i = 1, 2 do
+      for _, x in ipairs(events) do if x:find("^H;P1;T%-72B;0") then n = n + (i == 1 and -1 or 1) end end
+      if i == 1 then e = e or { initiator = p1 } e.id, e.target = world.event.S_EVENT_HIT, tank fire(e) end
+    end
+    return n
+  end
+  local function drop(desc, v)
+    local w = { p = vec(70000, 0), alive = true }
+    function w:getDesc() return desc end
+    function w:getTypeName() return "weapon" end
+    function w:isExist() return self.alive end
+    function w:getPoint() return self.p end
+    function w:getVelocity() return vec(v, 0) end
+    fire({ id = world.event.S_EVENT_SHOT, initiator = p1, weapon = w })
+    return w
+  end
+  land.getIP = function(p) return p end   -- needed for moving weapons (track)
+  local r = { hits() }   -- right after the bombs above
+  run(T + 15); r[#r + 1] = hits({ initiator = p1, weapon_name = "M61A1" })
+  local gone = setmetatable({ id_ = 1 }, { __index = function(_, k) if k ~= "getPlayerName" then return function() error("Weapon doesn't exist") end end end })
+  r[#r + 1] = hits({ initiator = p1, weapon = gone })   -- weapon object gone already
+  r[#r + 1] = hits({ weapon = p1 })                     -- the shooter's aircraft as the weapon, no initiator
+  for _, d in ipairs({ { category = 3 }, { category = 1, missileCategory = 5 } }) do   -- bomb from high altitude, stand-off missile (no R event)
+    local w = drop(d, 200)
+    run(T + 45); r[#r + 1] = hits()   -- still in the air
+    w.alive = false; run(T + 3); r[#r + 1] = hits()   -- just hit
+    run(T + 12); r[#r + 1] = hits()
+  end
+  local flare = drop({ category = 3 }, 5); run(T + 45); r[#r + 1] = hits(); flare.alive = false   -- illumination flare on its parachute: the gun pass below it counts
+  assert(table.concat(r) == "01110010011", "Kanonentreffer ohne brauchbare Waffe (nach Bombe, ohne Waffe, Waffe weg, Flugzeug als Waffe, je Bombe/Lenkwaffe: Flug, Einschlag, danach; unter Leuchtbombe): " .. table.concat(r))
+  assert(has("H;P1;T-72B;0;?M61A1") and has("H;P1;T-72B;0;?"), "H ohne Waffenobjekt nennt weapon_name nicht (nur fürs Log)")
+end
 fire({ id = world.event.S_EVENT_KILL, initiator = p1, target = tank }); assert(has("K;P1;T-72B;1;0"), "K-Ereignis (Abschuss) fehlt")
 fire({ id = world.event.S_EVENT_KILL, initiator = p1, target = tank2 }); assert(has("K;P1;BMP-2;1;1"), "K-Ereignis in der zweiten Range (#56) fehlt")
 -- R369: K carries the coalition of the target (the app drops own-side kills)
@@ -1154,6 +1192,7 @@ do
   function sh:getTypeName() return "weapons.missiles.AGM_45A" end
   function sh:isExist() return self.alive end
   function sh:getPoint() return self.p end
+  function sh:getVelocity() return vec(600, 0) end
   function sh:destroy() self.alive = false end
   fire({ id = world.event.S_EVENT_SHOT, initiator = own, weapon = sh })
   run(T + 1)

@@ -758,7 +758,9 @@ local function start()
       local lh, now = lastHit[uname(t)], timer.getTime()   -- R382: gun bursts give dozens of hits per second -> one event per target and second unless the damage jumps
       if lh and now - lh.at < 1 and math.abs(lh.life - life) <= 0.05 then return end
       lastHit[uname(t)] = { at = now, life = life }
-      evt(string.format("X;hit;%s;%s;%s;%s;%s;%.2f", uname(u), gname(u), uname(t), gname(t), clean(e.weapon and e.weapon:getTypeName() or ""), life))
+      local wn = e.weapon_name   -- #97: online the weapon object is missing or already gone (its methods raise an error), DCS then only gives the name
+      pcall(function() wn = e.weapon:getTypeName() end)
+      evt(string.format("X;hit;%s;%s;%s;%s;%s;%.2f", uname(u), gname(u), uname(t), gname(t), clean(wn), life))
     elseif e.id == E.S_EVENT_KILL then
       if not (isAi(u) or isAi(t) or #jLeaders > 0 and air(u) and not air(t)) then return end
       local ty = ""
@@ -976,18 +978,39 @@ local function start()
         return t + 0.05
       end, nil, timer.getTime() + 0.05)
     end) end })
+    -- #97 (LtJaeger 2026-12-22): online his strafing passes scored nothing, the server's log had no H event. DCS can deliver a client's hit there without the weapon, with a weapon
+    -- that is gone already (its methods raise an error) or with the shooter's aircraft as the weapon. Such a hit counts as a gun hit, unless a bomb, rocket or missile of the player
+    -- is in the air or was up to 10 s ago (cluster bomblets, late event). Returns: gun hit, weapon known
+    A._busy = {}   -- unit name -> until when
+    A._gunHit = function(e, u)
+      local cat
+      pcall(function() if not e.weapon.getPlayerName then cat = e.weapon:getDesc().category end end)
+      if cat then return cat == Weapon.Category.SHELL, true end
+      return timer.getTime() >= (A._busy[u:getName()] or 0), false
+    end
     world.addEventHandler({ onEvent = function(_, e) pcall(function()
       local u = e.initiator
+      if not u and e.id == world.event.S_EVENT_HIT and e.weapon and e.weapon.getPlayerName then u = e.weapon end
       if not (u and u.getPlayerName and u:getPlayerName()) then return end
       local E = world.event
       if e.id == E.S_EVENT_SHOT and e.weapon then
-        local d = e.weapon:getDesc() or {}
+        local d, w, un = e.weapon:getDesc() or {}, e.weapon, u:getName()
+        if d.category ~= Weapon.Category.SHELL then
+          A._busy[un] = timer.getTime() + 10
+          timer.scheduleFunction(function(_, t)
+            if not w:isExist() then return end
+            local v = w:getVelocity()
+            if v.x ^ 2 + v.y ^ 2 + v.z ^ 2 > 30 ^ 2 then A._busy[un] = t + 10 end   -- slower than 30 m/s: an illumination flare on its parachute, burns for minutes and hits nothing
+            return t + 1
+          end, nil, timer.getTime() + 1)
+        end
         if d.category == Weapon.Category.BOMB or d.category == Weapon.Category.ROCKET or (d.category == Weapon.Category.MISSILE and d.missileCategory == Weapon.MissileCategory.OTHER) then
           local pos = u:getPosition()
-          track(e.weapon, clean(u:getName()), math.deg(math.atan2(pos.x.z, pos.x.x)), u:getCoalition())
+          track(w, clean(un), math.deg(math.atan2(pos.x.z, pos.x.x)), u:getCoalition())
         end
-      elseif e.id == E.S_EVENT_HIT and e.target and e.target.getPoint and inRange(e.target:getPoint()) and e.weapon and (e.weapon:getDesc() or {}).category == Weapon.Category.SHELL then
-        evt(string.format("H;%s;%s;%d", clean(u:getName()), clean(e.target:getTypeName()), zoneOf(e.target:getPoint())))
+      elseif e.id == E.S_EVENT_HIT and e.target and e.target.getPoint and inRange(e.target:getPoint()) then
+        local gun, known = A._gunHit(e, u)
+        if gun then evt(string.format("H;%s;%s;%d%s", clean(u:getName()), clean(e.target:getTypeName()), zoneOf(e.target:getPoint()), known and "" or ";?" .. clean(e.weapon_name))) end   -- fifth field only for the log: weapon unknown, the name DCS gives
       elseif e.id == E.S_EVENT_KILL and e.target and e.target.getPoint and inRange(e.target:getPoint()) then
         local tc = 0   -- R369: coalition of the destroyed object (the app scores only the opposing side)
         pcall(function() tc = e.target:getCoalition() end)
