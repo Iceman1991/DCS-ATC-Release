@@ -190,8 +190,12 @@ static partial class Program
         return Tower.ByName(ordered, w => Regex.IsMatch(n, $@"(?<!\bcontact\W+(?:\w+\W+){{0,3}})(?<!\b(?:of|from)\W+)\b{w}\b")) ?? ordered.FirstOrDefault(f => Tower.NamesRoute(f, text));
     }
 
+    /// #96: on the ground at this airfield (radius of its Ground, Tower.LocalM): only its controllers can serve the aircraft
+    static bool StandsAt(Telemetry? t, Airfield f) => t != null && Tower.OnGround(t) && Dist(t.X, t.Z, f.X, f.Z) <= Tower.LocalM;
+
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
+    /// #96: a sender on the ground at a field with this frequency gets that field, also when another field has the same one ("275.8" = Nellis and Creech Ground), whatever the stations are called.
     /// Discord (Jaeger): several fields with the same own station name on the frequency (Creech Approach "Nellis Control" on the Nellis Approach frequency) = one radar:
     /// the sender's current field among them, otherwise (airborne) the field he took off from, otherwise the nearest.
     static (Airfield? Via, string? Role) FreqRoute(double mhz, string? role, Pilot? p = null)
@@ -200,6 +204,7 @@ static partial class Program
         if (Fields.OrderBy(f => f.Own.Count == 0).FirstOrDefault(f => On(f, "*")) is not { } via) return (null, role);
         if (p != null && StationsOn(via, mhz) is var key && Fields.Where(f => f.Own.Count > 0 && On(f, "*") && StationsOn(f, mhz) == key).ToList() is { Count: > 1 } radar)
             via = (p.Lead ?? p).Active?.F is { } cur && radar.Contains(cur) ? cur : (p.Lead ?? p).Tel is { } t ? (Tower.OnGround(t) ? null : radar.FirstOrDefault(f => f.Name == (p.Lead ?? p).DepField)) ?? radar.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))! : via;   // #97: airborne the departure field
+        if ((p?.Lead ?? p)?.Tel is { } gt && Fields.Where(f => !f.Off && On(f, "*") && StandsAt(gt, f)).OrderBy(f => f != (p.Lead ?? p).Active?.F).ThenBy(f => Dist(gt.X, gt.Z, f.X, f.Z)).FirstOrDefault() is { } at) via = at;
         var rs = Airfield.Roles.Where(r => On(via, r) && (r != "Departure" || via.Own.ContainsKey(r))).ToList();   // Departure without its own = Approach
         return (via, rs.Count == 1 ? rs[0] : null);
     }
@@ -760,8 +765,8 @@ static partial class Program
                 if (!distress) { Hostile(p, hf); return; }
                 via = null;
             }
-            bool askField = false;
-            if (via != null && p.CalledOn > 0 && !fromMenu && RadarFields(via, p.CalledOn, q.Coalition) is { Count: > 1 } radar)   // #100 (rmac7664): one approach for several fields ("Eifel Control" = Spangdahlem and Hahn)
+            bool askField = false, here = via != null && StandsAt(q.Tel, via);   // #96: on the ground the field he stands at answers, also when the call names another one ("Ground, request clearance to Creech" at Nellis, both Ground on 275.8)
+            if (via != null && p.CalledOn > 0 && !fromMenu && !here && RadarFields(via, p.CalledOn, q.Coalition) is { Count: > 1 } radar)   // #100 (rmac7664): one approach for several fields ("Eifel Control" = Spangdahlem and Hahn)
             {
                 var named = NamedField(rawText, radar, q.Tel);
                 bool landing = Tower.LandingCall(sn), answer = q.FieldAsk is { } fa && fa.Until > Now() && named != null && !landing;
@@ -782,8 +787,14 @@ static partial class Program
             var other = via != null && Called(text, q.Tel, via) is { } cf && cf != via ? cf : null;   // called a different airfield there: frequency hint, no change
             if (other != null && p.CalledOn > 0 && Served(q.Coalition, other) && FieldFreqs(other, "*")?.Any(x => Math.Abs(x - p.CalledOn) < 0.01) == true)
             {   // #97 (LtJaeger diag 20261221-1526): Creech and Nellis share 385.4 ("Nellis Control"); "Nellis Control, request strike recovery" near Creech = Nellis on the same frequency, no "you are on Creech frequency, contact 385.4" loop
-                via = other; other = null;
-                (q.Pinned, q.PinFreqs) = (TowerFor(q, via), Srs?.TunedFreqs(q.Id));
+                if (here)   // #96: called by the name of the other field ("Nellis Ground" on the ground at Creech): this field answers
+                {
+                    foreach (var r in Airfield.Roles) text = Regex.Replace(text, StationRx(other.DefaultStation(r)), via!.DefaultStation(r), RegexOptions.IgnoreCase);
+                    spoken = text.IndexOf(':') is var hix && hix > 0 ? text[(hix + 1)..].Trim() : text;
+                }
+                else via = other;
+                other = null;
+                (q.Pinned, q.PinFreqs) = (TowerFor(q, via!), Srs?.TunedFreqs(q.Id));
             }
             // emergency without called or selected airfield and without tuned airfield frequency: nearest suitable own airfield, valid until landing (enemy ones do not count, N1)
             if (distress && via == null && q.Pinned == null && q.Tel is { Agl: > 30 } et && q.Active?.Emergency != true && !(Called(text, et, null) is { } dc && Served(q.Coalition, dc)) &&

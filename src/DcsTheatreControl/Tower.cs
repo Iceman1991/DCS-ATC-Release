@@ -300,7 +300,7 @@ public partial class Tower
     public bool Unknown;     // N51 (Program.Prep): group has not yet spoken to any controller in this flight: guard calls "unidentified aircraft" with position instead of callsign
     public bool WatchSaid;   // N2: the last tick call came from the guard (Program: no controller contact, not tuned, on Guard)
     int intr; double intrAt = -999, crossAt = -999;   // N2: stage on entry (0 armed, 1 called, 2 sent away, 3 violation), time of stage 1 / last runway overflight
-    const double LocalM = 5000;   // A39: radius of airfield Ground (ground radio, taxi warning A40, takeoff without clearance; farthest parking position in the Caucasus 4.2 km)
+    internal const double LocalM = 5000;   // A39: radius of airfield Ground (ground radio, taxi warning A40, takeoff without clearance; farthest parking position in the Caucasus 4.2 km)
     double minDist = -1, leaveAt = -1; Phase minPh;   // A13: smallest distance since phase start, distance at "say intentions" (-1 = not said)
     bool altAsk;             // N40: IFR destination captured, "say alternate destination" asked in the air
     /// N24: reported traffic per aircraft: time of the advisory, state (0 reported/looking, 1 in sight, 2 no contact), completion/update already said

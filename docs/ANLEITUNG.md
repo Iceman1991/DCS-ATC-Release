@@ -2886,7 +2886,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
   [ATC] frequencies.jsonc: Nellis "Clearance": … – unbekannter Lotse (ATIS, Ground, Tower, Departure, Approach), ignoriert
   ```
   Ist die Datei gar kein gültiges JSON, gelten keine eigenen Frequenzen, und `atc-log.txt` meldet `frequencies.jsonc: Fehler (…) – keine eigenen Frequenzen`.
-- **Dieselbe Frequenz an zwei Plätzen:** wird eine deiner Lotsenfrequenzen auch an einem anderen Platz genutzt (als eigene oder als Kartenfrequenz), warnt `atc-log.txt`, etwa `360.6 MHz bei Nellis und Creech – ein Ruf darauf erreicht nur Nellis, Creech auf dieser Frequenz nicht erreichbar`.
+- **Dieselbe Frequenz an zwei Plätzen:** wird eine deiner Lotsenfrequenzen auch an einem anderen Platz genutzt (als eigene oder als Kartenfrequenz), warnt `atc-log.txt`, etwa `360.6 MHz bei Nellis und Creech – ein Ruf darauf erreicht Nellis, Creech nur am Boden dort oder mit dem Platznamen im Ruf`. Am Boden antwortet immer der Platz, an dem du stehst. Teilen sich zwei Plätze nur die Ground-Frequenz, gibt es deshalb keine Warnung und du brauchst keine eigenen Stationsnamen.
 
 **Was sich mit eigenen Frequenzen ändert**
 

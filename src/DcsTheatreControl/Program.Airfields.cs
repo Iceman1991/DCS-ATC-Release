@@ -352,15 +352,16 @@ static partial class Program
             bad.Add(L($"[ATC] frequencies.jsonc: OnlyListed – DCS Theatre Control nur an {(on.Count == 0 ? "keinem Platz dieser Karte" : string.Join(", ", on))} ({on.Count} von {fields.Count} Plätzen)",
                       $"[ATC] frequencies.jsonc: OnlyListed – DCS Theatre Control active only at {(on.Count == 0 ? "no airfield of this map" : string.Join(", ", on))} ({on.Count} of {fields.Count} airfields)"));
         }
-        // Own controller frequency at two airfields or = map frequency of another: FreqRoute takes the first airfield with own frequencies, the others cannot be reached on it (warning only)
+        // Own controller frequency at two airfields or = map frequency of another: FreqRoute takes the first airfield with own frequencies, the others only on the ground there (#96) or by name (#97) (warning only)
         var order = fields.OrderBy(f => f.Own.Count == 0).ToList();
         foreach (var x in fields.SelectMany(f => f.Own.Where(o => o.Key != "ATIS").SelectMany(o => o.Value)).Distinct())
             if (order.Where(g => g.FreqsOf("*")?.Any(y => Math.Abs(y - x) < 0.01) == true).ToList() is { Count: > 1 } onF && onF.Select(g => StationsOn(g, x)).Distinct().Count() > 1   // Discord (Jaeger): same own station name = one radar for several fields, no warning
+                && onF.Any(g => Airfield.Roles.Any(r => r != "Ground" && g.FreqsOf(r)?.Any(y => Math.Abs(y - x) < 0.01) == true))   // #96: only Ground at all of them: the field the caller stands at answers, no warning
                 && onF.Select(g => g.Name).ToList() is var on)
             {
                 var (mhz, rest) = (x.ToString("0.0##", CultureInfo.InvariantCulture), string.Join(", ", on.Skip(1)));
-                bad.Add(L($"[ATC] frequencies.jsonc: {mhz} MHz bei {string.Join(" und ", on)} – ein Ruf darauf erreicht nur {on[0]}, {rest} auf dieser Frequenz nicht erreichbar",
-                          $"[ATC] frequencies.jsonc: {mhz} MHz at {string.Join(" and ", on)} – a call on it reaches only {on[0]}, {rest} not reachable on this frequency"));
+                bad.Add(L($"[ATC] frequencies.jsonc: {mhz} MHz bei {string.Join(" und ", on)} – ein Ruf darauf erreicht {on[0]}, {rest} nur am Boden dort oder mit dem Platznamen im Ruf",
+                          $"[ATC] frequencies.jsonc: {mhz} MHz at {string.Join(" and ", on)} – a call on it reaches {on[0]}, {rest} only on the ground there or when the call names it"));
             }
         return bad;
     }
@@ -374,17 +375,23 @@ static partial class Program
     /// Not after "contact" (readback of a handover). Longest name first.
     /// One station name for several airfields ("Nellis Control" = Approach of Nellis and Creech): the airfield whose route the call names (#95: "request strike recovery"
     /// = Nellis STRYK, also near Creech), then the airfield of the frequency (via), the current one, the nearest.
+    /// #96: an own name that is the map name of another field's controller ("Nellis Ground" for Creech Ground) also stands for that field: at Nellis it stays Nellis Ground.
     internal static string OwnNames(string text, Telemetry? tel, Airfield? via, Airfield? cur)
     {
         var all = Fields.SelectMany(f => Airfield.Roles.Select(r => (F: f, R: r, N: f.NameOf(r)))).Where(x => x.N != null).ToList();
         if (all.Count == 0) return text;
+        all.AddRange(Fields.Where(f => !f.Off).SelectMany(f => Airfield.Roles.Where(r => f.NameOf(r) == null).Select(r => (F: f, R: r, N: (string?)f.DefaultStation(r))))
+                           .Where(x => all.Any(o => o.N!.Equals(x.N, StringComparison.OrdinalIgnoreCase))).ToList());
         foreach (var (f, role, name) in all.OrderByDescending(x => x.N!.Length).ThenBy(x => !Tower.NamesRoute(x.F, text)).ThenBy(x => x.F != via).ThenBy(x => x.F != cur).ThenBy(x => tel == null ? 0 : Dist(tel.X, tel.Z, x.F.X, x.F.Z)))
         {
-            var rx = $@"(?<!\bcontact\W+)\b{string.Join(@"\W+", Regex.Split(name!.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b";
+            var rx = StationRx(name!);
             if (Regex.IsMatch(text, rx, RegexOptions.IgnoreCase)) return Regex.Replace(text, rx, f.DefaultStation(role), RegexOptions.IgnoreCase);
         }
         return text;
     }
+
+    /// Station name in a call ("Nellis Control"), any separators between its words, not after "contact".
+    static string StationRx(string name) => $@"(?<!\bcontact\W+)\b{string.Join(@"\W+", Regex.Split(name.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b";
 
     // ------------------------------------------------------------ frequencies.jsonc: own airfield frequencies (server setting, separate from config.jsonc)
     internal static string FreqPath => Path.Combine(Root, "frequencies.jsonc");

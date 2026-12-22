@@ -106,6 +106,30 @@ static partial class Program
             var fd2 = FreqRoute(385.4, null, pd).Via;
             Chk(fd1 == nel && fd2 == cre, $"#97 Ruf auf 385.4 in der Luft: Abflugplatz {fd1?.Name}, am Boden der nächste {fd2?.Name}");
 
+            // #96 (LtJaeger: "Two airfields with identical Ground freq"): whole calls on 275.8 as they arrive from SRS (FreqRoute, then Request), on the ground at Nellis and at Creech, with the three
+            // setups seen there: no own names, Creech Ground named "Nellis Ground" (our advice), both named "Ground" (his setup since 18.12.). The field he stands at answers, also when the call
+            // names the other one (its name, or as the destination: since 0.99.4 "Ground, request clearance to Creech" at Nellis got "No airfield ground control here (Creech is too far away)").
+            foreach (var (setup, nn, cn) in new[] { ("ohne Namen", "", ""), ("Creech = Nellis Ground", "", "\"Ground\": \"Nellis Ground\", "), ("beide Ground", "\"Ground\": \"Ground\", ", "\"Ground\": \"Ground\", ") })
+            {
+                var w96 = ApplyFreqs(Fields, OwnFreqs($$"""
+                    { "Nellis": { "Ground": 275.8, "Tower": 327.0, "Approach": 385.4, "Names": { {{nn}}"Approach": "Nellis Control" } },
+                      "Creech": { "Ground": 275.8, "Tower": 360.6, "Approach": 385.4, "Names": { {{cn}}"Approach": "Nellis Control" } } }
+                    """, "Nevada").Own);
+                var bad96 = new List<string>(w96);
+                foreach (var (at, to) in new[] { (nel, cre), (cre, nel) })
+                    foreach (var call in new[] { "Nellis Ground, Enfield 2-1, request taxi", "Ground, Enfield 2-1, request taxi", $"Ground, Enfield 2-1, request clearance to {to.Name}", $"Nellis Ground, Enfield 2-1, request clearance to {to.Name}", $"Ground, Enfield 2-1, request taxi, VFR to {to.Name}" })
+                    {
+                        var pg = new Pilot { Unit = "N9", Callsign = "Enfield 2-1", Gid = 9, CalledOn = 275.8, Tel = new Telemetry(at.Elev, 0, 0, 0, at.X + 900, at.Z + 600, 0, 0, 760) };
+                        var (gv, gr) = FreqRoute(275.8, null, pg);
+                        Request(pg, $"{gr}: {call}", "SRS", false, gv);
+                        var g96 = Take();
+                        if (gv != at || gr != "Ground" || pg.Active?.F != at || g96.Count(t => t.Role == "Ground") != 1 || g96.Any(t => t.Role == "Info" || t.Text.Contains("you are on")) || g96[0].Station != at.StationOf("Ground")
+                            || !g96[0].Text.Contains(call.Contains("clearance") ? $"cleared to {to.Name}" : "taxi to holding point"))
+                            bad96.Add($"{at.Name}: {call} -> {gv?.Name} {gr}, {pg.Active?.F.Name}: {string.Join(" | ", g96.Select(t => $"{t.Role} {t.Station}: {t.Text}"))}");
+                    }
+                Chk(bad96.Count == 0, $"#96 gemeinsame Ground-Frequenz 275.8 ({setup}): am Boden antwortet der Platz, an dem man steht, ohne Warnung im Log: {string.Join(" // ", bad96)}");
+            }
+
             var bad2 = ApplyFreqs(Fields, OwnFreqs("""{ "Creech": { "Names": { "Clearance": "Creech Delivery", "Tower": "1" } }, "Nellis": { "Names": "Nellis Control" } }""", "Nevada").Own);
             Chk(bad2.Count == 3 && bad2.Any(b => b.Contains("\"Clearance\"")) && bad2.Any(b => b.Contains("\"Tower\"")) && bad2.Any(b => b.Contains("Nellis") && b.Contains("Names")) && cre.Names.Count == 0 && cre.StationOf("Approach") == "Creech Approach",
                 $"Names fehlerhaft: eine Zeile je Fehler, Kartenname bleibt: {string.Join(" | ", bad2)}");

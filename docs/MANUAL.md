@@ -2885,7 +2885,7 @@ By default each airfield uses the frequency that DCS gives it on the map, the on
   [ATC] frequencies.jsonc: Nellis "Clearance": … – unknown controller (ATIS, Ground, Tower, Departure, Approach), ignored
   ```
   If the file isn't valid JSON at all, no own frequencies are used and `atc-log.txt` says `frequencies.jsonc: error (…) – no own frequencies`.
-- **The same frequency at two airfields:** if one of your controller frequencies is also used at another airfield (as its own frequency or its map frequency), `atc-log.txt` warns you, for example `360.6 MHz at Nellis and Creech – a call on it reaches only Nellis, Creech not reachable on this frequency`.
+- **The same frequency at two airfields:** if one of your controller frequencies is also used at another airfield (as its own frequency or its map frequency), `atc-log.txt` warns you, for example `360.6 MHz at Nellis and Creech – a call on it reaches Nellis, Creech only on the ground there or when the call names it`. On the ground the airfield you are parked at always answers. If two airfields share only the Ground frequency, there is therefore no warning and you don't need own station names.
 
 **What changes with custom frequencies**
 
