@@ -71,11 +71,11 @@ public partial class Tower
             (ku.PatternFt, ku.MaxFt) = (1600, 2600);   // as Airfield.FromDcs
             All = new List<Airfield> { ku };
             var ue = ku.End("25");
-            Tower Rtb(string call, out List<Msg> r, Airfield? fld = null)
+            Tower Rtb(string call, out List<Msg> r, Airfield? fld = null, double nm = 30)
             {
                 var f = fld ?? ku; var fe = f.End("25");
                 var tw = new Tower(f, "Wichita 5-1") { FieldWind = (-fe.Dx * 5, -fe.Dz * 5) };
-                var p0 = fe.At(-fe.Len - 30 * NM, 8 * NM);
+                var p0 = fe.At(-fe.Len - nm * NM, nm > 10 ? 8 * NM : NM);
                 tw.Tick(Air(p0, 9000, fe.Hdg), none, 0); tw.Phase = Phase.Away;
                 r = tw.OnTranscript($"{f.Name} Approach, Wichita 5-1, {call}", Air(p0, 9000, fe.Hdg), none, 10);
                 return tw;
@@ -97,11 +97,18 @@ public partial class Tower
             }
             Rtb("request RTB, request vectors to initial", out var rv100);
             Chk(J(rv100).Contains("heading") && !J(rv100).Contains("proceed VFR"), "#100 mit vectors: Radarführung wie bisher: " + J(rv100));
+            // #100: already inside 10 miles: "contact Tower" right away, not "10 miles prior"
+            Rtb("request RTB VFR", out var r7, nm: 6);
+            Chk(J(r7).Contains("proceed VFR to initial") && J(r7).Contains("Contact Kutaisi Tower") && !J(r7).Contains("10 miles prior"), "#100 RTB VFR innerhalb 10 NM: gleich zum Tower: " + J(r7));
             Rtb("inbound for landing", out var ri100);
             Chk(J(ri100).Contains("heading") && !J(ri100).Contains("proceed VFR"), "#100 inbound ohne VFR/RTB: Radarführung wie bisher: " + J(ri100));
             All = new List<Airfield> { k };
             var wc = Rtb("request RTB VFR", out var rc100, k);
-            Chk(J(rc100).Contains("Enter via") && wc.vec == null && !J(rc100).Contains("vectors"), "#100 RTB VFR mit Platzkarte: selbst zum C R P: " + J(rc100));
+            // #100: with a chart the flight flies to the C R P itself: no heading in the call, none from the tick when it points elsewhere
+            var ke = k.End("25");
+            var off = wc.Tick(Air(ke.At(-ke.Len - 25 * NM, 8 * NM), 9000, ke.Hdg + 90), none, 120).Concat(wc.Tick(Air(ke.At(-ke.Len - 24 * NM, 9 * NM), 9000, ke.Hdg + 90), none, 180)).ToList();
+            Chk(J(rc100).Contains("Enter via") && wc.vec == null && !J(rc100).Contains("vectors") && !J(rc100).Contains("heading") && !J(off).Contains("heading"),
+                "#100 RTB VFR mit Platzkarte: selbst zum C R P, ohne Steuerkurs: " + J(rc100) + " // " + J(off));
         }
         finally { All = all0; }
         if (err.Count > 0) throw new Exception("Anflugverfahren: " + string.Join(" / ", err));

@@ -73,6 +73,17 @@ static partial class Program
             var r100 = Take().Where(t => t.Role != "Info").ToList();
             Chk(r100.Count > 0 && !r100.Any(t => t.Text.Contains("say airfield")) && pc.Active?.F == nel,
                 $"#100 Platzname irgendwo im Spruch wählt den Platz: {string.Join(" | ", r100.Select(t => $"{t.Role} {t.Station}: {t.Text}"))} (aktiv {pc.Active?.F.Name})");
+            // #100: a field after "of"/"from" is a position ("5 miles south of Creech"), not the field for landing: the named destination wins, without one "say airfield for landing"
+            (pc.Active, pc.Pinned, pc.PinFreqs, pc.Fresh, pc.FieldAsk) = (null, null, null, null, null); pc.Towers.Clear(); Take();
+            Request(pc, "Nellis Control, Enfield 1-1, 5 miles south of Creech, inbound for landing at Nellis", "T", false, cre);
+            var pos100 = Take().Where(t => t.Role != "Info").ToList();
+            var posAt = pc.Active?.F.Name;
+            (pc.Active, pc.Pinned, pc.PinFreqs, pc.Fresh, pc.FieldAsk) = (null, null, null, null, null); pc.Towers.Clear();
+            Request(pc, "Nellis Control, Enfield 1-1, 5 miles south of Creech, inbound for landing", "T", false, cre);
+            var pos0 = Take().Where(t => t.Role != "Info").ToList();
+            Chk(posAt == "Nellis" && !pos100.Any(t => t.Text.Contains("say airfield")) && pos0.Count == 1 && pos0[0].Text.Contains("say airfield for landing"),
+                $"#100 \"south of Creech\" ist eine Position: {posAt}: {string.Join(" | ", pos100.Select(t => t.Text))} // ohne Ziel: {string.Join(" | ", pos0.Select(t => t.Text))}");
+            pc.FieldAsk = null;
 
             // #97 (Lt_Jaeger): airborne near Creech after "radar service terminated" on 385.4 (Nellis and Creech): the field he took off from (Nellis), not the nearest (Creech)
             var srs0 = Srs;
@@ -83,8 +94,17 @@ static partial class Program
             var (h0, _) = (Pk(), ph.DepField = "Nellis");
             var h1 = Pk();
             ph.DepField = "Creech"; var h2 = Pk();
+            // #97: back on 385.4 from another frequency (range, AWACS): the newly tuned frequency serves both fields, the departure field wins there too
+            ph.DepField = "Nellis"; (ph.Active, ph.Pinned, ph.Fresh, ph.LastFq) = (null, null, null, new[] { 251.0 }); ph.Towers.Clear();
+            var h3 = Pick(ph, null)?.F.Name ?? "-";
             Srs = srs0;
-            Chk(h0 == "Creech" && h1 == "Nellis" && h2 == "Creech", $"#97 gemeinsame 385.4 in der Luft: Abflugplatz statt nächster: ohne {h0}, ab Nellis {h1}, ab Creech {h2}");
+            Chk(h0 == "Creech" && h1 == "Nellis" && h2 == "Creech" && h3 == "Nellis" && ph.Fresh == nel, $"#97 gemeinsame 385.4 in der Luft: Abflugplatz statt nächster: ohne {h0}, ab Nellis {h1}, ab Creech {h2}, zurückgeschaltet {h3}");
+            // #97: a call on 385.4 while another field runs (other radio): the departure field, not the nearest; on the ground the nearest
+            var pd = new Pilot { Unit = "N8", Callsign = "Trident 6-1", Gid = 8, DepField = "Nellis", Active = new Tower(kut, "Trident 6-1"), Tel = new Telemetry(4000, 3500, 300, 0, cre.X + 3 * NM, cre.Z, 0, 0, 0) };
+            var fd1 = FreqRoute(385.4, null, pd).Via;
+            pd.Tel = pd.Tel with { Agl = 0 };
+            var fd2 = FreqRoute(385.4, null, pd).Via;
+            Chk(fd1 == nel && fd2 == cre, $"#97 Ruf auf 385.4 in der Luft: Abflugplatz {fd1?.Name}, am Boden der nächste {fd2?.Name}");
 
             var bad2 = ApplyFreqs(Fields, OwnFreqs("""{ "Creech": { "Names": { "Clearance": "Creech Delivery", "Tower": "1" } }, "Nellis": { "Names": "Nellis Control" } }""", "Nevada").Own);
             Chk(bad2.Count == 3 && bad2.Any(b => b.Contains("\"Clearance\"")) && bad2.Any(b => b.Contains("\"Tower\"")) && bad2.Any(b => b.Contains("Nellis") && b.Contains("Names")) && cre.Names.Count == 0 && cre.StationOf("Approach") == "Creech Approach",

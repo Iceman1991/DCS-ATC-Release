@@ -179,7 +179,7 @@ static partial class Program
     }
 
     /// #100 (rmac7664): a field of the radar named anywhere in the call ("Eifel Control, inbound for landing at Spangdahlem"), or whose route it names; not after "contact",
-    /// the station names themselves do not count ("Nellis Control" names no field)
+    /// the station names themselves do not count ("Nellis Control" names no field), nor a field after "of"/"from" ("10 miles north of Hahn", "out of Hahn": position or departure)
     static Airfield? NamedField(string text, List<Airfield> radar, Telemetry? tel)
     {
         var n = text.ToLowerInvariant();
@@ -187,19 +187,19 @@ static partial class Program
             n = Regex.Replace(n, $@"\b{string.Join(@"\W+", Regex.Split(name.ToLowerInvariant(), "[^a-z0-9]+").Where(w => w != "").Select(Regex.Escape))}\b", " ");
         n = Regex.Replace(n, "[^a-z ]", " ");
         var ordered = radar.OrderBy(f => tel == null ? 0 : Dist(tel.X, tel.Z, f.X, f.Z)).ToList();
-        return Tower.ByName(ordered, w => Regex.IsMatch(n, $@"(?<!\bcontact\W+(?:\w+\W+){{0,3}})\b{w}\b")) ?? ordered.FirstOrDefault(f => Tower.NamesRoute(f, text));
+        return Tower.ByName(ordered, w => Regex.IsMatch(n, $@"(?<!\bcontact\W+(?:\w+\W+){{0,3}})(?<!\b(?:of|from)\W+)\b{w}\b")) ?? ordered.FirstOrDefault(f => Tower.NamesRoute(f, text));
     }
 
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
     /// Discord (Jaeger): several fields with the same own station name on the frequency (Creech Approach "Nellis Control" on the Nellis Approach frequency) = one radar:
-    /// the sender's current field among them, otherwise the nearest.
+    /// the sender's current field among them, otherwise (airborne) the field he took off from, otherwise the nearest.
     static (Airfield? Via, string? Role) FreqRoute(double mhz, string? role, Pilot? p = null)
     {
         bool On(Airfield f, string r) => f.FreqsOf(r)?.Any(x => Math.Abs(x - mhz) < 0.01) == true;
         if (Fields.OrderBy(f => f.Own.Count == 0).FirstOrDefault(f => On(f, "*")) is not { } via) return (null, role);
         if (p != null && StationsOn(via, mhz) is var key && Fields.Where(f => f.Own.Count > 0 && On(f, "*") && StationsOn(f, mhz) == key).ToList() is { Count: > 1 } radar)
-            via = (p.Lead ?? p).Active?.F is { } cur && radar.Contains(cur) ? cur : (p.Lead ?? p).Tel is { } t ? radar.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))! : via;
+            via = (p.Lead ?? p).Active?.F is { } cur && radar.Contains(cur) ? cur : (p.Lead ?? p).Tel is { } t ? (Tower.OnGround(t) ? null : radar.FirstOrDefault(f => f.Name == (p.Lead ?? p).DepField)) ?? radar.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))! : via;   // #97: airborne the departure field
         var rs = Airfield.Roles.Where(r => On(via, r) && (r != "Departure" || via.Own.ContainsKey(r))).ToList();   // Departure without its own = Approach
         return (via, rs.Count == 1 ? rs[0] : null);
     }

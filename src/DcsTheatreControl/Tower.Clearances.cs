@@ -386,7 +386,7 @@ public partial class Tower
                    $", report base.{TrafficNote(traffic, Runway)}", "Tower");
     }
 
-    void PatternReset() { nav = null; kneeTo = null; lastAltFt = -1; if (navName == "circle") navName = "";   // Review R212: no old "circle" (otherwise a later first call at the Tower becomes circling)
+    void PatternReset() { nav = null; kneeTo = null; lastAltFt = -1; rtbNav = null; if (navName == "circle") navName = "";   // Review R212: no old "circle" (otherwise a later first call at the Tower becomes circling)
         baseCalled = extended = s360 = wrongRwyTold = finalLowTold = iniAsked = iniWaved = ovhAsked = ovhWaved = crpAsked = crpWaved = landCall = finAsked = gearDown = sfo = towerDue = towerNag = false; sideWarns = 0; ParReset(); }
     int sideWarns;   // LA14: "wrong side" in this pattern (at most twice, the second time with heading)
     double vecLim;   // R315: lead for the next waypoint turn
@@ -398,8 +398,9 @@ public partial class Tower
     (double X, double Z)? kneeTo; string kneeName = "";   // K21: knee point (Wp) of the entry first, then this target ("initial"/"overhead")
     double keepAt = 1e9, keepRef; bool keepTold;   // Review l1: time of the guidance "remain outside …", distance C R P – airfield, violation already announced
     bool landCall, finAsked, gearDown;   // Reporting duty landing: landing report (base/final) made for this approach / "report final" said without a report / R201 "gear down" reported
-    bool towerDue, towerNag;
-    double rtbAt = -1;   // #100: time of the VFR RTB handover (equal to handoffAt while it applies)   // Reporting duty: handed over to the tower ("contact Tower"), no call there yet / "contact Tower now" already said
+    bool towerDue, towerNag;   // Reporting duty: handed over to the tower ("contact Tower"), no call there yet / "contact Tower now" already said
+    double rtbAt = -1;   // #100: time of the VFR RTB handover (equal to handoffAt while it applies)
+    (double X, double Z)? rtbNav;   // #100: point the VFR RTB navigates to by itself (initial or C R P): no headings while it is the goal
     bool sfo;   // R204: simulated flameout running (high key -> low key -> clearance)
     public bool Sfo => sfo;   // R307: radio wheel High key/Low key
     double heavyDepAt = -999;   // R205: last seen Heavy in takeoff roll/departure of the runway (2-min interval)

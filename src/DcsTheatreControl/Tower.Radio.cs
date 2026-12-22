@@ -917,6 +917,7 @@ public partial class Tower
                 var hold = holding ? $"{EatNote(busy, now, fixS: t != null && HoldFix(t) is var hf0 ? Dist(t.X, t.Z, hf0.X, hf0.Z) / (HoldKt * Kt) : 0)}, " +   // R273: no EAT before arrival at the holding fix
                                      (OtherEmergency ? "emergency in progress." : QueueAhead >= 0 ? $"you are number {QueueAhead + 1}." : $"{busy} aircraft in the pattern.") : "";
                 string pos = $"{hdr}, {Position(t)}", wx = $"{Qnh(t)}.{AtisNote(n)}{WxNote()} ";   // WxNote once per approach
+                rtbNav = null;   // #100: a new approach; VFR RTB sets it again below
                 var info = $"{pos}. Runway {RwSay(rw)} in use, {Wind(t)}, {wx}";
                 if (!holding && t != null && !ownNav)   // Radar vectoring as in BMS: headings and altitudes up to the centerline
                 {
@@ -945,10 +946,11 @@ public partial class Tower
                 }
                 if (ownNav && t != null && (!F.Charted || !EntryChart(rw)))   // #100: own navigation to initial, handover to the Tower 10 NM before the field (Tick: "contact Tower now" if he forgets)
                 {
-                    entry = null; nav = OnCenterline(rw, Ini(rw)); navName = "initial";
+                    entry = null; rtbNav = nav = OnCenterline(rw, Ini(rw)); navName = "initial";
                     Phase = Phase.Entering; lastAltFt = -1;   // Tower gives the pattern altitude
                     handoffAt = rtbAt = now; towerDue = true; towerNag = false;
-                    return Say($"{pos}, proceed VFR to initial runway {RwSay(rw)}, {F.Name.Replace('-', ' ')} {Qnh(t)}.{AtisNote(n)}{WxNote()} 10 miles prior, contact {Contact("Tower")}.{TrafficNote(traffic, rw)}");
+                    return Say($"{pos}, proceed VFR to initial runway {RwSay(rw)}, {F.Name.Replace('-', ' ')} {Qnh(t)}.{AtisNote(n)}{WxNote()} " +
+                               $"{(Dist(t.X, t.Z, CX, CZ) > 10 * NM ? "10 miles prior, contact" : "Contact")} {Contact("Tower")}.{TrafficNote(traffic, rw)}");   // already inside 10 miles: right away
                 }
                 if (!F.Charted || !EntryChart(rw))
                 {
@@ -960,7 +962,9 @@ public partial class Tower
                 }
                 entry = AssignEntry(t, rw, dir); crpAsked = crpWaved = false;
                 Phase = Phase.Inbound;
-                return Say(info + $"Enter via {CrpSay(entry!)}{SteerTo(t, Crp[entry], CrpSay(entry!))}, not above {AltNum(MaxFt)}, report {CrpSay(entry!)}.{TrafficNote(traffic, rw)}");
+                var crpHdg = SteerTo(ownNav ? null : t, Crp[entry], CrpSay(entry!));   // #100: VFR RTB flies to the C R P itself, no heading
+                if (ownNav) rtbNav = nav;
+                return Say(info + $"Enter via {CrpSay(entry!)}{crpHdg}, not above {AltNum(MaxFt)}, report {CrpSay(entry!)}.{TrafficNote(traffic, rw)}");
             }
 
             case "runway":   // "request runway 31" (request checked above)

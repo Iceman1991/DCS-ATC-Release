@@ -522,7 +522,7 @@ public partial class Tower
                 return Say($"{c}, no clearance to join, remain outside the pattern, say intentions.");
             }
             if (navName == "six mile final" && (d < 1.5 * NM || OnFinal(t.X, t.Z, t.Hdg, t.Agl, rw, 7 * NM))) nav = null;
-            else if (!holding && Phase != Phase.ClearedLand && leaveAt < 0 && now - lastVector > 45 && d > 1.5 * NM && !(rtbAt == handoffAt && Phase == Phase.Entering) &&   // #100: VFR RTB navigates itself
+            else if (!holding && Phase != Phase.ClearedLand && leaveAt < 0 && now - lastVector > 45 && d > 1.5 * NM && !(rtbNav is { } rn && rn == goal && Phase is Phase.Inbound or Phase.Entering) &&   // #100: VFR RTB navigates itself (initial or C R P)
                      (DRt is { } dq && depAt < dq.Pts.Length ? OffRoute(t, dq) && HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, goal.X, goal.Z)) > 15 : HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, goal.X, goal.Z)) > 30) &&   // #57: chart departure only when more than 4 NM off the route (#79 Lt_Jaeger: and not already heading for the point, no repeat every 45 s), otherwise 30 degrees
                      !(Phase is Phase.ClearedTakeoff or Phase.Departing && (Dist(t.X, t.Z, CX, CZ) < 2 * NM || handedOff)))   // Reporting obligation #8: handed over, no check-in yet: Departure does not vector; landing clearance (e.g. emergency on the way to the initial), A13 after "say intentions": no heading any more
             {

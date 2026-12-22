@@ -674,7 +674,7 @@ static partial class Program
         if (fq != null && p.LastFq is { } lf && !fq.SequenceEqual(lf))
             if (Now() - p.TankMenuAt < 3) p.TankFq = fq.Except(lf).FirstOrDefault(p.TankFq);
             else if (p.Active is { Phase: not (Phase.Parked or Phase.Away) } ac && Ok(ac.F) && Has(FieldFreqs(ac.F, "*"), fq.Except(lf).ToArray())) p.Fresh = null;   // #79 (Lt_Jaeger): handover within the running airfield (Nellis Tower -> Nellis Departure 385.4, also Creech Approach): stays there
-            else p.Fresh = Fields.Where(f => Ok(f) && On(f) && !Has(FieldFreqs(f, "*"), lf)).MinBy(D) ?? p.Fresh;
+            else p.Fresh = Fields.Where(f => Ok(f) && On(f) && !Has(FieldFreqs(f, "*"), lf)).OrderBy(f => !(tel != null && !Tower.OnGround(tel) && f.Name == p.DepField)).ThenBy(D).FirstOrDefault() ?? p.Fresh;   // #97: airborne, a newly tuned frequency of several fields = the departure field (as below)
         p.LastFq = fq ?? p.LastFq;
         if (text != null && Called(text, tel, null) is { } cf && Ok(cf)) { p.Fresh = null; return TowerFor(p, cf); }
         if (p.PinFreqs != null && fq != null && !fq.SequenceEqual(p.PinFreqs) && !(p.Pinned != null && On(p.Pinned.F))) (p.Pinned, p.PinFreqs) = (null, null);   // chosen by call: tuned away from the airfield -> the frequency applies again
