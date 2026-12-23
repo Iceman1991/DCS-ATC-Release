@@ -931,26 +931,35 @@ local function start()
         evt(string.format("R;%s;%s;%.0f;%d;%s;%.1f;%d", unit, wname, d, clock == 0 and 12 or clock, clean(tgt:getTypeName()), t - t0, zi))
       end, nil, timer.getTime() + 0.05)
     end
-    -- #92 (OwlRetnek): threat range, stage 1. Ground groups in a zone "Threat Range ..." hold fire; while a player is checked in there (THREAT command from the app)
-    -- the groups with surface-to-air missiles open fire, their missiles are destroyed 200 m before a checked-in player (T event = simulated kill). Guns stay on hold:
-    -- their hits cannot be undone. A player who did not check in is not protected. State in A._threat (the chunk is at the 200-locals limit).
-    A._threat = { on = {} }   -- on[zone 1-based] = { [unit name] = true }
+    -- #92 (OwlRetnek): threat range, stage 1. Ground groups in a zone "Threat Range ..." hold fire. Groups with surface-to-air missiles (2026-12-23): nobody checked in = shut down
+    -- (alarm state green), a player checked in (THREAT command 1 from the app) = up (red) but on hold, a player in hot (2) = weapons free. Their missiles are destroyed 200 m before
+    -- a checked-in player (T event = simulated kill). Guns stay on hold: their hits cannot be undone. A player who did not check in is not protected.
+    -- State in A._threat (the chunk is at the 200-locals limit): on[zone 1-based] = { [unit name] = 1 checked in | 2 in hot }, sam[group name] = has (had) missiles,
+    -- up[group name] = alarm state set last, air[unit name] = missiles guided on him { n in flight, miss, kill }
+    A._threat = { on = {}, sam = {}, up = {}, air = {} }
     A._threat.roe = function()
       local ROE = AI.Option.Ground.val.ROE
       for i, z in ipairs(RZS) do
         if z.threat then
           local on = A._threat.on[i] or {}
           for n in pairs(on) do local pu = Unit.getByName(n) if not (pu and pu:isExist()) then on[n] = nil end end   -- player gone: no longer protected
-          local hot = next(on) ~= nil
+          local hot, up = false, next(on) ~= nil
+          for _, st in pairs(on) do if st == 2 then hot = true end end
           for side = 1, 2 do
             for _, g in ipairs(coalition.getGroups(side, Group.Category.GROUND) or {}) do pcall(function()
-              local inside, sam = false, false
+              local inside, gn = false, g:getName()
               for _, gu in ipairs(g:getUnits() or {}) do
                 local q = gu:getPoint()
                 if (q.x - z.x) ^ 2 + (q.z - z.z) ^ 2 < z.r ^ 2 then inside = true end
-                for _, a in ipairs(gu:getAmmo() or {}) do if (a.desc or {}).category == Weapon.Category.MISSILE then sam = true end end
+                for _, a in ipairs(gu:getAmmo() or {}) do if (a.desc or {}).category == Weapon.Category.MISSILE then A._threat.sam[gn] = true end end   -- stays set while it reloads
               end
-              if inside then g:getController():setOption(AI.Option.Ground.id.ROE, hot and sam and ROE.OPEN_FIRE or ROE.WEAPON_HOLD) end
+              if not inside then return end
+              local c, sam = g:getController(), A._threat.sam[gn]
+              c:setOption(AI.Option.Ground.id.ROE, hot and sam and ROE.OPEN_FIRE or ROE.WEAPON_HOLD)
+              if sam and A._threat.up[gn] ~= up then
+                A._threat.up[gn] = up
+                c:setOption(AI.Option.Ground.id.ALARM_STATE, up and AI.Option.Ground.val.ALARM_STATE.RED or AI.Option.Ground.val.ALARM_STATE.GREEN)
+              end
             end) end
           end
         end
@@ -965,14 +974,33 @@ local function start()
       for i, z in ipairs(RZS) do if z.threat and (ip.x - z.x) ^ 2 + (ip.z - z.z) ^ 2 < z.r ^ 2 then zi = i end end
       if not zi then return end
       local w, wn = e.weapon, clean(e.weapon:getTypeName())
+      local who, tn = {}, nil   -- protected players: everybody checked in since the launch, also when he checks out with the missile in the air; tn: the one it is guided on
+      local function done(kill)   -- 2026-12-23: the last missile guided on him is gone without a simulated kill = evaded (TD event)
+        local m = tn and A._threat.air[tn]
+        if not m then return end
+        m.n = m.n - 1
+        if kill then m.kill = true else m.miss = m.miss + 1 end
+        if m.n > 0 then return end
+        A._threat.air[tn] = nil
+        if not m.kill then evt(string.format("TD;%s;%s;%d;%d", tn, wn, zi - 1, m.miss)) end
+      end
       timer.scheduleFunction(function(_, t)
-        if not w:isExist() then return end
+        if not w:isExist() then done() return end
         local p = w:getPoint()
-        for n in pairs(A._threat.on[zi] or {}) do
+        for n in pairs(A._threat.on[zi] or {}) do who[n] = true end
+        if not tn then pcall(function()
+          local g = w:getTarget():getName()
+          if who[g] then
+            tn = g
+            A._threat.air[g] = A._threat.air[g] or { n = 0, miss = 0 }
+            A._threat.air[g].n = A._threat.air[g].n + 1
+          end
+        end) end
+        for n in pairs(who) do
           local pu = Unit.getByName(n)
           if pu and pu:isExist() then
             local q = pu:getPoint()
-            if (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2 < 200 ^ 2 then w:destroy() evt(string.format("T;%s;%s;%d", n, wn, zi - 1)) return end
+            if (p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2 < 200 ^ 2 then w:destroy() evt(string.format("T;%s;%s;%d", n, wn, zi - 1)) done(true) return end
           end
         end
         return t + 0.05
@@ -2343,12 +2371,12 @@ local function start()
       return
     end
     if line:match("^DRAW;") then draw(line) return end
-    local ti, ton, tu = line:match("^THREAT;(%d+);([01]);(.+)$")   -- #92: player checked in (1) / out (0) at threat range ti (0-based)
+    local ti, ton, tu = line:match("^THREAT;(%d+);([012]);(.+)$")   -- #92: player checked in (1) / in hot (2) / out (0) at threat range ti (0-based)
     if ti then
       if A._threat then
         local zi = tonumber(ti) + 1
         A._threat.on[zi] = A._threat.on[zi] or {}
-        A._threat.on[zi][tu] = ton == "1" or nil
+        A._threat.on[zi][tu] = ton ~= "0" and tonumber(ton) or nil
         pcall(A._threat.roe)
       end
       log("Befehl " .. line)

@@ -305,6 +305,8 @@ public partial class Tower
         return Runway;
     }
 
+    /// A C R P report counts within 2.5 NM or 30 s of flight (#97: 520 kt, "Apex" called 3.8 NM before it).
+    static double CrpNear(Telemetry t) => Math.Max(2.5 * NM, Gs(t) * 30);
     /// Pilot reports the CRP: Approach hands over to the Tower at the point, or (K22 handover 2 min before) the Tower leads on to initial/overhead, via the knee point (K21) if the chart has one.
     List<Msg> AtCrp(string at, string pre = "")
     {
@@ -313,6 +315,7 @@ public partial class Tower
         bool tw = Phase == Phase.Entering && role == "Tower";   // K22: already handed over, the point is reported to the Tower
         Phase = Phase.Entering; lastAltFt = PatternFt;   // R256: Approach states the altitude, the Tower does not repeat it
         handoffAt = lastSeen; towerDue = !tw; towerNag = false;   // R32: no "check altitude" for 60 s after this handover either
+        if (!tw && Math.Abs(FreqOf(F, "Tower") - FreqOf(F, "Approach")) >= 0.005) lastVector = lastSeen;   // #97: no heading from the Tower 1 s after "contact Tower", he is not on that frequency yet
         entry = at;
         var en = F.Entry[rw].FirstOrDefault(e => e.Crp == at);
         bool ovh = en.Via == "overhead";

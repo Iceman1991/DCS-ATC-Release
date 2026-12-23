@@ -2397,7 +2397,17 @@ A range controller exists only when the mission has a trigger zone with the word
 - **Frequency:** if the zone name contains a frequency between 108 and 399 MHz (*Range 62 268.5*), that range has its own frequency. Otherwise the Range frequency from config.jsonc applies.
 - **Which range answers:** the name you say, else the range you are checked in with, else the one matching the frequency you transmit on, else the nearest to your position.
 - **Hot and impacts** are per range: an aircraft in one range does not block another, and impacts count only for the range they land in.
-- **Threat range** (#92, stage 1): with the word **Threat** in the zone name (*Threat Range 270.5*) the range shoots back. Ground units inside the zone hold fire. When you check in, the groups with surface-to-air missiles open fire on you. Each of their missiles is destroyed 200 m before it reaches you, and the range calls "missile kill, you are dead. Simulated, continue." The kill also goes into the debriefing. Guns (flak) stay on hold, because their hits can't be undone. When you check out, the site goes back to hold. If you don't check in you are not protected, and the missiles are real. Place the SAM site in the zone in the mission editor. The range spawns nothing and doesn't rebuild destroyed sites yet.
+- **Threat range** (#92, stage 1): with the word **Threat** in the zone name (*Threat Range 270.5*) the range shoots back. Ground units inside the zone hold fire, and the groups with surface-to-air missiles follow your calls:
+  - Nobody checked in: the site is shut down.
+  - **checking in**: the site is up (radars on) but holds fire.
+  - **in hot**: weapons free, the site engages you (*"cleared hot, threats are live."*).
+  - **off**: the site stays up and holds fire again (*"Threats on hold."*).
+  - **checking out** (*checking off*): the site shuts down.
+  - **abort** (*abort, abort, abort*, *knock it off*): the exercise ends at once for everybody at this range. The site shuts down, nobody is hot or checked in any more, and the range calls *"abort, abort, abort. All aircraft weapons safe, threats cold, maintain separation. Exercise terminated, report check in to continue."*
+
+  A call that doesn't fit changes nothing: the range tells you your state and the calls that fit now, for example *"you are off already, threats are on hold. Report in hot or checking out."* or *"you are cleared hot already, threats are live. Report off."* You can check out at any time, also while you are hot.
+
+  Each of their missiles is destroyed 200 m before it reaches you, and the range calls "missile kill, you are dead. Simulated, continue." If you evade, you hear "missile defeated" (or "2 missiles defeated") once the last missile guided on you is gone. Both go into the debriefing. Guns (flak) stay on hold, because their hits can't be undone. "in hot" is cleared from any distance, "IP inbound" isn't needed, and the pass has no time limit: the range asks "report off" only after 60 s more than 10 NM outside the zone and heading away. If you don't check in you are not protected, and the missiles are real. Place the SAM site in the zone in the mission editor. The range spawns nothing and doesn't rebuild destroyed sites yet.
 
 - **Targets:** enemy ground units inside the zone. DCS Theatre Control measures your hits but spawns nothing.
 - **Scored weapons:** your bombs, rockets and air-to-ground missiles are measured against the nearest enemy ground unit in the zone. An impact within 500 m counts.
@@ -2414,7 +2424,10 @@ A range controller exists only when the mission has a trigger zone with the word
 | **off** (*off safe*, *off west* …) | *"Enfield one one, pass 2, 3 impacts, best 40 feet at 6 o'clock, 2 gun hits. Report in hot or checking out."* If you weren't hot (or were dry): *"roger, range is cold."* With *hung ordnance* or *hot gun* in this or an earlier call: *"pass 2, copy hung ordnance, check switches safe, no further hot passes, report checking out."* |
 | **winchester** | *"pass 2, …, check switches safe, report checking out."* |
 | **checking out** (*check out*, *leaving*, *departing*, *good day*) | *"check switches safe. 2 passes, best impact 40 feet at 6 o'clock. Cleared off the range to the north, contact Overlord 251.5, good day."* With *hung ordnance* or *hot gun* in the call (or reported earlier on this visit): *"copy hung ordnance, check switches safe. … Cleared off the range to the north via the hung ordnance route, advise Approach, good day."* |
-| anything else | *"say again. Report check in, in hot, off, or checking out."* |
+| **checking in** a second time at the same range | *"you are checked in already"* and the range data again, then *"Report in hot or checking out."* Your passes and scores stay. While you are hot or dry: *"you are checked in and cleared hot already. Report off."* |
+| **abort** (*aborting*) | ends your pass like *off*. At a threat range it ends the exercise for everybody (see above). |
+| **off** or **abort** without a check-in | *"negative, you are not checked in. Report check in."* |
+| anything else | *"say again."* and the calls that fit now: *"Report check in."*, *"Report in hot or checking out."* or, while you are hot or dry, *"Report off."* |
 
 Notes on the check-in answer:
 
@@ -3161,6 +3174,8 @@ Everything for one map can live in its own folder next to `config.jsonc`: `%LOCA
 | `preplanned.jsonc` | only the callsign assignments, like `"callsigns"`: `{ "SPEAR-6": "NORTH RANGES" }`. Also allowed next to `config.jsonc`. On a server you swap just this file from mission to mission and leave `flightplans.jsonc` alone; it wins over `"callsigns"` in `flightplans.jsonc` |
 
 The shared files next to `config.jsonc` keep working. If the same airfield, word, flight plan or point is in both, the map folder wins. The files are only read while that map is running, changes apply like those of the shared files, and the diagnostics zip includes the map folders.
+
+Files made by other users are in the [community files](https://github.com/Iceman1991/DCS-ATC-Release/discussions/categories/community-files) on GitHub. You can share your own map there too.
 
 ### Flight plans (flightplans.jsonc)
 

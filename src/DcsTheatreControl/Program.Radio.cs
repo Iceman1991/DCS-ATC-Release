@@ -544,6 +544,7 @@ static partial class Program
             else if (e[0] == "H") p.Ops.OnGunHit(e.Length > 3 && int.TryParse(e[3], out var hz) ? hz : -1);
             else if (e[0] == "W" && e.Length >= 3 && int.TryParse(e[2], out var wire)) { p.Boat.OnWire(wire); Log($"[LSO] {p.Callsign}: DCS-Wertung {(e.Length > 3 ? e[3] : "")} (Wire {wire})"); }   // R27: LANDING_QUALITY_MARK
             else if (e[0] == "T" && e.Length >= 3) calls = p.Ops.OnThreatKill(MeOf(p), e[2], e.Length > 3 && int.TryParse(e[3], out var tz) ? tz : -1);   // #92: simulated missile kill at a threat range
+            else if (e[0] == "TD" && e.Length >= 5 && int.TryParse(e[4], out var tm)) calls = p.Ops.OnThreatMiss(MeOf(p), tm);   // #92: missiles of a threat range evaded
             else if (e[0] == "K") calls = p.Ops.OnKill(MeOf(p), Now(), e.Length > 3 && int.TryParse(e[3], out var kc) ? kc : -1, e.Length > 4 && int.TryParse(e[4], out var kz) ? kz : -1);   // #56: fifth field = zone; R369: fourth field = coalition of the destroyed object (older mission: none)
             else if (e[0] == "F" && e.Length >= 4)   // Aerial refueling
             {
@@ -1374,7 +1375,7 @@ static partial class Program
             {
                 var oc = p.Ops.Tick(MeOf(p), TrafficFor(p), Now(), awacs: p.Lead == null && On("awacs"), lead: p.Lead?.Ops).ToList();
                 if (p.Ops.Cmds.Count > 0) { foreach (var cm in p.Ops.Cmds.ToList()) AiCmd(cm); p.Ops.Cmds.Clear(); }   // J4: MARK / LASE / LASEOFF
-                foreach (var tc in p.Ops.ThreatCmds(p.Unit)) AiCmd(tc);   // #92: threat range hot/cold for this player
+                foreach (var tc in p.Ops.ThreatCmds(p.Unit)) AiCmd(tc);   // #92: threat range up/hot/cold for this player
                 foreach (var c in oc) AwacsNote(p, c);
                 outq.AddRange(oc.Select(c => OpsTx(p, c)));
                 foreach (var c in oc.Where(c => c.Role == "AWACS" && Urgent.IsMatch(c.Text)))   // KF84: not tuned to AWACS -> repeat on Guard

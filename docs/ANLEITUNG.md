@@ -2398,7 +2398,17 @@ Einen Range-Lotsen gibt es nur, wenn die Mission eine Triggerzone mit dem Wort *
 - **Frequenz:** steht im Zonennamen eine Frequenz zwischen 108 und 399 MHz (*Range 62 268.5*), hat diese Range ihre eigene Frequenz. Sonst gilt `"Range"` aus config.jsonc.
 - **Welche Range antwortet:** der genannte Name, sonst die Range, bei der du eingecheckt bist, sonst die zur gesendeten Frequenz, sonst die nächste zu deiner Position.
 - **Hot und Treffer** gelten je Range: ein Flugzeug in einer Range sperrt die andere nicht, Einschläge zählen nur für die Range, in der sie fallen.
-- **Threat Range** (#92, Stufe 1): steht im Zonennamen das Wort **Threat** (*Threat Range 270.5*), schießt die Range zurück. Bodeneinheiten in der Zone halten das Feuer. Checkst du ein, eröffnen die Gruppen mit Boden-Luft-Raketen das Feuer auf dich. Jede ihrer Raketen wird 200 m vor dir zerstört, und die Range sagt „missile kill, you are dead. Simulated, continue.“ Der Abschuss steht auch im Debriefing. Rohrwaffen (Flak) bleiben auf Feuer halten, weil sich ihre Treffer nicht rückgängig machen lassen. Nach dem Auschecken hält die Stellung wieder das Feuer. Ohne Check-in bist du nicht geschützt, dann sind die Raketen echt. Die SAM-Stellung stellst du im Missionseditor in die Zone. Die Range spawnt nichts und baut zerstörte Stellungen noch nicht neu auf.
+- **Threat Range** (#92, Stufe 1): steht im Zonennamen das Wort **Threat** (*Threat Range 270.5*), schießt die Range zurück. Bodeneinheiten in der Zone halten das Feuer, und die Gruppen mit Boden-Luft-Raketen richten sich nach deinen Rufen:
+  - Niemand eingecheckt: Die Stellung ist abgeschaltet.
+  - **checking in**: Die Stellung ist an (Radar läuft), hält aber das Feuer.
+  - **in hot**: Feuer frei, die Stellung bekämpft dich (*„cleared hot, threats are live.“*).
+  - **off**: Die Stellung bleibt an und hält wieder das Feuer (*„Threats on hold.“*).
+  - **checking out** (*checking off*): Die Stellung schaltet ab.
+  - **abort** (*abort, abort, abort*, *knock it off*): Die Übung ist sofort für alle auf dieser Range beendet. Die Stellung schaltet ab, niemand ist mehr hot oder eingecheckt, und die Range sagt *„abort, abort, abort. All aircraft weapons safe, threats cold, maintain separation. Exercise terminated, report check in to continue.“*
+
+  Ein Ruf, der nicht passt, ändert nichts: Die Range nennt dir deinen Status und die Rufe, die jetzt passen, zum Beispiel *„you are off already, threats are on hold. Report in hot or checking out.“* oder *„you are cleared hot already, threats are live. Report off.“* Auschecken kannst du jederzeit, auch wenn du hot bist.
+
+  Jede ihrer Raketen wird 200 m vor dir zerstört, und die Range sagt „missile kill, you are dead. Simulated, continue.“ Weichst du aus, hörst du „missile defeated“ (oder „2 missiles defeated“), sobald die letzte auf dich gelenkte Rakete weg ist. Beides steht auch im Debriefing. Rohrwaffen (Flak) bleiben auf Feuer halten, weil sich ihre Treffer nicht rückgängig machen lassen. „in hot“ wird aus jeder Entfernung freigegeben, „IP inbound“ ist nicht nötig, und der Anflug hat kein Zeitlimit: „report off“ kommt erst, wenn du 60 s lang mehr als 10 NM außerhalb der Zone bist und wegfliegst. Ohne Check-in bist du nicht geschützt, dann sind die Raketen echt. Die SAM-Stellung stellst du im Missionseditor in die Zone. Die Range spawnt nichts und baut zerstörte Stellungen noch nicht neu auf.
 
 - **Ziele:** feindliche Bodeneinheiten in der Zone. DCS Theatre Control misst deine Treffer, spawnt aber nichts.
 - **Gewertete Waffen:** deine Bomben, Raketen und Luft-Boden-Flugkörper werden gegen die nächste feindliche Bodeneinheit in der Zone gemessen. Ein Einschlag innerhalb 500 m zählt.
@@ -2415,7 +2425,10 @@ Einen Range-Lotsen gibt es nur, wenn die Mission eine Triggerzone mit dem Wort *
 | **off** (*off safe*, *off west* …) | *„Enfield one one, pass 2, 3 impacts, best 40 feet at 6 o'clock, 2 gun hits. Report in hot or checking out.“* Warst du nicht hot (oder trocken): *„roger, range is cold.“* Mit *hung ordnance* oder *hot gun* in diesem oder einem früheren Spruch: *„pass 2, copy hung ordnance, check switches safe, no further hot passes, report checking out.“* |
 | **winchester** | *„pass 2, …, check switches safe, report checking out.“* |
 | **checking out** (*check out*, *leaving*, *departing*, *good day*) | *„check switches safe. 2 passes, best impact 40 feet at 6 o'clock. Cleared off the range to the north, contact Overlord 251.5, good day.“* Mit *hung ordnance* oder *hot gun* im Spruch (oder früher in diesem Besuch gemeldet): *„copy hung ordnance, check switches safe. … Cleared off the range to the north via the hung ordnance route, advise Approach, good day.“* |
-| alles andere | *„say again. Report check in, in hot, off, or checking out.“* |
+| **checking in** zum zweiten Mal bei derselben Range | *„you are checked in already“* und noch einmal die Range-Daten, dann *„Report in hot or checking out.“* Durchgänge und Wertung bleiben. Bist du hot oder dry: *„you are checked in and cleared hot already. Report off.“* |
+| **abort** (*aborting*) | beendet deinen Durchgang wie *off*. Auf einer Threat Range endet damit die Übung für alle (siehe oben). |
+| **off** oder **abort** ohne Check-in | *„negative, you are not checked in. Report check in.“* |
+| alles andere | *„say again.“* und die Rufe, die jetzt passen: *„Report check in.“*, *„Report in hot or checking out.“* oder, solange du hot oder dry bist, *„Report off.“* |
 
 Zur Check-in-Antwort:
 
@@ -3163,6 +3176,8 @@ Alles für eine Karte kann in einem eigenen Ordner neben der `config.jsonc` lieg
 | `preplanned.jsonc` | nur die Zuordnung Rufzeichen zu Plan, wie `"callsigns"`: `{ "SPEAR-6": "NORTH RANGES" }`. Auch neben `config.jsonc` möglich. Auf einem Server tauschst du von Mission zu Mission nur diese Datei und lässt `flightplans.jsonc` in Ruhe; sie gewinnt gegen `"callsigns"` in `flightplans.jsonc` |
 
 Die gemeinsamen Dateien neben der `config.jsonc` gelten weiter. Steht derselbe Platz, dasselbe Wort, derselbe Flugplan oder Punkt in beiden, gewinnt der Kartenordner. Die Dateien werden nur gelesen, solange diese Karte läuft, Änderungen gelten wie bei den gemeinsamen Dateien, und die Diagnose-Zip enthält die Kartenordner.
+
+Dateien anderer Nutzer liegen auf GitHub in den [Community files](https://github.com/Iceman1991/DCS-ATC-Release/discussions/categories/community-files). Dort kannst du auch deine eigene Karte teilen.
 
 ### Flugpläne (flightplans.jsonc)
 

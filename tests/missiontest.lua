@@ -51,7 +51,7 @@ trigger = { action = { outText = function(t, d) OUT[#OUT + 1] = { 0, t, d } end,
 atmosphere = { getWind = function() return vec(1, 1) end, getTemperatureAndPressure = function() return 288, 101325 end }
 landX = nil   -- Land from this x coordinate (CVTURN test), otherwise water (3)
 land = { getHeight = function() return 0 end, getSurfaceType = function(v) return landX and v.x >= landX and 1 or 3 end }
-AI = { Option = { Ground = { id = { ROE = "roe" }, val = { ROE = { WEAPON_HOLD = 4, OPEN_FIRE = 2 } } }, Air = { id = { SILENCE = "silence", PROHIBIT_WP_PASS_REPORT = "nowp" } } } }
+AI = { Option = { Ground = { id = { ROE = "roe", ALARM_STATE = "alarm" }, val = { ROE = { WEAPON_HOLD = 4, OPEN_FIRE = 2 }, ALARM_STATE = { AUTO = 0, GREEN = 1, RED = 2 } } }, Air = { id = { SILENCE = "silence", PROHIBIT_WP_PASS_REPORT = "nowp" } } } }
 gSilent = {}   -- R304: radio silence per group (setOption SILENCE)
 gNoWp = {}   -- R312: waypoint report prohibited per group
 Airbase = { Category = { AIRDROME = 0, SHIP = 2 } }
@@ -189,10 +189,10 @@ tank = unit("Tank1", 20000, 0, nil, 1)
 function tank:getTypeName() return "T-72B" end
 tank2 = unit("Tank2", 26000, 0, nil, 1); function tank2:getTypeName() return "BMP-2" end   -- #56: target of the second range
 sam = unit("Sam1", 60000, 0, nil, 1); function sam:getTypeName() return "Kub 2P25 ln" end; sam.ammo = { { desc = { category = 1, missileCategory = 2 } } }   -- #92: SAM in the threat range
-THREATROE = {}   -- #92: ROE per group name as set by the mission
+THREATROE = {}   -- #92: ROE and alarm state per group name as set by the mission
 REDGROUND = { { getUnits = function() return { tank } end, getUnit = function() return tank end }, { getUnits = function() return { tank2 } end, getUnit = function() return tank2 end },
   { getUnits = function() return { sam } end, getUnit = function() return sam end, getName = function() return "SAM" end,
-    getController = function() return { setOption = function(_, id, v) if id == "roe" then THREATROE.SAM = v end end, getDetectedTargets = function() return {} end } end } }
+    getController = function() return { setOption = function(_, id, v) if id == "roe" then THREATROE.SAM = v elseif id == "alarm" then THREATROE.alarm = v end end, getDetectedTargets = function() return {} end } end } }
 static1 = unit("Depot1", 20000, 2000, nil, 1); function static1:getTypeName() return "Warehouse" end; REDSTATIC = { static1 }   -- R369: static object and ship of the red side in the range
 ship1 = unit("Boat1", 20000, -2000, nil, 1); function ship1:getTypeName() return "Speedboat" end
 REDSHIPS = { { getUnits = function() return { ship1 } end, getUnit = function() return ship1 end, getName = function() return "RedBoat" end,
@@ -1167,12 +1167,18 @@ do
   assert(cfgs()[#cfgs()] == "CFG;{}", "#79: FlightPlans ohne Tabelle faellt weg: " .. tostring(cfgs()[#cfgs()]))
   DCSTC_CONFIG = nil; run(T + 6)
 end
--- #92 (OwlRetnek): threat range: SAMs hold fire until a player checks in (THREAT from the app), then fire; their missile is destroyed 200 m before him (T event); check-out = hold again
+-- #92 (OwlRetnek): threat range: SAMs shut down until a player checks in (THREAT 1 from the app: up, on hold), fire while he is in hot (2); their missile is destroyed 200 m before him
+-- (T event), an evaded one is reported (TD event); off = hold, check-out = shut down again
 do
   assert(stateFile():find("Z;60000;0;2000;Threat Range 270.5", 1, true), "#92: Z-Zeile der Threat Range fehlt")
-  assert(THREATROE.SAM == 4, "#92: SAM zu Beginn nicht auf Waffen halten: " .. tostring(THREATROE.SAM))
+  local function site(roe, alarm, what) assert(THREATROE.SAM == roe and THREATROE.alarm == alarm, "#92: " .. what .. ": ROE " .. tostring(THREATROE.SAM) .. ", Alarm " .. tostring(THREATROE.alarm)) end
+  site(4, 1, "SAM zu Beginn nicht aus")
   files["9-920.cmd"] = "THREAT;3;1;P1"; run(T + 1)
-  assert(THREATROE.SAM == 2, "#92: nach dem Einchecken feuert die SAM nicht: " .. tostring(THREATROE.SAM))
+  site(4, 2, "nach dem Einchecken soll die SAM an sein und halten")
+  files["9-922.cmd"] = "THREAT;3;2;P1"; run(T + 1)
+  site(2, 2, "in hot: SAM feuert nicht")
+  local ammo = sam.ammo; sam.ammo = {}; run(T + 11)
+  site(2, 2, "SAM beim Nachladen nicht mehr als SAM erkannt"); sam.ammo = ammo
   local pp = p1:getPoint()
   local m = { p = vec(pp.x + 5000, pp.z), alive = true }
   function m:getDesc() return { category = 1 } end
@@ -1197,8 +1203,23 @@ do
   fire({ id = world.event.S_EVENT_SHOT, initiator = own, weapon = sh })
   run(T + 1)
   assert(sh.alive and not table.concat(events, " "):find("AGM_45A", 1, true), "#92: eigene Rakete des Spielers in der Threat Range zerstört: " .. table.concat(events, " "))
+  -- 2026-12-23: two missiles guided on him go down far away = one TD event with both; a missile fired before he checked out is still destroyed before him
+  local function sa(x) return setmetatable({ p = vec(x, pp.z), alive = true, getTarget = function() return p1 end }, { __index = m }) end
+  local function ev(x) return table.concat(events, " "):find(x, 1, true) ~= nil end
+  local n1, n2 = sa(pp.x + 9000), sa(pp.x + 9500)
+  events = {}
+  fire({ id = world.event.S_EVENT_SHOT, initiator = sam, weapon = n1 }); fire({ id = world.event.S_EVENT_SHOT, initiator = sam, weapon = n2 }); run(T + 1)
+  n1.alive = false; run(T + 1)
+  assert(not ev("TD;"), "#92: Ausweichmeldung, solange noch eine Rakete fliegt: " .. table.concat(events, " "))
+  n2.alive = false; run(T + 1)
+  assert(has("TD;P1;weapons.missiles.SA3M9M;3;2") and not ev("T;P1"), "#92: ausgewichene Raketen nicht gemeldet: " .. table.concat(events, " "))
+  files["9-923.cmd"] = "THREAT;3;1;P1"; run(T + 1)
+  site(4, 2, "nach off soll die SAM an bleiben und halten")
+  local late = sa(pp.x + 9000); fire({ id = world.event.S_EVENT_SHOT, initiator = sam, weapon = late }); run(T + 1)
   files["9-921.cmd"] = "THREAT;3;0;P1"; run(T + 1)
-  assert(THREATROE.SAM == 4, "#92: nach dem Auschecken wieder Waffen halten: " .. tostring(THREATROE.SAM))
+  site(4, 1, "nach dem Auschecken soll die SAM aus sein")
+  events = {}; late.p = vec(pp.x + 150, pp.z); run(T + 1)
+  assert(not late.alive and ev("T;P1;") and not ev("TD;"), "#92: Rakete von vor dem Auschecken nicht zerstört: " .. table.concat(events, " "))
 end
 -- #66 (Skydogs PM 20.12.): DCSTC.setTaskPosition moves a task area at runtime (O line), unknown task/side = false
 do

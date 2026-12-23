@@ -69,7 +69,10 @@ partial class Ops
     public void ResetDebrief() { Debrief.Clear(); (tkContacts, tkLb, rgPasses, rgBestD, rgBestClock) = (0, 0, 0, double.MaxValue, 0); rgSeen.Clear(); }
 
     // Range
-    bool checkedIn, isHot, isDry;   // isDry: R285 "cleared dry", occupies the range until "off"
+    static readonly HashSet<Ops> visitors = new();                      // who is checked in at a range (abort at a threat range ends the exercise for everybody there)
+    bool inRg;
+    bool checkedIn { get => inRg; set { inRg = value; if (value) visitors.Add(this); else visitors.Remove(this); } }
+    bool isHot, isDry;   // isDry: R285 "cleared dry", occupies the range until "off"
     string? hung;   // R290: "hung ordnance"/"hot gun" reported -> no further passes, exit via the hung-ordnance route
     int passes, gunHits;
     readonly List<(double D, int Clock)> pass = new();
@@ -251,9 +254,9 @@ partial class Ops
         if (!checkedIn) rg = pk;
         var z = Z;
         if (Has(n, "hung", "hot gun")) hung = Has(n, "hot gun") ? "hot gun" : "hung ordnance";   // R290: remembered in every range call (until the next check-in)
-        if (Has(n, "check out", "checking out", "leaving", "departing", "good day"))
+        if (Has(n, "check out", "checking out", "check(?:ing)? off", "leaving", "departing", "good day"))   // #92 (OwlRetnek log 2026-12-23): "checking off" was taken as "off", the site kept firing
         {
-            if (!checkedIn) return new() { R($"{c}, {Z.Name}, you are not checked in.") };
+            if (!checkedIn) return new() { R($"{c}, {Z.Name}, you are not checked in.{(Has(n, "check") ? " Report check in." : "")}") };
             var tc = Z.Threat ? "threats cold, " : "";   // #92
             checkedIn = false; if (isHot) EndPass(); else Cold();   // R58: pass without "off" counts (debriefing, total)
             var sum = passes == 0 ? "no passes" : $"{passes} pass{(passes > 1 ? "es" : "")}" + (bestD < 5000 ? $", best impact {Score(bestD, bestClock)}" : "");
@@ -264,26 +267,42 @@ partial class Ops
                 return new() { R($"{c}, {Z.Name}, {tc}copy {hung}, check switches safe. {sum}. Cleared off the range{exit} via the hung ordnance route, advise Approach, good day.") };
             return new() { R($"{c}, {Z.Name}, {tc}check switches safe. {sum}. Cleared off the range{exit}{next}, good day.") };
         }
+        // #92 (OwlRetnek 2026-12-23): "abort" at a threat range stops the exercise at once: nobody there is hot or checked in any more, the site shuts down.
+        // At a normal range "aborting" only ends his own pass (as "off" below)
+        if (checkedIn && Z.Threat && Has(n, "abort", "knock it off"))
+        {
+            foreach (var o in visitors.Where(o => o.rg == rg).ToList()) { if (o.isHot) o.EndPass(); else o.Cold(); o.checkedIn = false; }
+            return new() { R($"{c}, {Z.Name}, abort, abort, abort. All aircraft weapons safe, threats cold, maintain separation. Exercise terminated, report check in to continue.") };
+        }
+        if (!checkedIn && Has(n, "off", "abort")) return new() { R($"{c}, {Z.Name}, negative, you are not checked in. Report check in.") };   // #92: "off" without check-in got "roger, range is cold"
         if (Has(n, "winchester"))   // N36: ammunition empty -> end pass, switch safe
             return new() { R($"{c}, {Ended(post: ", ")}check switches safe, report checking out.") };
-        if (Has(n, "off") || Regex.IsMatch(n, @"\bout(?: (?:cold|dry|safe))?$|\bof (?:cold|colt)$"))   // #97 (Lt_Jaeger diag 21.12.): "Trident 5-1 out cold" too; diag 22.12.: "off cold" heard as "of Colt"   // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 out" = off ("checking out" is handled above)
+        if (Has(n, "off", "abort") || Regex.IsMatch(n, @"\bout(?: (?:cold|dry|safe))?$|\bof (?:cold|colt)$"))   // #97 (Lt_Jaeger diag 21.12.): "Trident 5-1 out cold" too; diag 22.12.: "off cold" heard as "of Colt"   // issue #80 (Lt_Jaeger diagnostics 20.12.): "Raider 1-1 out" = off ("checking out" is handled above)
         {
             if (hung != null) return new() { R($"{c}, {Ended(post: ", ")}copy {hung}, check switches safe, no further hot passes, report checking out.") };   // R290 (AFI 11-214)
+            if (Z.Threat && !isHot && !isDry && !waitHot) return new() { R($"{c}, {Z.Name}, you are off already, threats are on hold. Report in hot or checking out.") };   // #92 (OwlRetnek 2026-12-23): a call that does not fit his state gets the state
             if (!isHot) { Cold(); return new() { R($"{c}, {OneOf("roger", "copy")}, range is cold.") }; }   // Cold: no longer waits for "cleared hot" (R236); also end of an "in dry"
             var ep = EndPass();   // issue #80: the "Report in hot or checking out." tail only after the first pass of the visit
-            return new() { R($"{c}, {ep}.{(passes == 1 ? " Report in hot or checking out." : "")}") };
+            return new() { R($"{c}, {ep}.{(Z.Threat ? " Threats on hold." : "")}{(passes == 1 ? " Report in hot or checking out." : "")}") };
         }
         if (Has(n, "dry"))   // N36: "in dry" = dry pass without weapons; R285: checked like "in hot", occupies the range until "off", without scoring
             { dryReq = true; return new() { R(InHot(me, z, now)) }; }
         if (Has(n, "in hot", @"and hot\b(?! gun)", "rolling in", "inbound hot") || !Has(n, "check") && (Has(n, "in from", "in heading", "in now", "ready in") || Regex.IsMatch(n, @"\bin$")))   // "checking in from the north" is a check-in, not an in hot; issue #80 (Lt_Jaeger): "Raider 1-1 and hot." = in hot, as transcribed
-            { dryReq = false; return new() { R(InHot(me, z, now)) }; }
+        {
+            if (Z.Threat && checkedIn && isHot) return new() { R($"{c}, {Z.Name}, you are cleared hot already, threats are live. Report off.") };   // #92: a second "in hot" started a new pass and lost the score of the running one
+            dryReq = false; return new() { R(InHot(me, z, now)) };
+        }
         // R234: "IP inbound" after the check-in is not a new check-in (no reset, no briefing), only "continue"; before it, it is not one
         // issue #80 (Lt_Jaeger diagnostics 20.12.): the range asks "Report IP", so "Raider 1-1 IP" (without "inbound") is that report
         if (Has(n, "inbound") && !Has(n, "check") && (checkedIn || Has(n, "ip", "i p")) || checkedIn && !Has(n, "check") && Regex.IsMatch(n, @"\bi ?p\b"))
-            return new() { R(checkedIn ? $"{c}, continue." : $"{c}, {Z.Name}, negative, you are not checked in. Report check in.") };
+            return new() { R(checkedIn ? Z.Threat ? $"{c}, continue, report {(isHot || isDry ? "off" : "in hot")}." : $"{c}, continue." : $"{c}, {Z.Name}, negative, you are not checked in. Report check in.") };
         if (Has(n, "check in", "checking in", "inbound", "request entry", "entering", "with you", "request range"))
         {
-            RangeReset(); checkedIn = true; rg = pk; z = Z;   // A126: every visit starts at pass 1; #56: RangeReset ends a running pass in the old range first
+            // #92 (OwlRetnek 2026-12-23): a second check-in at the same range is no new visit: his state first, then the range data again; the pass and the score stay
+            bool again = checkedIn && pk == rg;
+            if (again && (isHot || isDry)) return new() { R($"{c}, {Z.Name}, you are checked in and cleared {(isHot ? "hot" : "dry")} already{(Z.Threat && isHot ? ", threats are live" : "")}. Report off.") };
+            if (!again) RangeReset();
+            checkedIn = true; rg = pk; z = Z;   // A126: every visit starts at pass 1; #56: RangeReset ends a running pass in the old range first
             var t = me.Tel;
             var far = t != null && Dist(t.X, t.Z, z.X, z.Z) > 3 * NM;
             // QNH of the nearest airfield from the mission weather like Tower; reduced from the aircraft only as a fallback (standard atmosphere, wrong at altitude in a warm/cold mission)
@@ -301,11 +320,14 @@ partial class Ops
             var runIn = far ? $"Enter from the {Card(rh + 180)}, run-in headings {Brg(rh - 20)} to {Brg(rh + 20)}" : "Run-in headings any";
             // R235: wording per JFIRE/AFI 13-212 ("range is cold" or "one aircraft in"), no targets (the range knows none), continue with "IP inbound"
             var busy = hot.Any(o => o.rg == rg) ? ", one aircraft in" : ", range is cold";
-            var thr = z.Threat ? " Threats are live, missile kills are simulated, guns stay cold." : "";   // #92
-            return new() { R($"{c}, {Z.Name}{qnh}{wind}{busy}.{thr}{where} {runIn}, minimum altitude 1500 feet AGL. Report IP.") };
+            // #92 (OwlRetnek 2026-12-23): the site is up but holds fire until "in hot" (another aircraft hot: it is firing already); the IP has no function there
+            var thr = !z.Threat ? "" : hot.Any(o => o.rg == rg && o.isHot) ? " Threats are live, missile kills are simulated, guns stay cold." : " Threats are up, on hold until you call in hot. Missile kills are simulated, guns stay cold.";
+            return new() { R($"{c}, {Z.Name}{(again ? ", you are checked in already" : "")}{qnh}{wind}{busy}.{thr}{where} {runIn}, minimum altitude 1500 feet AGL. Report {(again ? "in hot or checking out" : z.Threat ? "in hot" : "IP")}.") };
         }
+        // Readback of the clearance and, at a threat range (#92), the pilot's own calls while the SAMs engage him: no "say again"
+        if (checkedIn && (Regex.IsMatch(n, @"\bcleared (?:hot|dry)\b") && (isHot || isDry) || Z.Threat && Has(n, "threats", "missile", "missiles", "defending", "defeated", "notching", "spike", "spiked", "mud", "singer", "naked", "magnum", "rifle"))) return new();
         Reason = $"Range: nicht verstanden ({(checkedIn ? "eingecheckt" : "nicht eingecheckt")}{(isHot ? ", hot" : "")}): {n}";   // F1 (#84)
-        return new() { R($"{c}, {Z.Name}, say again. Report check in, in hot, off, or checking out.") };
+        return new() { R($"{c}, {Z.Name}, say again. Report {(!checkedIn ? "check in" : isHot || isDry ? "off" : "in hot or checking out")}.") };   // #92: only the calls that fit now
     }
 
     void Cold() { isHot = isDry = false; hot.Remove(this); waitHot = false; offAsk = -1; }
@@ -330,7 +352,7 @@ partial class Ops
         if (dryReq) { if (isHot) EndPass(); isDry = true; hot.Add(this); rgActAt = now; rgAway = double.NaN; offAsk = -1; return $"{c}, cleared dry."; }   // R285: occupied until "off", without scoring/pass counter
         isHot = true; isDry = false; hot.Add(this); rgActAt = now; rgAway = double.NaN; offAsk = -1;
         pass.Clear(); gunHits = 0; passRow = null;
-        return $"{c}, cleared hot.";
+        return $"{c}, cleared hot{(z.Threat ? ", threats are live" : "")}.";
     }
     /// New visit or player gone: close the running pass (R58), range free, reset hit/drop counters and best value to zero (A126).
     void RangeReset() { if (isHot) EndPass(); else Cold(); hung = null; passes = gunHits = 0; pass.Clear(); vol.Clear(); passRow = null; bestD = double.MaxValue; bestClock = 0; }
@@ -439,17 +461,26 @@ partial class Ops
     bool OtherZone(int zone) => zone >= 0 && checkedIn && zone != rg;
     public void OnGunHit(int zone = -1) { if (isHot && !OtherZone(zone)) gunHits++; }
 
-    /// #92: threat range, the mission's command for this player: checked in at a threat range (1) or no longer (0); empty = no change since the last call (Program sends them).
-    int threatSent = -1;
+    /// #92: threat range, the mission's command for this player: checked in at a threat range (1: site up, weapons hold), in hot (2: weapons free) or no longer there (0);
+    /// empty = no change since the last call (Program sends them). An older mission script knows 1 as weapons free and ignores 2.
+    (int Zone, int State) threatSent = (-1, 0);
     public List<string> ThreatCmds(string unit)
     {
-        var want = checkedIn && rg >= 0 && rg < Ranges.Count && Ranges[rg].Threat ? rg : -1;
+        (int Zone, int State) want = checkedIn && rg >= 0 && rg < Ranges.Count && Ranges[rg].Threat ? (rg, isHot ? 2 : 1) : (-1, 0);
         if (want == threatSent || unit == "") return new();
         var l = new List<string>();
-        if (threatSent >= 0) l.Add($"THREAT;{threatSent};0;{unit}");
-        if (want >= 0) l.Add($"THREAT;{want};1;{unit}");
+        if (threatSent.Zone >= 0 && threatSent.Zone != want.Zone) l.Add($"THREAT;{threatSent.Zone};0;{unit}");
+        if (want.Zone >= 0) l.Add($"THREAT;{want.Zone};{want.State};{unit}");
         threatSent = want;
         return l;
+    }
+    /// #92 (OwlRetnek 2026-12-23): the last missile of a salvo guided on this player is gone without a simulated kill (TD event).
+    public List<Call> OnThreatMiss(Me me, int missiles)
+    {
+        if (!checkedIn || !Z.Threat || missiles < 1) return new();
+        var t = missiles == 1 ? "missile" : $"{missiles} missiles";
+        Debrief.Add(L($"{Z.Name}: {(missiles == 1 ? "1 Rakete" : $"{missiles} Raketen")} ausgewichen", $"{Z.Name}: {(missiles == 1 ? "1 missile" : t)} defeated"));
+        return new() { R($"{Cs(me)}, {t} defeated.") };
     }
     /// #92: a missile of the threat range was destroyed just before this checked-in player (T event): simulated kill, in the debriefing.
     public List<Call> OnThreatKill(Me me, string weapon, int zone = -1)
@@ -1542,10 +1573,11 @@ partial class Ops
             var d = Dist(t.X, t.Z, z.X, z.Z);
             // A119: no "off" -> 60 s after the last impact (without impact 180 s after "in hot") or 60 s beyond 3 NM heading away the range frees itself
             // (the 60 s cover the turn-in after "in hot" and weapons still flying after turning away: loft, Maverick, GBU; "in hot" and every impact restart it)
-            if (d > 3 * NM && HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, z.X, z.Z)) > 90) { if (double.IsNaN(rgAway)) rgAway = now; } else rgAway = double.NaN;
-            if (d > z.R + 10 * NM)   // R14: out of the range, withdrawal announced
+            // #92: at a threat range "in hot" is cleared from stand-off and "off" puts the SAMs on hold: no time limit while defending, only 60 s beyond 10 NM heading away
+            if (d > (z.Threat ? z.R + 10 * NM : 3 * NM) && HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, z.X, z.Z)) > 90) { if (double.IsNaN(rgAway)) rgAway = now; } else rgAway = double.NaN;
+            if (!z.Threat && d > z.R + 10 * NM)   // R14: out of the range, withdrawal announced
                 { var lv = R($"{Cs(me)}, {Z.Name}, leaving the range, range is cold{Ended(", ")}. Report in hot or checking out."); HotEdge(now); return new() { lv }; }
-            else if (now - rgActAt > (pass.Count > 0 ? 60 : 180) || now - Math.Max(rgAway, rgActAt) >= 60)
+            else if (!z.Threat && now - rgActAt > (pass.Count > 0 ? 60 : 180) || now - Math.Max(rgAway, rgActAt) >= 60)
             {
                 // #21 reporting duty: first "report off", 30 s later without "off" freed as before plus violation
                 if (offAsk < 0) { offAsk = now; return new() { R($"{Cs(me)}, {Z.Name}, report off.") }; }
@@ -2722,20 +2754,55 @@ partial class Ops
         check(oth56.Count == 0 && own56.Count == 0 && sc56 is [{ Station: "Range 62", Text: "Enfield one one, 40 feet at 6 o'clock." }] && o56b.Debrief is [var d56] && d56.Contains("Range 62") && d56.Contains("40 feet") && d56.Contains("1 gun hit") && !d56.Contains("2 gun"),
               "#56: Einschlag je Zone -> " + string.Join(" | ", o56b.Debrief));
         foreach (var ox in new[] { o56a, o56b, o56c, o56d, o56e }) ox.Leave();
-        // #92 (OwlRetnek): threat range: hot only while checked in, command to the mission once per change, simulated missile kill
+        // #92 (OwlRetnek): threat range: up while checked in, weapons free only from "in hot" to "off" (2026-12-23), command to the mission once per change, simulated missile kill
         Ranges = new() { ParseRange("Range Alpha", 0, -20 * NM, 0, 2500), ParseRange("Threat Range 270.5", 1, 5 * NM, 0, 2500) };
         var o92 = new Ops();
         var c92 = T56(o92, m56a with { Freq = 270.5 }, "Threat Range, Viper 2-1, checking in");
         var t92a = o92.ThreatCmds("Viper 2-1 unit"); var t92b = o92.ThreatCmds("Viper 2-1 unit");
         // #92 (OwlRetnek 2026-12-13): "in hot" 15 NM out (stand-off) at the threat range: no "report in inside 10 miles"
-        var h92 = T56(o92, m56a with { Freq = 270.5, Tel = m56a.Tel! with { X = 20 * NM } }, "Threat Range, Viper 2-1, in hot");
-        var k92 = o92.OnThreatKill(m56a, "weapons.missiles.SA9M33", 1);
+        var far92 = m56a with { Freq = 270.5, Tel = m56a.Tel! with { X = 20 * NM } };   // 15 NM beyond the centre, heading north = away
+        var h92 = T56(o92, far92, "Threat Range, Viper 2-1, in hot");
+        var t92h = o92.ThreatCmds("Viper 2-1 unit");
+        // #92 (2026-12-23): still hot after 4 min of defending inside 10 NM (no "report off" by time) and right after "in hot" from 15 NM out (was "leaving the range, range is cold" at the next tick)
+        var stay92 = o92.Tick(far92, new List<Traffic>(), 1, false).Concat(o92.Tick(far92 with { Tel = far92.Tel! with { X = 8 * NM } }, new List<Traffic>(), 240, false)).Select(x => x.Text).ToList(); var hot92 = o92.isHot;
+        var away92 = new[] { 300.0, 361, 392 }.SelectMany(at => o92.Tick(far92, new List<Traffic>(), at, false)).Select(x => x.Text).ToList();   // beyond 10 NM heading away for 60 s: report off, 30 s later free
+        var t92f = o92.ThreatCmds("Viper 2-1 unit");
+        T56(o92, m56a, "Threat Range, Viper 2-1, in hot"); var t92g = o92.ThreatCmds("Viper 2-1 unit");
+        var rb92 = new[] { "Viper 2-1, cleared hot, threats live", "Viper 2-1, cleared hot", "Viper 2-1, defending", "Viper 2-1, magnum" }.Select(x => T56(o92, m56a, x)).ToArray();   // readback and the pilot's own calls: silent
+        var off92 = T56(o92, m56a, "Threat Range, Viper 2-1, off safe"); var t92o = o92.ThreatCmds("Viper 2-1 unit");
+        var k92 = o92.OnThreatKill(m56a, "weapons.missiles.SA9M33", 1); var d92 = o92.OnThreatMiss(m56a, 2);
         var x92 = T56(o92, m56a, "Threat Range, Viper 2-1, checking out");
         var t92c = o92.ThreatCmds("Viper 2-1 unit");
         var o92b = new Ops(); T56(o92b, m56b with { Freq = 0 }, "Range Alpha, Enfield 1-1, checking in");
-        check(Ranges[1] is { Name: "Threat Range", Threat: true, Freq: 270.5 } && !Ranges[0].Threat && c92[0].Text.Contains("Threats are live") && t92a is ["THREAT;1;1;Viper 2-1 unit"] && t92b.Count == 0
-              && h92 is [{ Text: var h92t }] && h92t.Contains("cleared hot") && k92[0].Text.Contains("missile kill") && o92.Debrief.Any(d => d.Contains("SA9M33")) && x92[0].Text.Contains("threats cold") && t92c is ["THREAT;1;0;Viper 2-1 unit"] && o92b.ThreatCmds("E").Count == 0,
-              $"#92: Threat Range -> {c92[0].Text} | {string.Join(",", t92a)} | {h92.FirstOrDefault()?.Text} | {k92[0].Text} | {x92[0].Text} | {string.Join(",", t92c)}");
+        check(Ranges[1] is { Name: "Threat Range", Threat: true, Freq: 270.5 } && !Ranges[0].Threat && c92[0].Text.Contains("Threats are up, on hold until you call in hot") && c92[0].Text.EndsWith("Report in hot.")
+              && t92a is ["THREAT;1;1;Viper 2-1 unit"] && t92b.Count == 0 && h92 is [{ Text: "Viper two one, cleared hot, threats are live." }] && t92h is ["THREAT;1;2;Viper 2-1 unit"]
+              && k92[0].Text.Contains("missile kill") && o92.Debrief.Any(d => d.Contains("SA9M33")) && x92[0].Text.Contains("threats cold") && t92c is ["THREAT;1;0;Viper 2-1 unit"] && o92b.ThreatCmds("E").Count == 0,
+              $"#92: Threat Range -> {c92[0].Text} | {string.Join(",", t92a)} | {h92.FirstOrDefault()?.Text} | {string.Join(",", t92h)} | {k92[0].Text} | {x92[0].Text} | {string.Join(",", t92c)}");
+        check(stay92.Count == 0 && hot92 && away92 is [var rb1, var rb2] && rb1.EndsWith("report off.") && rb2.Contains("assuming you are off") && t92f is ["THREAT;1;1;Viper 2-1 unit"] && t92g is ["THREAT;1;2;Viper 2-1 unit"]
+              && rb92.All(x => x.Count == 0) && T56(o92b, m56b, "Enfield 1-1, defending") is [{ Text: var sa92 }] && sa92.Contains("say again") && off92 is [{ Text: var of92 }] && of92.Contains("pass 2. Threats on hold.") && t92o is ["THREAT;1;1;Viper 2-1 unit"] && d92 is [{ Text: "Viper two one, 2 missiles defeated." }] && o92b.OnThreatMiss(m56b, 1).Count == 0,
+              $"#92: SAM frei nur von in hot bis off -> {string.Join(" | ", stay92)} / {string.Join(" | ", away92)} / {string.Join(" | ", rb92.SelectMany(x => x).Select(x => x.Text))} / {off92.FirstOrDefault()?.Text} / {string.Join(",", t92f.Concat(t92g).Concat(t92o))} / {d92.FirstOrDefault()?.Text}");
+        // #92 (OwlRetnek 2026-12-23, third test): every call is checked against his state at the range; one that does not fit gets the state and the calls that do, and changes nothing
+        {
+            var (r1Q, r2Q, m1Q, m2Q) = (new Ops(), new Ops(), m56a with { Freq = 270.5 }, m56b with { Freq = 270.5 });
+            string TrQ(string s) => string.Join(" | ", T56(r1Q, m1Q, "Threat Range, Viper 2-1, " + s).Select(x => x.Text)) + " " + string.Join(",", r1Q.ThreatCmds("V"));
+            var none92Q = new[] { "checking out", "off", "in hot", "say what" }.Select(TrQ).ToArray();
+            var in1Q = TrQ("checking in"); var in2Q = TrQ("checking in"); var ipQ = TrQ("IP inbound"); var offAQ = TrQ("off"); var huhQ = TrQ("say what");
+            var hot1Q = TrQ("in hot"); r1Q.OnGunHit(1); var hot2Q = TrQ("in hot"); var in3Q = TrQ("checking in"); var huh2Q = TrQ("say what"); var off1Q = TrQ("off safe"); var off2Q = TrQ("off safe"); var in4Q = TrQ("checking in");
+            check(none92Q.All(x => x.EndsWith("eport check in. ")) && !none92Q.Any(x => x.Contains("cold")), "#92 nicht eingecheckt: alles verweist auf den Check-in -> " + string.Join(" / ", none92Q));
+            check(in1Q.EndsWith("Report in hot. THREAT;1;1;V") && in2Q.Contains("you are checked in already") && in2Q.Contains("minimum altitude") && in2Q.EndsWith("Report in hot or checking out. ") && ipQ.EndsWith("continue, report in hot. ")
+                  && offAQ.Contains("you are off already") && offAQ.EndsWith("Report in hot or checking out. ") && huhQ.EndsWith("say again. Report in hot or checking out. "), $"#92 eingecheckt -> {in1Q} / {in2Q} / {ipQ} / {offAQ} / {huhQ}");
+            check(hot1Q.EndsWith("threats are live. THREAT;1;2;V") && hot2Q.Contains("cleared hot already") && hot2Q.EndsWith("Report off. ") && in3Q.Contains("cleared hot already") && in3Q.EndsWith("Report off. ") && huh2Q.EndsWith("say again. Report off. "), $"#92 in hot -> {hot1Q} / {hot2Q} / {in3Q} / {huh2Q}");
+            check(off1Q.Contains("pass 1, 1 gun hit. Threats on hold.") && off1Q.EndsWith("THREAT;1;1;V") && off2Q.Contains("you are off already") && in4Q.Contains("you are checked in already") && r1Q.passes == 1, $"#92 off, danach doppelt gemeldet: Durchgang und Treffer bleiben -> {off1Q} / {off2Q} / {in4Q}");
+            // "abort": immediately over for everybody at this range, also for the one who is hot
+            T56(r2Q, m2Q, "Threat Range, Enfield 1-1, checking in"); T56(r2Q, m2Q, "Threat Range, Enfield 1-1, in hot"); r2Q.ThreatCmds("E");
+            var coQ = TrQ("checking off"); TrQ("checking in"); var abAQ = TrQ("abort abort abort"); var abBQ = string.Join(",", r2Q.ThreatCmds("E")); var ab2Q = TrQ("in hot");
+            check(abAQ.Contains("All aircraft weapons safe, threats cold, maintain separation") && abAQ.EndsWith("THREAT;1;0;V") && abBQ == "THREAT;1;0;E" && !r1Q.checkedIn && !r2Q.checkedIn && !r2Q.isHot && !Ops.hot.Contains(r2Q) && ab2Q.EndsWith("Report check in. ") && coQ.Contains("threats cold") && coQ.EndsWith("THREAT;1;0;V"), $"#92 checking off / abort -> {coQ} / {abAQ} / {abBQ} / {ab2Q}");
+            // normal range: aborting ends only the own pass, a second check-in keeps the passes
+            var r3Q = new Ops(); string AlQ(string s) => string.Join(" | ", T56(r3Q, m56a with { Tel = m56a.Tel! with { X = -20 * NM } }, "Range Alpha, Viper 2-1, " + s).Select(x => x.Text));
+            var nr1Q = AlQ("checking in"); AlQ("in hot"); var nr2Q = AlQ("aborting"); var nr3Q = AlQ("checking in"); var nr4Q = AlQ("off");
+            check(nr1Q.EndsWith("Report IP.") && nr2Q.Contains("pass 1") && r3Q.checkedIn && nr3Q.Contains("you are checked in already") && r3Q.passes == 1 && nr4Q.EndsWith("range is cold."), $"#92 normale Range -> {nr1Q} / {nr2Q} / {nr3Q} / {nr4Q}");
+            foreach (var ox in new[] { o92, o92b, r1Q, r2Q, r3Q }) ox.Leave();
+        }
         Ranges = keepRs;
         // R388: "declare" without position or to an airfield station is the emergency, not the AWACS; the own call sign is no station name
         var r388 = new[] { RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare emergency")), RoleOf(Normalize("Kutaisi Tower, Enfield 1-1, declare an emergency, squawk 7700")),

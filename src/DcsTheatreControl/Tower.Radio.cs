@@ -221,6 +221,10 @@ public partial class Tower
         }
         // Wrong controller called -> refer to the responsible one (as in BMS); R104: on the same frequency the responsible one answers directly
         var resp = (intent is "transit" or "transitoff" || intent == "crp" && Phase == Phase.Entering) && addressed is "Approach" or "Tower" ? addressed : Responsible(intent, t);   // N3: transit is answered by the station called; K22: C R P report after the early handover to either
+        // #97 (LtJaeger diag 2026-12-23): "Lobo 1-2, Apex" still on the Approach frequency right after "contact Tower, report Apex": the Tower answered on its own frequency, he never heard it
+        bool onApp = addressed == null && Phase == Phase.Entering && !fromMenu && FreqRole() == "Approach" && resp == "Tower" && !SameFreq("Tower");
+        if (onApp && intent == "crp") resp = "Approach";
+        else if (onApp && intent == "crpagain") return Say($"{c}, contact {Contact("Tower")}, report {navName}.", "Approach");
         if (addressed == "Center" && intent is "ff" or "ffoff") resp = "Center";   // flight following asked from the Center
         if (addressed != null && resp != null && addressed != resp && !SameFreq(resp))
         {
@@ -315,6 +319,7 @@ public partial class Tower
                     return no;
                 }
                 if (t != null && !ground && (Ifr || wantStraight)) return Missed(t, now, "roger, go around.");   // Instrument approach: missed approach with radar vectoring
+                lastGa = now;   // #97 (LtJaeger diag 2026-12-23): own missed approach got "go around, no landing clearance" and a deviation 1 s after "roger, climb and maintain …"
                 // R258: acknowledge go-around, no second go-around instruction; pattern announced: "left closed traffic approved" (FAA JO 7110.65 3-10-11)
                 if (Closed() is var gc && gc != "") { Phase = Phase.Pattern; PatternReset(); return Say($"{c}, roger{gc}."); }
                 return GoAround(c, "roger");
@@ -832,19 +837,19 @@ public partial class Tower
                 var ro = RouteOf(n)!;
                 if (!ro.Rwy.Contains(rw))
                     return Neg($"{hdr}, negative, {Airfield.SayName(ro.Name)} recovery is for runway {string.Join(" and ", ro.Rwy.Select(RwSay))}, runway {RwSay(rw)} in use.");
-                (arrRoute, routeAt, entry, Phase, vec, holding, crpAsked, crpWaved, Expected) = (ro, 0, ro.To, Phase.Inbound, null, false, false, false, false);
-                var (p0, sp0) = (ro.Pts[0], NextSpoken(ro, 0) ?? CrpSay(ro.To));   // #57: silent points are not said
+                (arrRoute, entry, Phase, vec, holding, crpAsked, crpWaved, Expected) = (ro, ro.To, Phase.Inbound, null, false, false, false, false);
+                RouteTo(ro, 0);
                 var cross = CrossTxt(ro);
-                return Say($"{hdr}, {Qnh(t)}, cleared {Airfield.SayName(ro.Name)} recovery runway {RwSay(rw)}, proceed direct {sp0}{SteerTo(t, (p0.X, p0.Z), sp0)}" +
+                return Say($"{hdr}, {Qnh(t)}, cleared {Airfield.SayName(ro.Name)} recovery runway {RwSay(rw)}, proceed direct {navName}{SteerTo(t, nav!.Value, navName)}" +
                            $"{(cross != "" ? ", cross " + cross : "")}, report {CrpSay(ro.To)}.{TrafficNote(traffic, rw)}", "Approach");
             }
 
             case "fix":   // fix of the route reported: on to the next one
             {
                 var r = Rt!;
-                routeAt = RouteFix(n) + 1;
-                (nav, navName) = (routeAt < r.Pts.Length ? (r.Pts[routeAt].X, r.Pts[routeAt].Z) : Crp[r.To], NextSpoken(r, routeAt) ?? CrpSay(r.To));   // #57
-                if (routeAt >= r.Pts.Length) arrRoute = null;
+                // #97 (LtJaeger diag 2026-12-23): the last fix is the reporting point itself (STRYK recovery, APEX) and he is there: that is the report, not "roger, report Apex"
+                if (dir == r.To && Rx(r.Pts[RouteFix(n)].Fix) == Rx(r.To) && t != null && Dist(t.X, t.Z, Crp[r.To].X, Crp[r.To].Z) <= CrpNear(t)) goto case "crp";
+                RouteTo(r, RouteFix(n) + 1);
                 return Say($"{c}, roger, report {CrpSay(r.To)}.", "Approach");
             }
 
@@ -870,7 +875,7 @@ public partial class Tower
                     return Neg($"{c}, negative, {CrpSay(at!)} is not available for runway {RwSay(rw)}. " +
                                $"Enter via {CrpSay(entry!)}{SteerTo(t, Crp[entry], CrpSay(entry!))}, report {CrpSay(entry!)}.");
                 }
-                if (t != null && Dist(t.X, t.Z, Crp[at].X, Crp[at].Z) > 2.5 * NM)
+                if (t != null && Dist(t.X, t.Z, Crp[at].X, Crp[at].Z) > CrpNear(t))
                 {
                     entry = at;
                     if (Phase == Phase.Entering && F.Crp.Keys.Any(k => CrpSay(k) == navName)) (nav, navName) = (Crp[at], CrpSay(at!));   // K22: handed over early, stays with the Tower
@@ -883,9 +888,13 @@ public partial class Tower
                 return AtCrp(at);
             }
 
+            case "crpagain":   // #97: point already reported (or passed), first call to the Tower names it ("Nellis Tower, Lobo 1-2, Apex"): check-in, on to overhead / initial
             case "inbound":
             {
                 Expected = false;
+                if (Phase == Phase.Entering && role == "Tower" && t != null && entry != null && navName == CrpSay(entry!) && Dist(t.X, t.Z, Crp[entry!].X, Crp[entry!].Z) < 5 * NM &&
+                    HdgDiff(t.Hdg * 180 / Math.PI, Bearing(t.X, t.Z, Crp[entry!].X, Crp[entry!].Z)) > 90)   // #97: handed over with "report Apex", but it lies behind him by now
+                    return AtCrp(entry!, $"{F.StationOf("Tower")}, {Wind(t)}, {Qnh(t)}, ");
                 if (Phase == Phase.Entering && role == "Tower" && t != null && navName == "circle") return CircleJoin(t, traffic, hdr);   // R212
                 if (Phase == Phase.Entering && role == "Tower" && t != null && entry != null && navName == CrpSay(entry!))   // K22: handed over 2 minutes before the C R P
                     return Say($"{hdr}, {Wind(t)}, {Qnh(t)}, report {CrpSay(entry!)}." + TrafficNote(traffic, rw));
@@ -1259,7 +1268,8 @@ public partial class Tower
             if (Has(n, "overhead")) return "overhead";
             if (Has(n, "downwind", "base", "break")) return "pattern";
             if (!ground && RouteFix(n) >= 0) return "fix";   // charts.jsonc route: fix passed ("Gass Peak")
-            if (!ground && Rt == null && RouteOf(n) != null && Phase is Phase.Away or Phase.Departing or Phase.Inbound) return "route";   // "inbound via MINTT", "request MINTT recovery"
+            if (!ground && !RtLeg && RouteOf(n) != null && Phase is Phase.Away or Phase.Departing or Phase.Inbound) return "route";   // "inbound via MINTT", "request MINTT recovery"
+            if (Phase == Phase.Entering && entry != null && navName != CrpSay(entry) && Direction(n) == entry && !Has(n, "inbound", "landing")) return "crpagain";   // #97: after the report, "Tower, …, Apex" got "say again"
             if (Has(n, "crp", "c r p", "reporting point", "entry point") ||
                 ((Phase == Phase.Inbound || Phase == Phase.Entering && entry != null && navName == CrpSay(entry)) && Direction(n) != null && !Has(n, "inbound", "landing"))) return "crp";   // K22: named point ("Craig") also to the Tower
             if (req && RwySlot(n) != null && !Has(n, "inbound", "landing", "recovery", "full stop", "rejoin")) return "runway";   // before "approach" (call name)
@@ -1310,6 +1320,7 @@ public partial class Tower
         "fieldinsight" => visAsk ? "Approach" : null,   // R115: only the requested visual report belongs to Approach, otherwise the station called acknowledges (on final the Tower)
         "centercheck" => "Center",
         "crp" when Phase == Phase.Entering => "Tower",   // K22: handed over 2 minutes before the point
+        "crpagain" => "Tower",
         "straightin" or "rtbvfr" or "crp" or "airborne" or "ff" or "ffoff" or "leavezone" or "route" or "fix" => "Approach",
         "transit" => t != null && Dist(t.X, t.Z, CX, CZ) < 5 * NM ? "Tower" : "Approach",   // N3: without a station called (OnTranscript otherwise takes the one called)
         "transitoff" => transitBy,

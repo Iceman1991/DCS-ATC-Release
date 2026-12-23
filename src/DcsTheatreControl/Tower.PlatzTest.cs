@@ -241,6 +241,67 @@ public partial class Tower
             n += 5;
         }
 
+        // #97 (LtJaeger diag 2026-12-23, Nellis STRYK recovery): the last fix is the reporting point itself. "Apex" at 519 kt 3.9 NM before it got "roger, report Apex", one second later "contact Tower, report Apex",
+        // the next "Apex" on the Approach frequency was answered on the Tower frequency, and "Tower, Apex" got "say again" three times
+        {
+            var k = Airfield.Kutaisi();
+            var c = k.Crp["north"];
+            k.Crp["APEX"] = c;
+            k.Entry["25"].Insert(0, ("APEX", "overhead", null));
+            k.Routes["STRYK"] = new("STRYK", new[] { "25" }, "APEX", new[] { ("STRYK", c.X + 25 * NM, c.Z, 9500.0, "at or above", 0.0), ("APEX", c.X, c.Z, 4500.0, "at or above", 0.0) });
+            var e25 = k.Ends.First(e => e.Name == "25");
+            Telemetry At(double nm, double kt = 519) => new(k.Elev + 1500, 1500, kt * Kt, Math.PI, c.X + nm * NM, c.Z, 0, 0, 760);
+            const double app = 385.4, twr = 327.0;
+            (k.Own["Ground"], k.Own["Tower"], k.Own["Approach"], k.Own["Departure"]) = (new[] { 275.8 }, new[] { twr }, new[] { app }, new[] { app });
+            // recovery requested at 30 NM, then flown inbound down to the given distance; every spoken line with its distance
+            (Tower W, double S, List<(double Nm, Msg M)> Said) Rec(double to, double kt = 519)
+            {
+                var w = new Tower(k, "Enfield 1-1") { FieldWind = (-e25.Dx * 5, -e25.Dz * 5) };
+                w.Tick(At(30, kt), none, 0); w.Runway = "25"; w.CallFreq = app;
+                w.OnTranscript("Kutaisi Approach, Enfield 11, request strike recovery", At(30, kt), none, 2);
+                var said = new List<(double, Msg)>();
+                double s = 2, x = 30;
+                while (x > to) { x -= kt / 3600; said.AddRange(w.Tick(At(x, kt), none, ++s).Select(m => (x, m))); }
+                return (w, s, said);
+            }
+            var (w1, s1, a1) = Rec(7);
+            var ho = a1.FirstOrDefault(m => m.M.Text.Contains("contact Kutaisi Tower"));
+            Chk(ho.M?.Role == "Approach" && ho.M.Text.EndsWith("report Apex.") && ho.Nm is > 8 and < 9 && w1.Phase == Phase.Entering,
+                $"#97 letzter Punkt der Strecke = Meldepunkt: Übergabe an den Tower eine Minute vorher wie sonst ({ho.Nm:0.0} NM): " + J(a1.Select(m => m.M)));
+            // reported at 3.9 NM (27 s at 519 kt) still on the Approach frequency: Approach answers, no heading from the Tower he cannot hear yet
+            (w1, s1, _) = Rec(3.9);
+            var r1 = w1.OnTranscript("Enfield 11, Apex", At(3.9), none, ++s1);
+            var t1 = w1.Tick(At(3.7), none, ++s1); t1.AddRange(w1.Tick(At(3.5), none, s1 += 2));
+            var r2 = w1.OnTranscript("Enfield 11, Apex", At(2.8), none, s1 += 5);
+            w1.CallFreq = twr;
+            var r3 = w1.OnTranscript("Kutaisi Tower, Enfield 11, Apex", At(1), none, s1 += 13);
+            Chk(r1.Count == 1 && r1[0].Role == "Approach" && r1[0].Text.Contains("proceed overhead") && r1[0].Text.Contains("contact Kutaisi Tower") && r1[0].Text.EndsWith("report overhead.") && t1.Count == 0,
+                "#97 Punkt bei 519 kt 3,9 NM vorher auf der alten Frequenz gemeldet: Approach antwortet, kein Steuerkurs vom Tower: " + J(r1) + " / " + J(t1));
+            Chk(r2.Count == 1 && r2[0].Role == "Approach" && r2[0].Text.Contains("contact Kutaisi Tower"), "#97 noch einmal auf der alten Frequenz: " + J(r2));
+            Chk(r3.Count == 1 && r3[0].Role == "Tower" && r3[0].Text.Contains("QNH") && r3[0].Text.EndsWith("report overhead."), "#97 erster Ruf beim Tower mit dem schon gemeldeten Punkt: " + J(r3));
+            // first call to the Tower with the point already behind him: not "report Apex" again
+            var (w3, s3, _) = Rec(-2); w3.CallFreq = twr;
+            var r5 = w3.OnTranscript("Kutaisi Tower, Enfield 11, with you", At(-2), none, ++s3);
+            Chk(r5.Count == 1 && r5[0].Role == "Tower" && r5[0].Text.Contains("proceed overhead") && !r5[0].Text.Contains("Apex"), "#97 Punkt liegt beim ersten Ruf schon hinter ihm: nicht noch einmal melden: " + J(r5));
+            // slow and far away: the report does not count, the answer to a fix stays; the fix before it is still understood after the lead has moved on
+            var (w4, s4, _) = Rec(5, 150);
+            var r6 = w4.OnTranscript("Enfield 11, Apex", At(5, 150), none, ++s4);
+            var r8 = w4.OnTranscript("Enfield 11, stryk", At(5, 150), none, s4 += 30);
+            Chk(r6.Count == 1 && r6[0].Text == "Enfield one one, roger, report Apex." && w4.Phase == Phase.Inbound && !r8.Any(m => m.Text.Contains("say again")), "#97 5 NM vorher bei 150 kt zählt nicht: " + J(r6) + " / " + J(r8));
+
+            // own missed approach: no "go around, no landing clearance" and no deviation one second later
+            var (e, w5) = (k.End("25"), new Tower(k, "Enfield 1-1") { FieldWind = (-e25.Dx * 5, -e25.Dz * 5) });
+            Telemetry Fin(double nm, double agl) { var p = e.At(nm * NM, 0); return new(k.Elev + agl, agl, 160 * Kt, e.Hdg * Math.PI / 180, p.X, p.Z, 0, 0, 760); }
+            w5.Tick(Fin(2, 200), none, 0); (w5.Runway, w5.Phase, w5.landCall) = ("25", Phase.ClearedLand, true);
+            var r7 = w5.OnTranscript("Enfield 11, missed approach", Fin(0.75, 80), none, 30);
+            var t7 = Enumerable.Range(1, 8).SelectMany(i => w5.Tick(Fin(0.75 - i * 0.05, 80 + i), none, 30 + i)).ToList();
+            Chk(r7.Count == 1 && r7[0].Text.Contains("roger") && r7[0].Text.Contains("climb and maintain") && t7.Count == 0, "#97 selbst durchgestartet: keine zweite Anweisung, kein Verstoß: " + J(r7) + " / " + J(t7));
+
+            Chk(Normalize("Clear the line, Lobo 1-2") == Normalize("cleared to land, Lobo 1-2") && Normalize("Fyter wire, Foxtrot") == Normalize("taxi via Foxtrot") && !Normalize("clear the line up area").Contains("land"),
+                "#97 Whisper: clear the line = cleared to land, Fyter wire = taxi via");
+            n += 7;
+        }
+
         // Forum: charts.jsonc departure on request ("ready for departure, Tiki departure"): takeoff clearance with the fixes and altitudes, silently from fix to fix,
         // after the last fix own navigation; a departure for another runway is refused
         {

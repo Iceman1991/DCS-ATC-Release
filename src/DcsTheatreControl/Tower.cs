@@ -75,6 +75,14 @@ public partial class Tower
     string? exitDir, entry;
     Airfield.Route? arrRoute; int routeAt;   // charts.jsonc route being flown, index of the next fix; only valid while entry is its "to" (Rt)
     Airfield.Route? Rt => arrRoute != null && entry == arrRoute.To && Phase == Phase.Inbound ? arrRoute : null;
+    bool RtLeg => Rt is { } r && routeAt < r.Pts.Length;   // still a fix ahead before the reporting point; after the last one Rt stays, so its report ("Gass Peak") is still understood
+    /// On to fix i of the arrival route, after the last one to its reporting point "to". #97 (LtJaeger diag 2026-12-23): the chart may list that point as a fix too (STRYK ... GASS_PEAK, APEX to APEX):
+    /// the leg to it is the C R P leg already, otherwise the Tower handover one minute before never came
+    void RouteTo(Airfield.Route r, int i)
+    {
+        routeAt = i < r.Pts.Length && Rx(r.Pts[i].Fix) == Rx(r.To) ? r.Pts.Length : i;
+        (nav, navName) = routeAt < r.Pts.Length ? ((r.Pts[routeAt].X, r.Pts[routeAt].Z), NextSpoken(r, routeAt) ?? CrpSay(r.To)) : (Crp[r.To], CrpSay(r.To));   // #57
+    }
     static string CrpSay(string k) => Airfield.Say(k);
     (FlightPlans.Plan Plan, FlightPlans.Leg Leg)? fplan;   // #79: flight plan of the clearance (until the handover)
     Airfield.Route? depRoute, depSaid; int depAt; (double X, double Z) legEnd;   // #73: legEnd = where the last heading leg ended; depSaid: departure the IFR clearance named (#31: the takeoff clearance then only names it again; not saved, like depRoute)   // charts.jsonc departure (on request with taxi or ready), index of the next fix; until the last fix (DRt)

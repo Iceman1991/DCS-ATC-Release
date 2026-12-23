@@ -396,6 +396,8 @@ public partial class Tower
         s = Regex.Replace(s, @"\binhot\b", "in hot");   // #97 (LtJaeger diag 2026-12-22): "INHOT" as transcribed
         s = Regex.Replace(s, @"\bclear(?= +(?:to|the|for) +(?:land|take ?off)\b)", "cleared");   // #23: readback "clear to land"/"clear the land" as transcribed
         s = Regex.Replace(s, @"^ *(tower +)?here(?= +to +land\b)", "$1cleared");   // #97 (LtJaeger diag 2026-12-22): readback "cleared to land" as transcribed; "we are here to land" stays
+        s = Regex.Replace(s, @"^ *(tower +)?clear(?:ed)? +(?:to|the) +line\b(?! +up)", "$1cleared to land");   // #97 (LtJaeger diag 2026-12-23): "Clear the line" = readback "cleared to land"
+        s = Regex.Replace(s, @"\b(?:taxi|fyter) wire\b", "taxi via");   // #97: "Taxi wire", "Fyter wire" = "taxi via" as transcribed
         return string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                  .Select(w => Words.TryGetValue(w, out var d) ? d : w));
     }

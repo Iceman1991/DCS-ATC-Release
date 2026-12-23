@@ -470,13 +470,13 @@ public partial class Tower
                 return Say($"{c}, {Steer(t, kn, kneeName)}, {MilesTxt(Dist(t.X, t.Z, kn.X, kn.Z))} to {kneeName}.");
             }
             // charts.jsonc route: at the fix or once closer to the next fix than this one is, on to the next, after the last to the C R P (silent: the pilot flies the chart)
-            if (Rt is { } rt && routeAt < rt.Pts.Length && goal == (rt.Pts[routeAt].X, rt.Pts[routeAt].Z))   // #57: by position, the spoken name may be a later point
+            if (RtLeg && Rt is { } rt && goal == (rt.Pts[routeAt].X, rt.Pts[routeAt].Z))   // #57: by position, the spoken name may be a later point
             {
                 var nx = routeAt + 1 < rt.Pts.Length ? (rt.Pts[routeAt + 1].X, rt.Pts[routeAt + 1].Z) : Crp[rt.To];
                 if (d < Math.Clamp(Gs(t) * FixLeadSec, 1.5 * NM, 4 * NM) || Dist(t.X, t.Z, nx.Item1, nx.Item2) < Dist(goal.X, goal.Z, nx.Item1, nx.Item2))
                 {
-                    (nav, navName, lastVector) = (nx, NextSpoken(rt, ++routeAt) ?? CrpSay(rt.To), now - 46);   // 46: the heading check below (45 s) fires on the next tick if the course changes by more than 30 degrees
-                    if (routeAt >= rt.Pts.Length) arrRoute = null;
+                    RouteTo(rt, routeAt + 1);
+                    lastVector = now - 46;   // 46: the heading check below (45 s) fires on the next tick if the course changes by more than 30 degrees
                     return new();
                 }
             }
@@ -491,7 +491,7 @@ public partial class Tower
                 else (nav, depRoute) = (null, null);
                 return new();   // #57: no forced heading call after the turn any more (#49 had one): the departure is corrected only when more than 4 NM off the route (below)
             }
-            bool crpLeg = !holding && entry != null && Rt == null && (Phase == Phase.Inbound || Phase == Phase.Entering && navName == CrpSay(entry!));
+            bool crpLeg = !holding && entry != null && !RtLeg && (Phase == Phase.Inbound || Phase == Phase.Entering && navName == CrpSay(entry!));
             // K22: Approach hands over so that the Tower is called about 2 minutes before the C R P (not yet at the point: that is the fallback below)
             if (crpLeg && Phase == Phase.Inbound && vec == null && navName == CrpSay(entry!) && !crpAsked && d > NM && d <= Math.Max(Gs(t), 40) * 60)   // #49: one minute before the point (log Nellis: 2 min at 440 kt was too early)
             {
