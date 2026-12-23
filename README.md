@@ -1,4 +1,4 @@
-# DCS Theatre Control (Beta)
+# DCS Theatre Control
 
 Formerly DCS-ATC. An installed DCS-ATC updates to it from the app as usual.
 
@@ -6,7 +6,7 @@ Formerly DCS-ATC. An installed DCS-ATC updates to it from the app as usual.
 
 Voice ATC for DCS World. You talk to Ground, Tower, Approach, ATIS, AWACS, tankers and JTACs over SRS in English and they answer with their own voices. By default Whisper recognises speech on your PC, and Piper generates the voices locally. If you set `AsrApiUrl`, DCS Theatre Control sends radio audio from the monitored frequencies to that service. The app also checks GitHub for updates at startup unless you turn off `UpdateCheck`. Works on any map in any mission, single player and multiplayer (host or dedicated server). Tested most on Caucasus, Afghanistan and Nevada.
 
-**Beta:** the main features are done, bugs are still possible. Use at your own risk. Feedback and logs are welcome.
+Bugs are still possible, so use it at your own risk. Feedback and logs are welcome.
 
 The goal is to replace the built-in DCS radio (airfield ATC, AWACS, tankers, Supercarrier) with controllers you can actually talk to.
 
@@ -48,7 +48,7 @@ More under [Support](#support).
 - Crew chief on the SRS intercom, ground crew with fuel/ammo trucks and fire service.
 - Three ways to talk: voice over SRS, radio wheel (keyboard or HOTAS) and F10 menu. The radio wheel also works in VR (as in-game text). The middle of the wheel shows what's expected next, ENTER sends it.
 - Multiplayer (you host): every player gets their own flow, the others count as traffic. Players who have DCS Theatre Control installed get the radio wheel too (client mode).
-- Dedicated server (DCS_server.exe): runs in the background, players talk over SRS. Not tested on a real server yet.
+- Dedicated server (DCS_server.exe): runs in the background, players talk over SRS. Several server instances on one PC are possible.
 - Situation map in the browser (`http://localhost:18600/`) for a second monitor: airfields, traffic and your controller phase.
 - Settings window with one page per topic and a search field: voices, radio, AWACS, frequencies, keys, SRS, modules.
 - Update from the app: the settings window shows a newer release and installs it on a button. Only the app is downloaded (about 70 MB) when models and voices are already there.
@@ -106,7 +106,7 @@ The default installation uses these models on your PC:
 | Voices | [Piper](https://github.com/rhasspy/piper) with ONNX Runtime and espeak-ng | [piper-voices](https://huggingface.co/rhasspy/piper-voices): ryan, joe, alan, ljspeech, bryce | per voice, ryan is CC BY-NC-SA 4.0 (non-commercial) |
 | Radio sound, audio | FFmpeg, NAudio | | GPL-3.0, MIT |
 
-The controllers are not a chatbot and there is no LLM. Every reply comes from fixed rules in the code, so the same situation always gets the same answer. The rules follow real phraseology and procedures (FAA JO 7110.65, AIM, ICAO Doc 4444, CV NATOPS, ATP 1-02.1, ATP-56 and others). Speech recognition only turns your call into text.
+The controllers are not a chatbot. Every reply comes from fixed rules in the code, so the same situation always gets the same answer. An optional setting (`LlmFallback`, off by default) lets an AI model match a call that was not understood to one of the radio wheel entries. The rules follow real phraseology and procedures (FAA JO 7110.65, AIM, ICAO Doc 4444, CV NATOPS, ATP 1-02.1, ATP-56 and others). Speech recognition only turns your call into text.
 
 Development: DCS Theatre Control is developed with an AI coding assistant ([Claude](https://claude.ai) by Anthropic) that helps with code, tests and documentation. Ideas, decisions and testing in DCS are mine.
 
@@ -115,7 +115,7 @@ Development: DCS Theatre Control is developed with an AI coding assistant ([Clau
 The app is C# (.NET 8, `src/DcsTheatreControl`), the DCS hook and mission scripts are Lua (`mod/`, `mission/`, `export/`), plus tests (`tests/`) and the installer (`installer/`).
 
 - Build: .NET 8 SDK, `dotnet build src/DcsTheatreControl -c Release`
-- Tests: run `tests\alle.cmd`. It runs the three C# suites, the test of the patch script and, when DCS is available, four Lua suites. For a custom installation, set `DCS_ROOT` to the DCS World folder containing `bin\luae.exe`. Without DCS the script reports a partial run. The installer build requires all eight suites to pass.
+- Tests: run `tests\alle.cmd`. It runs three C# suites, three PowerShell suites (patch script, server setup, switching off) and, when DCS is available, four Lua suites. For a custom installation, set `DCS_ROOT` to the DCS World folder containing `bin\luae.exe`. Without DCS the script reports a partial run. The installer build requires all ten suites to pass.
 - Installer: `installer\build.cmd` (Inno Setup 6, FFmpeg in PATH) builds the full setup, the small update setup and `manifest.json`. It also needs the Whisper model and Piper voices in `models\` and whisper.cpp/Piper in `tools\`. They are not in this repository because of their size, sources are listed in `installer/THIRD-PARTY-NOTICES.txt`, the layout is in `installer/DcsTheatreControl.iss`.
 
 ## License
