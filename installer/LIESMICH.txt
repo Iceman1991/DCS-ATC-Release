@@ -1,9 +1,9 @@
-DCS Theatre Control BETA – sprechende Flugsicherung für DCS World (alle Karten, getestet im Kaukasus)
-=====================================================================
+DCS Theatre Control – sprechende Flugsicherung für DCS World (alle Karten)
+==========================================================================
 (früher DCS-ATC)
 
-!! BETA-VERSION !!
-  Die wichtigen Funktionen sind fertig, Fehler sind trotzdem möglich (falsche oder doppelte Funksprüche, seltsame Kurse).
+Bitte beachten
+  Fehler sind möglich (falsche oder doppelte Funksprüche, seltsame Kurse).
   Nutzung auf eigene Gefahr, ohne Gewähr. Vorher am besten Saved Games\DCS\Scripts sichern.
   Fehler bitte mit Uhrzeit, Platz, kurzer Beschreibung und den Dateien atc-log.txt und atc-debug.txt melden
   (liegt im Installationsordner: %LOCALAPPDATA%\Programs\DCS Theatre Control).
@@ -17,7 +17,7 @@ Was es macht
   Funktioniert in jeder Mission auf jeder Karte, auch im Mehrspieler. In VR erscheint das Funkrad als Text im Spiel.
 
 Voraussetzungen
-  - Windows 10/11 (64 Bit), DCS World (jede Karte; getestet bisher im Kaukasus)
+  - Windows 10/11 (64 Bit), DCS World (jede Karte; am meisten getestet: Kaukasus, Afghanistan und Nevada)
   - SRS (DCS-SimpleRadio-Standalone) im Standardordner C:\Program Files\DCS-SimpleRadio-Standalone.
     DCS Theatre Control startet SRS-Server und -Client selbst (anderer Ordner: "SrsPath" in den Einstellungen).
     Ein noch nicht verbundener SRS-Client wird automatisch mit dem lokalen SRS-Server verbunden
@@ -90,7 +90,6 @@ Dedicated Server
     (automatisch, wenn DCS_server.exe ohne DCS.exe läuft; oder "Dedicated": true in config.jsonc). Mitspieler sprechen über SRS
     auf den Lotsen-Frequenzen; Text im Spiel geht an die Gruppe des jeweiligen Spielers.
   - Optional: Mitspieler mit installiertem DCS Theatre Control nutzen ihr Funkrad (Client-Modus, Anfragen per DCS-Chat an den Server).
-  Noch nicht auf einem echten Dedicated Server getestet – Rückmeldungen willkommen.
 
 Was das Setup an DCS ändert
   - Saved Games\DCS\Scripts\Hooks\DcsTheatreControlHook.lua: startet DCS Theatre Control mit der Mission, Funkrad der Mitspieler
@@ -107,9 +106,10 @@ Nach einem DCS-Update
   oder: Startmenü -> DCS Theatre Control -> "Nach DCS-Update reparieren". Danach Mission neu starten.
 
 Bekannte Grenzen
-  - Alle Karten werden unterstützt, getestet ist bisher nur der Kaukasus. Programm auf Deutsch oder Englisch (Auswahl im Setup), Funk auf Englisch.
-  - Genaue An- und Abflugverfahren nur für Kutaisi; alle anderen Plätze generisch (Bahnen, Höhe, Gelände aus DCS).
-  - Mehrspieler nur, wenn du die Mission hostest.
+  - Alle Karten werden unterstützt, am meisten getestet sind Kaukasus, Afghanistan und Nevada. Programm auf Deutsch oder Englisch (Auswahl im Setup), Funk auf Englisch.
+  - Genaue An- und Abflugverfahren nur an Plätzen mit Platzkarte (Kaukasus eingebaut, andere in charts.jsonc);
+    alle anderen Plätze generisch (Bahnen, Höhe, Gelände aus DCS).
+  - Mehrspieler: DCS Theatre Control muss beim Host oder auf dem Dedicated Server laufen.
   - Die Spracherkennung versteht nicht alles – im Zweifel Funkrad oder F10-Menü.
 
 Unterstützen

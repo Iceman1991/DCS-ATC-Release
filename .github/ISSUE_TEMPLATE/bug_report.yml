@@ -6,7 +6,7 @@ body:
     attributes:
       label: DCS Theatre Control version
       description: Shown in the settings window title, or in the first line of atc-log.txt.
-      placeholder: e.g. 0.23.6-alpha
+      placeholder: e.g. 1.0.0
     validations:
       required: true
 

@@ -197,6 +197,12 @@ check(#sent == 0 and #shown == 0, 'ohne Versionsdatei nichts')
 reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.23.18-alpha') put('DcsTheatreControlLang.txt', 'en') serverId = 1
 cb.onChatMessage('This server runs DCS-ATC 0.23.10-alpha. Talk to its controllers over SRS. If you have DCS-ATC installed, use the same version.', 1)
 check(sent[1] == 'ATC>~version 0.23.18-alpha' and #shown == 1 and shown[1]:find('0.23.10%-alpha'), 'alter Servertext (DCS-ATC): Meldung, gleicher Abgleich (' .. #sent .. ' gesendet)')
+-- Beta and full release: "1.0.0." at the end of the server's sentence is read without the full stop, the beta counts as older
+local FULL = LINE:gsub('0%.23%.20%-alpha', '1.0.0')
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '0.99.8-beta') cb.onChatMessage(FULL, 1)
+check(#shown == 1 and shown[1]:find('Please update') and shown[1]:find('runs 1.0.0. Please', 1, true), 'Beta beim Spieler, 1.0.0 auf dem Server: updaten (' .. tostring(shown[1]) .. ')')
+reset() cb.onSimulationStop() put('DcsTheatreControlVersion.txt', '1.0.0') cb.onChatMessage(FULL, 1)
+check(#sent == 1 and #shown == 0, '1.0.0 auf beiden Seiten: kein Hinweis')
 print('OK   Mehrspieler-Versionsabgleich: Server nennt Version, Client Hinweis aelter/neuer + Meldung')
 
 -- Airfield frequencies (#69): R;<airdrome id>;<Hz>;... from DCS.getATCradiosData (as BriefingDialog.lua), S lines unchanged, without the function no R line

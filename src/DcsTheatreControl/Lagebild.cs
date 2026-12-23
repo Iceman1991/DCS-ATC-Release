@@ -41,6 +41,7 @@ static class Lagebild
                                  : path.StartsWith("/charts.json") ? ("application/json", JsonSerializer.SerializeToUtf8Bytes(Charts()))
                                  : path == "/chart" || path.StartsWith("/chart?") ? ("text/html; charset=utf-8", Encoding.UTF8.GetBytes(ChartPage))
                                  : path.StartsWith("/wheel.png") ? ("image/png", Wheel.Web ?? Array.Empty<byte>())   // #30: empty = wheel closed (204)
+                                 : path == "/favicon.ico" ? ("image/x-icon", Wheel.AppIcon())
                                  : path == "/wheel" || path.StartsWith("/wheel?") ? ("text/html; charset=utf-8", Encoding.UTF8.GetBytes(WheelPage))
                                  : path == "/" || path.StartsWith("/?") ? ("text/html; charset=utf-8", Encoding.UTF8.GetBytes(Page)) : ("text/plain", "not found"u8.ToArray());
                 var status = type == "text/plain" ? "404 Not Found" : body.Length == 0 ? "204 No Content" : "200 OK";
@@ -79,9 +80,15 @@ static class Lagebild
             var ed = Get("/chart"); var cj = Get("/charts.json");
             if (!ed.StartsWith("HTTP/1.1 200 OK") || !ed.Contains("/charts.json") || !ed.Contains("<canvas") || !cj.EndsWith("{\"theatre\":\"Nevada\",\"fields\":[{\"name\":\"Nellis\"}]}") || !page.Contains("href=\"/chart\""))
                 throw new Exception("Lagebild /chart: " + ed[..Math.Min(80, ed.Length)] + " | " + cj);
+            // #35 own icon: every size complete in the file (directory entry: width 0 = 256, bytes at offset 8, start at offset 12)
+            var ico = Wheel.AppIcon(); var fav = Get("/favicon.ico");
+            var sizes = Enumerable.Range(0, BitConverter.ToUInt16(ico, 4)).Select(i => 6 + 16 * i)
+                .Where(e => BitConverter.ToInt32(ico, e + 8) + BitConverter.ToInt32(ico, e + 12) <= ico.Length).Select(e => ico[e] == 0 ? 256 : ico[e]).ToArray();
+            if (!new[] { 16, 32, 48, 256 }.All(sizes.Contains) || !fav.StartsWith("HTTP/1.1 200 OK") || !fav.Contains("image/x-icon"))
+                throw new Exception("Icon: " + string.Join(",", sizes) + " | " + fav[..Math.Min(80, fav.Length)]);
         }
         finally { l.Stop(); (State, Charts) = (keep, keepCharts); }
-        Console.WriteLine("OK   FI7 Lagebild: Seite, /state als JSON, 404, nur localhost; #30 /wheel: Seite, Rad als PNG, zu = 204; /chart: Editor-Seite, /charts.json");
+        Console.WriteLine("OK   FI7 Lagebild: Seite, /state als JSON, 404, nur localhost; #30 /wheel: Seite, Rad als PNG, zu = 204; /chart: Editor-Seite, /charts.json; #35 /favicon.ico: Programm-Icon in allen Groessen");
     }
 
     /// #30: the radio wheel for an OpenKneeboard "Web Dashboard" tab (VR) or a tablet: transparent page, shows the wheel picture while the wheel is open.

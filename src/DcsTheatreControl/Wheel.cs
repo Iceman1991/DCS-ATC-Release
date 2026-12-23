@@ -647,6 +647,14 @@ sealed class Wheel : Form
 
     // Colors and font of the wheel (the settings window uses them too)
     internal const string Font1 = "Bahnschrift";
+    /// The app's icon (installer\icons\app.ico, 16 to 256 px): settings window, browser tab of the map and the chart editor
+    internal static byte[] AppIcon()
+    {
+        using var s = typeof(Wheel).Assembly.GetManifestResourceStream("app.ico")!;
+        var b = new byte[s.Length];
+        s.ReadExactly(b);
+        return b;
+    }
     internal static readonly Color Accent = Color.FromArgb(255, 176, 46), Seg = Color.FromArgb(16, 20, 26), Hub = Color.FromArgb(10, 12, 16),
         Ink = Color.FromArgb(235, 240, 245), Grey = Color.FromArgb(160, 170, 180), Dark = Color.FromArgb(20, 20, 20);
 

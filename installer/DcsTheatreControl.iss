@@ -1,7 +1,7 @@
 ﻿; DCS Theatre Control Installer (Inno Setup 6). Bauen: installer\build.cmd -> dist\DCS-Theatre-Control-Setup.exe und (ISCC /DSmall) dist\DCS-Theatre-Control-Update-Setup.exe
 ; Small: update setup without the big files (models, tools) for the update from the app; only over an existing installation.
 ; installer\manifest.ps1 reads the big files from the block "#ifndef Small" in [Files].
-#define AppVer "0.99.8-beta"
+#define AppVer "1.0.0"
 #define Src ".."
 
 [Setup]
@@ -28,7 +28,10 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 WizardStyle=modern
+; Own icons (#35): installer\icons, the .svg beside each .ico is its source
+SetupIconFile={#Src}\installer\icons\app.ico
 UninstallDisplayName=DCS Theatre Control
+UninstallDisplayIcon={app}\DcsTheatreControl.exe
 ; The user picks the language at start (preselected: Windows language); it also sets the language of the app and the F10 menu (lang.txt, DcsTheatreControlLang.txt)
 LanguageDetectionMethod=uilanguage
 ShowLanguageDialog=yes
@@ -170,6 +173,7 @@ Source: "{#Src}\tmp\sc\DcsTheatreControl.exe"; DestDir: "{app}"; DestName: "DcsA
 Source: "{#Src}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Src}\mod\DcsTheatreControl-Patch.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Src}\airfields.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Src}\installer\icons\*.ico"; DestDir: "{app}\icons"; Flags: ignoreversion
 #ifndef Small
 Source: "{#Src}\models\ggml-small.en.bin"; DestDir: "{app}\models"; Flags: ignoreversion
 Source: "{#Src}\models\en_US-ryan-medium.onnx*"; DestDir: "{app}\models"; Flags: ignoreversion
@@ -210,14 +214,14 @@ Root: HKCU; Subkey: "Software\DCS Theatre Control"; ValueType: string; ValueName
 
 [Icons]
 Name: "{group}\{cm:IconStart}"; Filename: "{app}\DcsTheatreControl.exe"; WorkingDir: "{app}"
-Name: "{group}\{cm:IconKeys}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--keys"; WorkingDir: "{app}"
-Name: "{group}\{cm:IconConfig}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--settings"; WorkingDir: "{app}"
-Name: "{group}\{cm:IconCharts}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--charts"; WorkingDir: "{app}"
+Name: "{group}\{cm:IconKeys}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--keys"; WorkingDir: "{app}"; IconFilename: "{app}\icons\keys.ico"
+Name: "{group}\{cm:IconConfig}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--settings"; WorkingDir: "{app}"; IconFilename: "{app}\icons\settings.ico"
+Name: "{group}\{cm:IconCharts}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--charts"; WorkingDir: "{app}"; IconFilename: "{app}\icons\charts.ico"
 Name: "{autodesktop}\{cm:IconDesktop}"; Filename: "{app}\DcsTheatreControl.exe"; Parameters: "--settings"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{group}\{cm:IconOptions}"; Filename: "notepad.exe"; Parameters: """{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"""
-Name: "{group}\{cm:IconRepair}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\DcsTheatreControl-Patch.ps1"" -Pause"
-Name: "{group}\{cm:IconReadme}"; Filename: "{app}\LIESMICH.txt"; Languages: de
-Name: "{group}\{cm:IconReadme}"; Filename: "{app}\README.txt"; Languages: en
+Name: "{group}\{cm:IconOptions}"; Filename: "notepad.exe"; Parameters: """{code:SavedGames}\Scripts\DcsTheatreControl\DcsTheatreControlOptions.lua"""; IconFilename: "{app}\icons\crew.ico"
+Name: "{group}\{cm:IconRepair}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\DcsTheatreControl-Patch.ps1"" -Pause"; IconFilename: "{app}\icons\repair.ico"
+Name: "{group}\{cm:IconReadme}"; Filename: "{app}\LIESMICH.txt"; IconFilename: "{app}\icons\readme.ico"; Languages: de
+Name: "{group}\{cm:IconReadme}"; Filename: "{app}\README.txt"; IconFilename: "{app}\icons\readme.ico"; Languages: en
 Name: "{group}\{cm:IconUninstall}"; Filename: "{uninstallexe}"
 
 [InstallDelete]

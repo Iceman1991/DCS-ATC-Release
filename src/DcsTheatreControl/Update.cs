@@ -230,6 +230,7 @@ static class Update
         bool ok = r == new Release("0.22.1-alpha", "https://github.com/Iceman1991/DCS-ATC-Release/releases/download/v0.22.1-alpha/DCS-Theatre-Control.zip", 853048292, "00ab")
                   && Parse("""{"tag_name":"v9.0.0","assets":[{"name":"DCS-Theatre-Control.zip","size":5,"browser_download_url":"https://example.com/DCS-Theatre-Control.zip"}]}""") == null
                   && Newer("v0.22.1-alpha", "0.22.0-alpha") && Newer("0.23.0", "0.22.9-alpha") && Newer("v1.0.0", "0.99.99")
+                  && Newer("v1.0.0", "0.99.8-beta") && Newer("v1.0.1", "1.0.0") && Newer("v1.10.0", "1.9.3") && !Newer("v1.0.0", "1.0.0") && !Newer("v0.99.8-beta", "1.0.0")   // beta -> full release, no suffix any more
                   && !Newer("v0.22.0-alpha", "0.22.0-alpha") && !Newer("v0.21.3-alpha", "0.22.0-alpha") && !Newer("latest", "0.22.0-alpha") && Num(Own) != null;
         if (!ok) throw new Exception($"Update: {r} eigene Version {Own}");
 

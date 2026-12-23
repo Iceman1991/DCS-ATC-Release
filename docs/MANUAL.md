@@ -2763,7 +2763,7 @@ In client mode:
 - **Voice works as usual.** Press your SRS push-to-talk on the controller frequency and speak.
 - **What clients don't get.** Your local DCS Theatre Control does not start SRS, does no speech recognition and runs no controllers. The ENTER suggestion in the wheel centre works only on the host, because the client has no flight state to base it on. The client wheel shows no frequencies, because only the host knows them (map and `frequencies.jsonc`). The client also gets no wheel text in the game (VR); that text comes from the host's DCS Theatre Control for its own aircraft only.
 - **The host must run DCS Theatre Control.** If the host doesn't run it, nobody intercepts your `ATC>` requests and nothing answers.
-- **Versions.** When you take a slot, the server writes one chat line to you: "This server runs DCS Theatre Control 0.23.21-alpha. ...". If your DCS Theatre Control has another version, you get a second line saying whether yours is older (update it) or newer (some radio wheel entries may not reach the server). Your version also goes to the server's `atc-log.txt` ("[ATC] Player Hawk: DCS Theatre Control 0.23.18-alpha (server 0.23.21-alpha, older)"). Both sides need 0.23.21 or newer for the check. Different versions still work: the controllers, voices and logic are those of the server.
+- **Versions.** When you take a slot, the server writes one chat line to you: "This server runs DCS Theatre Control 1.0.1. ...". If your DCS Theatre Control has another version, you get a second line saying whether yours is older (update it) or newer (some radio wheel entries may not reach the server). Your version also goes to the server's `atc-log.txt` ("[ATC] Player Hawk: DCS Theatre Control 1.0.0 (server 1.0.1, older)"). Both sides need 0.23.21 or newer for the check. Different versions still work: the controllers, voices and logic are those of the server.
 
 ### Players without DCS Theatre Control installed
 
@@ -2783,8 +2783,6 @@ If DCS Theatre Control isn't running on the host, the F10 menu replies:
 ### Dedicated server, step by step
 
 DCS Theatre Control can run on the PC of a DCS dedicated server (`DCS_server.exe`) without a player sitting at that PC.
-
-> **Not tested on a real dedicated server yet.** The setup and the background mode are implemented, but nobody has confirmed them on a running server yet. Please report how it works for you.
 
 **Before you install**
 
@@ -2830,7 +2828,6 @@ DCS resets `MissionScripting.lua`. To fix it, run **Start menu -> DCS Theatre Co
 
 **Limitations**
 
-- Not tested on a real dedicated server (see above).
 - The SRS server must run on the same PC as DCS Theatre Control. DCS Theatre Control connects to it locally and can't use an SRS server on another machine.
 - On the server, nobody is "you". Settings that only affect the host's own aircraft do nothing, such as "MyCallsign", the DCS radio menu key and runway lights via the menu.
 

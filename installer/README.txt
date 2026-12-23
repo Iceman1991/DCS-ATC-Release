@@ -1,9 +1,9 @@
-DCS Theatre Control BETA – talking air traffic control for DCS World (all maps, tested on Caucasus)
-========================================================================
+DCS Theatre Control – talking air traffic control for DCS World (all maps)
+==========================================================================
 (formerly DCS-ATC)
 
-!! BETA VERSION !!
-  The main features are done, bugs are still possible (wrong or duplicate radio calls, odd headings).
+Please note
+  Bugs are still possible (wrong or duplicate radio calls, odd headings).
   Use at your own risk, no warranty. Best back up Saved Games\DCS\Scripts first.
   Please report bugs with time, airfield, a short description and the files atc-log.txt and atc-debug.txt
   (in the installation folder: %LOCALAPPDATA%\Programs\DCS Theatre Control).
@@ -17,7 +17,7 @@ What it does
   Works in any mission on any map, multiplayer too. In VR the radio wheel shows as text in the game.
 
 Requirements
-  - Windows 10/11 (64-bit), DCS World (any map; tested so far on Caucasus)
+  - Windows 10/11 (64-bit), DCS World (any map; tested most on Caucasus, Afghanistan and Nevada)
   - SRS (DCS-SimpleRadio-Standalone) in the default folder C:\Program Files\DCS-SimpleRadio-Standalone.
     DCS Theatre Control starts the SRS server and client itself (different folder: "SrsPath" in the settings).
     An SRS client that is not yet connected is connected to the local SRS server automatically
@@ -88,7 +88,6 @@ Dedicated server
     (automatic when DCS_server.exe runs without DCS.exe; or "Dedicated": true in config.jsonc). Players talk over SRS
     on the controller frequencies; text goes to each player's group in the game.
   - Optional: players with DCS Theatre Control installed use their radio wheel (client mode, requests go to the server via the DCS chat).
-  Not tested on a real dedicated server yet – please report how it works.
 
 What setup changes in DCS
   - Saved Games\DCS\Scripts\Hooks\DcsTheatreControlHook.lua: starts DCS Theatre Control with the mission, radio wheel for other players
@@ -105,9 +104,10 @@ After a DCS update
   or: Start menu -> DCS Theatre Control -> "Repair after DCS update". Then restart the mission.
 
 Known limitations
-  - All maps supported, but only Caucasus has been tested so far. Radio calls in English.
-  - Detailed arrival and departure procedures only for Kutaisi; all other airfields generic (runways, altitude, terrain from DCS).
-  - Multiplayer only if you host the mission.
+  - All maps supported, tested most on Caucasus, Afghanistan and Nevada. Radio calls in English.
+  - Detailed arrival and departure procedures only at airfields with charts (Caucasus built in, others in charts.jsonc);
+    all other airfields generic (runways, altitude, terrain from DCS).
+  - Multiplayer: DCS Theatre Control has to run on the host or on the dedicated server.
   - Speech recognition does not understand everything – if in doubt, use the radio wheel or F10 menu.
 
 Support

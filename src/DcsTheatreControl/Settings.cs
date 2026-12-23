@@ -159,7 +159,7 @@ static class Settings
         var f = new Form
         {
             Text = "DCS Theatre Control – " + L("Einstellungen", "Settings"), Font = Wheel.F(Wheel.Font1, 10f), BackColor = Wheel.Hub, ForeColor = Wheel.Ink,
-            StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false,
+            Icon = new Icon(new MemoryStream(Wheel.AppIcon())), StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false,
             TopMost = true,   // from the radio wheel over DCS
             ClientSize = new Size(Math.Min(836, wa.Width - 40), Math.Min(660, wa.Height - 60)),   // too small: the page scrolls
         };

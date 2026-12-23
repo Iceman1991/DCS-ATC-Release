@@ -127,9 +127,10 @@ static partial class Program
             Check(ClientVersion("@Hawk|~version 0.23.18-alpha", "0.23.20-alpha"), "~version erkannt");
             Check(SimLog[^1] == "[ATC] Mitspieler Hawk: DCS Theatre Control 0.23.18-alpha (Server 0.23.20-alpha, älter)", SimLog[^1]);
             Check(ClientVersionLine("A", "0.24.0-alpha", "0.23.20-alpha").EndsWith("neuer)") && ClientVersionLine("A", "0.23.20-alpha", "0.23.20-alpha").EndsWith("gleich)"), "neuer/gleich");
+            Check(ClientVersionLine("A", "0.99.8-beta", "1.0.0").EndsWith("älter)") && ClientVersionLine("A", "1.0.0", "0.99.8-beta").EndsWith("neuer)"), "Beta/Vollversion");
             var ded = Dedicated;
-            Dedicated = false; Check(ConsoleTitle("0.97.0-beta") == "DCS Theatre Control 0.97.0-beta", "Konsolentitel");
-            Dedicated = true; Check(ConsoleTitle("0.97.0-beta") == "DCS Theatre Control 0.97.0-beta (server)", "Konsolentitel Server");
+            Dedicated = false; Check(ConsoleTitle("1.0.0") == "DCS Theatre Control 1.0.0", "Konsolentitel");
+            Dedicated = true; Check(ConsoleTitle("1.0.0") == "DCS Theatre Control 1.0.0 (server)", "Konsolentitel Server");
             Dedicated = ded;
             En = true;
             Check(ClientVersionLine("A", "0.23.1-alpha", "0.23.20-alpha") == "[ATC] Player A: DCS Theatre Control 0.23.1-alpha (server 0.23.20-alpha, older)", "englisch");
@@ -466,7 +467,7 @@ static partial class Program
             var tmp = Path.Combine(d, "tmp", "DcsTheatreControl-server2");
             var ok = on && Instance == "server2" && Directory.Exists(tmp) && StateFile == Path.Combine(tmp, "DcsTheatreControl-State.txt") && MenuDir == Path.Combine(tmp, "DcsTheatreControl-Menu")
                      && Wheel.GameDir == Path.Combine(tmp, "DcsTheatreControl-Wheel") && ConfigPath == Path.Combine(Root, "config-server2.jsonc") && File.ReadAllText(ConfigPath).Contains("18600")
-                     && InstanceFile("atc-log.txt") == "atc-log-server2.txt" && TracePath == Path.Combine(Root, "atc-debug-server2.txt") && ConsoleTitle("0.97.0-beta").Contains("[server2]");
+                     && InstanceFile("atc-log.txt") == "atc-log-server2.txt" && TracePath == Path.Combine(Root, "atc-debug-server2.txt") && ConsoleTitle("1.0.0").Contains("[server2]");
             var off = UseInstance(new[] { "--auto" });
             ok &= !off && Instance == "" && Tmp == Path.GetTempPath() && StateFile == Path.Combine(Path.GetTempPath(), "DcsTheatreControl-State.txt") && InstanceFile("atc-log.txt") == "atc-log.txt";
             Console.WriteLine((ok ? "OK   " : "FAIL ") + $"Parallele Instanzen: eigener Austauschordner, Config, Logs, Titel ({StateFile} | {ConfigPath})");

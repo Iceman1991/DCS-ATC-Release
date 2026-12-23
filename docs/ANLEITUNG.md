@@ -2764,7 +2764,7 @@ Im Client-Modus:
 - **Sprechen geht wie gewohnt.** SRS-Sprechtaste auf der Lotsenfrequenz drücken und sprechen.
 - **Was Mitspieler nicht bekommen.** Dein lokales DCS Theatre Control startet kein SRS, macht keine Spracherkennung und betreibt keine Lotsen. Der ENTER-Vorschlag in der Radmitte geht nur beim Host, weil der Mitspieler keinen Flugzustand hat. Das Mitspieler-Rad zeigt keine Frequenzen, weil nur der Host sie kennt (Karte und `frequencies.jsonc`). Auch den Rad-Text im Spiel (VR) bekommt der Mitspieler nicht; den schreibt das DCS Theatre Control des Hosts nur für sein eigenes Flugzeug.
 - **Der Host muss DCS Theatre Control laufen haben.** Sonst fängt niemand deine `ATC>`-Anfragen ab und nichts antwortet.
-- **Versionen.** Nimmst du einen Slot, schreibt dir der Server eine Chatzeile: „This server runs DCS Theatre Control 0.23.21-alpha. ...“. Hat dein DCS Theatre Control eine andere Version, bekommst du eine zweite Zeile, ob deine älter ist (updaten) oder neuer (manche Funkrad-Einträge kommen beim Server nicht an). Deine Version landet auch in der `atc-log.txt` des Servers („[ATC] Mitspieler Hawk: DCS Theatre Control 0.23.18-alpha (Server 0.23.21-alpha, älter)“). Die Prüfung braucht auf beiden Seiten 0.23.21 oder neuer. Unterschiedliche Versionen gehen trotzdem: Lotsen, Stimmen und Logik sind die des Servers.
+- **Versionen.** Nimmst du einen Slot, schreibt dir der Server eine Chatzeile: „This server runs DCS Theatre Control 1.0.1. ...“. Hat dein DCS Theatre Control eine andere Version, bekommst du eine zweite Zeile, ob deine älter ist (updaten) oder neuer (manche Funkrad-Einträge kommen beim Server nicht an). Deine Version landet auch in der `atc-log.txt` des Servers („[ATC] Mitspieler Hawk: DCS Theatre Control 1.0.0 (Server 1.0.1, älter)“). Die Prüfung braucht auf beiden Seiten 0.23.21 oder neuer. Unterschiedliche Versionen gehen trotzdem: Lotsen, Stimmen und Logik sind die des Servers.
 
 ### Spieler ohne DCS Theatre Control
 
@@ -2784,8 +2784,6 @@ Läuft DCS Theatre Control beim Host nicht, antwortet das F10-Menü:
 ### Dedicated Server einrichten
 
 DCS Theatre Control kann auf dem PC eines DCS Dedicated Servers (`DCS_server.exe`) laufen, ohne dass dort ein Spieler sitzt.
-
-> **Noch nicht auf einem echten Dedicated Server getestet.** Setup und Hintergrundbetrieb sind eingebaut, aber noch von niemandem auf einem laufenden Server bestätigt. Bitte melde, wie es bei dir läuft.
 
 **Vor der Installation**
 
@@ -2831,7 +2829,6 @@ DCS setzt `MissionScripting.lua` zurück. Reparieren mit **Startmenü -> DCS The
 
 **Einschränkungen**
 
-- Nicht auf einem echten Dedicated Server getestet (siehe oben).
 - Der SRS-Server muss auf demselben PC wie DCS Theatre Control laufen. DCS Theatre Control verbindet sich lokal und kann keinen SRS-Server auf einem anderen Rechner nutzen.
 - Auf dem Server ist niemand „du“. Einstellungen, die nur das eigene Flugzeug des Hosts betreffen, wirken nicht, etwa „MyCallsign“, die DCS-Funkmenü-Taste und die Bahnbefeuerung über das Menü.
 
