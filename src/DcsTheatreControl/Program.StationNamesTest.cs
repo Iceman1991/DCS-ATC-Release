@@ -130,12 +130,53 @@ static partial class Program
                 Chk(bad96.Count == 0, $"#96 gemeinsame Ground-Frequenz 275.8 ({setup}): am Boden antwortet der Platz, an dem man steht, ohne Warnung im Log: {string.Join(" // ", bad96)}");
             }
 
+            // #101 (rmac7664): two towers with different names on one frequency (Bitburg and Hahn 122.1), airborne: a call without the field's name goes to the field he works with, then the field
+            // of departure, then the nearest; whole calls as from SRS (FreqRoute, then Request), both orders of the field list, with own frequencies and with the map frequencies only
+            var (bit, hahn) = (Fs("Bitburg", 0, 260.0, 122.1), Fs("Hahn", 32, 261.0, 122.1));
+            foreach (var (order, own) in new[] { (new List<Airfield> { hahn, bit }, true), (new List<Airfield> { bit, hahn }, true), (new List<Airfield> { hahn, bit }, false) })
+            {
+                Tower.All = Fields = order;
+                var b101 = new List<string>(ApplyFreqs(Fields, own ? OwnFreqs("""{ "Bitburg": { "Tower": 122.1, "Approach": 251.5 }, "Hahn": { "Tower": 122.1, "Approach": 251.5 } }""", "GermanyCW").Own : new()));
+                Pilot At(double nm, string? dep = null, double agl = 450) => new() { Unit = "N10", Callsign = "Enfield 3-1", Gid = 10, DepField = dep, Tel = new Telemetry(570 / 3.28 + agl, agl, 250, 0, kut.X + nm * NM, kut.Z, 0, 0, 0) };
+                string Call(Pilot q, string call, double mhz = 122.1)
+                {
+                    Take();
+                    q.CalledOn = mhz;
+                    var (v, r) = FreqRoute(mhz, null, q);
+                    Request(q, $"{r ?? "Tower"}: {call}", "SRS", false, v);
+                    var a = Take();
+                    if (a.Any(t => t.Text.Contains("you are on"))) b101.Add($"{call}: {a[0].Text}");
+                    return q.Active?.F.Name ?? "-";
+                }
+                void Is(string what, string got, string want) { if (got != want) b101.Add($"{what}: {got} statt {want}"); }
+                foreach (var (f, o) in new[] { (bit, hahn), (hahn, bit) })
+                {
+                    var q = At((f.X - kut.X) / NM + 4);
+                    Is($"{f.Name} gerufen", Call(q, $"{f.Name} Tower, Enfield 3-1, initial runway 21"), f.Name);
+                    Is($"danach ohne Platznamen ({f.Name})", Call(q, "Enfield 3-1, base, gear down, full stop"), f.Name);
+                    q.Tel = q.Tel! with { X = o.X + 3 * NM };
+                    Is($"{f.Name} im Anflug, näher an {o.Name}", Call(q, "Enfield 3-1, base, gear down, full stop"), f.Name);
+                    Is($"{o.Name} gerufen", Call(q, $"{o.Name} Tower, Enfield 3-1, initial runway 21"), o.Name);
+                    Is($"danach ohne Platznamen ({o.Name})", Call(q, "Enfield 3-1, base, gear down, full stop"), o.Name);
+                    Is($"erster Ruf ohne Namen bei {f.Name}", Call(At((f.X - kut.X) / NM + 4), "Tower, Enfield 3-1, initial runway 21"), f.Name);
+                }
+                Is("Abflugplatz Bitburg, 17 NM weg, Hahn 15", Call(At(17, "Bitburg"), "Tower, Enfield 3-1, inbound for landing"), "Bitburg");
+                Is("Abflugplatz Hahn, 17 NM weg, Bitburg 15", Call(At(15, "Hahn"), "Tower, Enfield 3-1, inbound for landing"), "Hahn");
+                Is("Abflugplatz Bitburg 29 NM weg, 3 NM vor Hahn", Call(At(29, "Bitburg"), "Tower, Enfield 3-1, initial runway 21"), "Hahn");
+                if (own) Is("Approach 251.5, zwei Stationen", Call(At(28), "Approach, Enfield 3-1, inbound for landing", 251.5), "Hahn");
+                hahn.Side = 1;   // enemy field: the own one answers, whatever is nearer
+                Is("Hahn feindlich", Call(new Pilot { Unit = "N11", Callsign = "Enfield 3-1", Gid = 11, Coalition = 2, Tel = At(28).Tel }, "Tower, Enfield 3-1, initial runway 21"), "Bitburg");
+                hahn.Side = 2;
+                Chk(b101.Count == 0, $"#101 zwei Tower auf 122.1 in der Luft ({(own ? "eigene Frequenzen" : "Kartenfrequenzen")}, {order[0].Name} zuerst), keine Warnung: {string.Join(" // ", b101)}");
+            }
+            Tower.All = Fields = new() { nel, cre };
+
             var bad2 = ApplyFreqs(Fields, OwnFreqs("""{ "Creech": { "Names": { "Clearance": "Creech Delivery", "Tower": "1" } }, "Nellis": { "Names": "Nellis Control" } }""", "Nevada").Own);
             Chk(bad2.Count == 3 && bad2.Any(b => b.Contains("\"Clearance\"")) && bad2.Any(b => b.Contains("\"Tower\"")) && bad2.Any(b => b.Contains("Nellis") && b.Contains("Names")) && cre.Names.Count == 0 && cre.StationOf("Approach") == "Creech Approach",
                 $"Names fehlerhaft: eine Zeile je Fehler, Kartenname bleibt: {string.Join(" | ", bad2)}");
 
             var dup = ApplyFreqs(Fields, OwnFreqs("""{ "Nellis": { "Approach": 385.4 }, "Creech": { "Approach": 385.4 } }""", "Nevada").Own);
-            Chk(dup.Count == 1 && dup[0].Contains("385.4"), $"ohne gleiche Namen bleibt die Doppelt-Warnung: {string.Join(" | ", dup)}");
+            Chk(dup.Count == 0, $"#101 dieselbe Frequenz an zwei Plätzen ohne gleiche Namen: keine Warnung mehr: {string.Join(" | ", dup)}");
         }
         finally { ApplyFreqs(Fields, new()); (SimLog, Fields, Tower.All) = (log0, fs0, all0); Take(); }
         if (fails.Count > 0) throw new Exception("Stationsnamen: " + string.Join(" / ", fails));

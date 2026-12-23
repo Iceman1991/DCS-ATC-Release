@@ -2878,7 +2878,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
   "Nellis": { "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
   "Creech": { "Tower": 360.6, "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
   ```
-  Mehrere Plätze mit gleichem Namen und gleicher Frequenz sind ein Radar: keine Warnung „gleiche Frequenz", und ein Ruf darauf geht an den Platz, mit dem du gerade arbeitest (sonst an den nächsten). Namen bestehen aus Buchstaben, Ziffern, Leerzeichen, Apostroph und Bindestrich, 2 bis 40 Zeichen.
+  Mehrere Plätze mit gleichem Namen und gleicher Frequenz sind ein Radar: Ein Ruf darauf geht an den Platz, mit dem du gerade arbeitest (sonst an den nächsten). Namen bestehen aus Buchstaben, Ziffern, Leerzeichen, Apostroph und Bindestrich, 2 bis 40 Zeichen.
 - **Änderungen gelten sofort nach dem Speichern** der Datei, ohne Neustart.
 - **Ungültige Einträge werden ignoriert**, jeder mit einer Zeile in `atc-log.txt`, zum Beispiel:
   ```
@@ -2886,7 +2886,7 @@ Standardmäßig nutzt jeder Platz die Frequenz, die DCS ihm auf der Karte gibt, 
   [ATC] frequencies.jsonc: Nellis "Clearance": … – unbekannter Lotse (ATIS, Ground, Tower, Departure, Approach), ignoriert
   ```
   Ist die Datei gar kein gültiges JSON, gelten keine eigenen Frequenzen, und `atc-log.txt` meldet `frequencies.jsonc: Fehler (…) – keine eigenen Frequenzen`.
-- **Dieselbe Frequenz an zwei Plätzen:** wird eine deiner Lotsenfrequenzen auch an einem anderen Platz genutzt (als eigene oder als Kartenfrequenz), warnt `atc-log.txt`, etwa `360.6 MHz bei Nellis und Creech – ein Ruf darauf erreicht Nellis, Creech nur am Boden dort oder mit dem Platznamen im Ruf`. Am Boden antwortet immer der Platz, an dem du stehst. Teilen sich zwei Plätze nur die Ground-Frequenz, gibt es deshalb keine Warnung und du brauchst keine eigenen Stationsnamen.
+- **Dieselbe Frequenz an zwei Plätzen:** ist kein Problem, auch wenn die Stationen verschieden heißen (Bitburg Tower und Hahn Tower auf 122.1). Am Boden antwortet immer der Platz, an dem du stehst. In der Luft antwortet der Platz, den du im Ruf nennst, sonst der, mit dem du gerade arbeitest, sonst der, von dem du gestartet bist (außer er ist mehr als 25 NM weg und du bist näher als 10 NM an einem anderen), sonst der nächste. Feindliche Plätze zählen nicht.
 
 **Was sich mit eigenen Frequenzen ändert**
 
@@ -3489,7 +3489,7 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS Theatre Con
 |---|---|---|
 | `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5, "OCS": 258.5 }` | Stationsfrequenzen in MHz. **ATIS** ist die gemeinsame ATIS-Frequenz. **Range** ist der Range-Lotse. **JTAC** ist die Frequenz eines JTAC oder FAC(A), der in der Mission keine eigene hat. **OCS** ist die [Auftragsstation](#auftragsstation-ocs). **Tanker** ist der Tankerfunk von DCS Theatre Control. **AWACS**, **Carrier** und **RedCrown** gelten nur, wenn die Missionseinheit keine eigene Frequenz hat. **Ground / Tower / Approach** sind Ersatz für Plätze ohne DCS-Frequenzdaten; normalerweise nutzt jeder Platz seine Kartenfrequenz. DCS Theatre Control warnt im Fenster, wenn eine Stationsfrequenz gleich einer Platzfrequenz ist. |
 | `AtisFreqs` | `{}` | Eigene ATIS-Frequenz je Platz, etwa `{ "Kutaisi": 262.0 }`. Nicht genannte Plätze nutzen `Frequencies.ATIS`. Gilt nach Neustart. |
-| `Pronunciation` | `{}` | Aussprache einzelner Wörter durch die Stimme, z. B. `{ "Ramstein": "Rahm-shtine" }`. Die Stimmen sind englisch, ein deutscher Name wird also so geschrieben, wie ihn ein Englischsprecher lesen würde. Nur ganze Wörter, Groß- und Kleinschreibung egal; der Funktext bleibt wie geschrieben. |
+| `Pronunciation` | `{}` | Aussprache einzelner Wörter durch die Stimme, z. B. `{ "Ramstein": "Rahm-shtine" }`. Die Stimmen sind englisch, ein deutscher Name wird also so geschrieben, wie ihn ein Englischsprecher lesen würde. Nur ganze Wörter, Groß- und Kleinschreibung egal; der Funktext bleibt wie geschrieben. Gilt für jede Stimme, Piper und ElevenLabs. |
 | `CenterNames` | `{}` | Center-Name je Karte, z. B. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Leer = eingebaute Namen (siehe [Center](#center)). |
 | `CenterSectors` | `[]` | Mehrere Center-Sektoren je Karte, z. B. `[{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]`. `Lat`/`Lon` auf jeder Karte, oder `X`/`Z` in Metern. `"Gci": true` macht den Eintrag zum GCI/CRC (Radarlotse wie das AWACS) statt zum Center. Der nächste Mittelpunkt, in dessen Radius du liegst, gilt. |
 | `GciStyle` | `"auto"` | Wortlaut der [Abfangführung](#abfangführung): `"nato"`, `"soviet"` (englisch, Meter und Kilometer) oder `"auto"` = sowjetisch für rote Spieler in einer MiG oder Su ohne Datalink. Warbirds hören immer die Kurzform. |

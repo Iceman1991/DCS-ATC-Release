@@ -193,15 +193,30 @@ static partial class Program
     /// #96: on the ground at this airfield (radius of its Ground, Tower.LocalM): only its controllers can serve the aircraft
     static bool StandsAt(Telemetry? t, Airfield f) => t != null && Tower.OnGround(t) && Dist(t.X, t.Z, f.X, f.Z) <= Tower.LocalM;
 
+    /// #101 (rmac7664): several own or neutral fields on the called frequency: the one the pilot works with, airborne the one he took off from (not when that is over 25 NM away and he is
+    /// within 10 NM of another one), otherwise the nearest. null = none, or no position.
+    static Airfield? SharedField(Pilot p, List<Airfield> on)
+    {
+        if (on.Count == 0) return null;
+        if (on.Count == 1) return on[0];
+        if (Running(p) && on.Contains(p.Active!.F)) return p.Active.F;
+        if (p.Tel is not { } t) return null;
+        double D(Airfield f) => Dist(t.X, t.Z, f.X, f.Z);
+        var near = on.MinBy(D)!;
+        return !Tower.OnGround(t) && on.FirstOrDefault(f => f.Name == p.DepField) is { } dep && !(D(dep) > 25 * NM && D(near) < 10 * NM) ? dep : near;
+    }
+
     /// Airfield and controller for the called frequency (under TowerLock): airfield with own frequency first; if exactly one controller owns it (AirfieldFrequencies), that one, otherwise by content (null).
     /// No airfield frequency: (null, role) unchanged.
     /// #96: a sender on the ground at a field with this frequency gets that field, also when another field has the same one ("275.8" = Nellis and Creech Ground), whatever the stations are called.
     /// Discord (Jaeger): several fields with the same own station name on the frequency (Creech Approach "Nellis Control" on the Nellis Approach frequency) = one radar:
     /// the sender's current field among them, otherwise (airborne) the field he took off from, otherwise the nearest.
+    /// #101 (rmac7664): the same for separate stations on one frequency (Bitburg Tower and Hahn Tower 122.1), see SharedField; a field named in the call wins later (Request).
     static (Airfield? Via, string? Role) FreqRoute(double mhz, string? role, Pilot? p = null)
     {
         bool On(Airfield f, string r) => f.FreqsOf(r)?.Any(x => Math.Abs(x - mhz) < 0.01) == true;
         if (Fields.OrderBy(f => f.Own.Count == 0).FirstOrDefault(f => On(f, "*")) is not { } via) return (null, role);
+        if ((p?.Lead ?? p) is { } me && SharedField(me, Fields.Where(f => Served(me.Coalition, f) && On(f, "*")).ToList()) is { } sf) via = sf;
         if (p != null && StationsOn(via, mhz) is var key && Fields.Where(f => f.Own.Count > 0 && On(f, "*") && StationsOn(f, mhz) == key).ToList() is { Count: > 1 } radar)
             via = (p.Lead ?? p).Active?.F is { } cur && radar.Contains(cur) ? cur : (p.Lead ?? p).Tel is { } t ? (Tower.OnGround(t) ? null : radar.FirstOrDefault(f => f.Name == (p.Lead ?? p).DepField)) ?? radar.MinBy(f => Dist(t.X, t.Z, f.X, f.Z))! : via;   // #97: airborne the departure field
         if ((p?.Lead ?? p)?.Tel is { } gt && Fields.Where(f => !f.Off && On(f, "*") && StandsAt(gt, f)).OrderBy(f => f != (p.Lead ?? p).Active?.F).ThenBy(f => Dist(gt.X, gt.Z, f.X, f.Z)).FirstOrDefault() is { } at) via = at;

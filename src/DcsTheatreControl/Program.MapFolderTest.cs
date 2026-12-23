@@ -66,6 +66,9 @@ static partial class Program
             FlightPlans.Refresh(Log);
             if (sp != "SHARED" || ra != "R61" || FlightPlans.ForCallsign("Spear 6-2") != null || log.Any(l => l.Contains("preplanned.jsonc") && l.Contains("not in this file"))) throw new Exception($"#95: preplanned.jsonc: Spear {sp}, Raider {ra}");
 
+            // LtJaeger #97 (diagnostics 20261222-1603): the ElevenLabs voice of Nellis Control said "Stryk", the respelling only reached Piper
+            ElevenRespellTest(nv);
+
             // LtJaeger diagnostics 18.12.: "pronounciation.jsonc" (misspelt) is read too, when the right name is missing
             File.Delete(Path.Combine(nv, "pronunciation.jsonc"));
             File.WriteAllText(Path.Combine(nv, "pronounciation.jsonc"), "{ \"Nellis\": \"Nel-lees\" }");
@@ -100,6 +103,61 @@ static partial class Program
             (Root, Airfield.Theatre, SimLog) = (root0, theatre0, sl0);
             FlightPlans.Refresh(_ => { });
             try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
+    }
+
+    /// #97 (LtJaeger): respellings of the map folder in the request to ElevenLabs (fake server, 1 s of silence per request); a short remembered phrase follows a change of the file.
+    static void ElevenRespellTest(string nv)
+    {
+        var (key0, url0, dis0, rem0, lim0, at0) = (Cfg.ElevenLabsKey, ElevenLabs.BaseUrl, ElevenLabs.Disabled, ElevenLabs.Remaining, ElevenLabs.Limit, ElevenLabs.ReadAt);
+        var file = Path.Combine(nv, "pronunciation.jsonc");
+        var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        l.Start();
+        var asked = new List<string>();   // the "text" of each request
+        var srv = new Thread(() =>
+        {
+            try
+            {
+                while (true)
+                {
+                    using var c = l.AcceptTcpClient();
+                    var s = c.GetStream();
+                    using var rd = new StreamReader(s, System.Text.Encoding.UTF8, false, 1024, true);
+                    int len = 0;
+                    for (string? h; (h = rd.ReadLine()) is { Length: > 0 };) if (h.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) len = int.Parse(h[15..]);
+                    var body = new char[len];
+                    int got = 0;
+                    for (int k; got < len && (k = rd.Read(body, got, len - got)) > 0;) got += k;
+                    using (var j = JsonDocument.Parse(new string(body, 0, got))) lock (asked) asked.Add(j.RootElement.GetProperty("text").GetString()!);
+                    s.Write(System.Text.Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: audio/pcm\r\nContent-Length: 44100\r\nConnection: close\r\n\r\n"));
+                    s.Write(new byte[44100]);
+                }
+            }
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or IOException or ObjectDisposedException) { }   // listener stopped
+        }) { IsBackground = true };
+        srv.Start();
+        try
+        {
+            (Cfg.ElevenLabsKey, ElevenLabs.BaseUrl, ElevenLabs.Disabled) = ("xi-test", $"http://127.0.0.1:{((System.Net.IPEndPoint)l.LocalEndpoint).Port}", false);
+            ElevenLabs.Apply(new ElevenLabs.Quota(0, 100000, 0));
+            Directory.CreateDirectory(Path.Combine(Root, "tmp"));   // remembered phrases
+            var mp3 = Path.Combine(nv, "say.mp3");
+            const string voice = "el:v1#en_US-joe-medium@1.1";
+            File.WriteAllText(file, "{ \"STRYK\": \"Strike\" }");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(1));
+            Synth("Raider one one, cleared Stryk recovery, proceed direct Stryk.", voice, mp3);
+            Synth("Report Stryk.", voice, mp3);
+            File.WriteAllText(file, "{ \"STRYK\": \"Stry-ke\" }");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(2));
+            Synth("Report Stryk.", voice, mp3);
+            Synth("Report Stryk.", voice, mp3);   // unchanged: remembered, no further request (characters cost)
+            var all = string.Join(" | ", asked);
+            if (all != "Raider one one, cleared Strike recovery, proceed direct Strike. | Report Strike. | Report Stry-ke.") throw new Exception("#97: Aussprache-Einträge bei ElevenLabs: " + all);
+        }
+        finally
+        {
+            l.Stop();
+            (Cfg.ElevenLabsKey, ElevenLabs.BaseUrl, ElevenLabs.Disabled, ElevenLabs.Remaining, ElevenLabs.Limit, ElevenLabs.ReadAt) = (key0, url0, dis0, rem0, lim0, at0);
         }
     }
 }

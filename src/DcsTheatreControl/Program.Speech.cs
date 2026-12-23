@@ -613,13 +613,20 @@ static partial class Program
     static readonly Dictionary<string, (string Mp3, double Sec)> SynthCache = new();   // Text|voice -> finished mp3
     /// "two four zero" -> "two-four-zero": Piper otherwise stresses each digit individually and speaks numbers slowly
     static readonly Regex DigitRun = new($@"\b(?:{string.Join("|", Tower.DigitWords)})(?: (?:{string.Join("|", Tower.DigitWords)})\b)+");
-    /// Pronunciation; slow (9-line): digits as single words for writing down, otherwise bound (brisk as on the radio).
+    /// The user's respellings, for every voice: maps\<map>\pronunciation.jsonc (#95) first, it wins over the config entry "Pronunciation" of the same word.
+    /// #97 (LtJaeger, 0.99.7): ElevenLabs got the text without them, "STRYK": "Strike" was only heard with Piper voices.
+    internal static string Respell(string text)
+    {
+        var map = MapFolder.Pronunciation();
+        foreach (var (k, v) in map.Concat(Cfg.Pronunciation.Where(x => !map.ContainsKey(x.Key))))
+            if (k != "" && text.Contains(k, StringComparison.OrdinalIgnoreCase)) text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(k)}(?!\w)", v.Replace("$", "$$"), RegexOptions.IgnoreCase);
+        return text;
+    }
+    /// Pronunciation for Piper; slow (9-line): digits as single words for writing down, otherwise bound (brisk as on the radio).
     /// Forum (Abr): Piper spells "SAM" and says "sah two" for "SA-2". Forum (Lt_Jaeger): own respellings per word, config "Pronunciation" (German names on the English voice).
     internal static string ForPiper(string text, bool slow = false)
     {
-        text = Regex.Replace(Regex.Replace(text.Replace("Kutaisi", "Koo-tie-see"), @"\bSAM\b", "sam"), @"\bSA-(\d+)\b", "S-A-$1");
-        var map = MapFolder.Pronunciation();   // #95: maps\<map>\pronunciation.jsonc first, it wins over the config entry of the same word
-        foreach (var (k, v) in map.Concat(Cfg.Pronunciation.Where(x => !map.ContainsKey(x.Key)))) if (k != "") text = Regex.Replace(text, $@"(?<!\w){Regex.Escape(k)}(?!\w)", v.Replace("$", "$$"), RegexOptions.IgnoreCase);
+        text = Respell(Regex.Replace(Regex.Replace(text.Replace("Kutaisi", "Koo-tie-see"), @"\bSAM\b", "sam"), @"\bSA-(\d+)\b", "S-A-$1"));
         return Regex.Replace(DigitRun.Replace(text, slow ? m => m.Value : m => m.Value.Replace(" ", "-")), @"[^.!?]+", m => SplitLong(m.Value));
     }
     /// #77 (LtJaeger, Nellis): Piper rushes a very long single sentence (57 words in 12 s, about 290 wpm instead of 150): above 40 words split at the comma nearest the middle.
@@ -719,7 +726,8 @@ static partial class Program
     {
         if (!voice.StartsWith("el:")) voice = SafeVoice(voice);   // every path ends here: no empty model for piper
         bool ogg = mp3.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase);
-        var key = FormattableString.Invariant($"{text}|{voice}|{pilot}|{stress}|{pace}|{warbird}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{radio ?? Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
+        var spoken = Respell(text);   // also in the key: after a change in pronunciation.jsonc a remembered phrase is spoken anew
+        var key = FormattableString.Invariant($"{text}|{spoken}|{voice}|{pilot}|{stress}|{pace}|{warbird}|{Cfg.SpeechRate}|{Cfg.ElevenLabsSpeed}|{radio ?? Cfg.RadioFx}|{RadioStyle(Cfg.RadioFxStyle)}");
         lock (SynthCache)
             if (!ogg && SynthCache.TryGetValue(key, out var hit) && File.Exists(hit.Mp3))
                 try { File.Copy(hit.Mp3, mp3, true); return hit.Sec; } catch (IOException) { }
@@ -731,7 +739,7 @@ static partial class Program
             var (id, spd) = ElevenSpec(voice[3..h]);
             var (api, r) = ElevenSpeed(stress, pace, spd);
             rest = r;
-            el = ElevenLabs.Wav(id, text, api, wav);
+            el = ElevenLabs.Wav(id, spoken, api, wav);
             if (!el) { voice = voice[(h + 1)..]; fell = true; }
         }
         var parts = el ? new[] { "el" } : voice.Split('@');

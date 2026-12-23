@@ -1753,12 +1753,12 @@ static partial class Program
                 || ff.Count != 2 || ff.Any(t => t.Role != "Departure" || t.Freqs is not [273.55]) || !ff[0].Text.StartsWith("Nellis Departure, Enfield 1 1"))
                 throw new Exception($"AirfieldFrequencies: {string.Join(" | ", bad)} / Own {nel.Own.Count} {cre.Own.Count} / {gnd} {dep} {map} / {string.Join(" | ", rc.Concat(ff).Select(t => $"{t.Role} {t.Station} {Fq(t.Freqs)}: {t.Text}"))} / {atis}");
             Console.WriteLine($"OK   AirfieldFrequencies: frequencies.jsonc mit Abschnitten (Kutaisi unter Caucasus nicht gelesen), Komma am Ende, Nellis 5 Lotsen, North Las Vegas Liste, Creech 3270/Clearance und Groom Lake ignoriert, 275.8 -> Ground ({rc[0].Text}), 273.55 -> Departure, Funkrad nach der Übergabe an Departure 273.55, ATIS nennt Tower 327.0, Creech wie Karte");
-            // duplicate: Nellis Ground = map frequency Creech, North Las Vegas Tower = Creech Ground (both own) -> one warning line each, call reaches the first (FreqRoute)
+            // duplicate: Nellis Ground = map frequency Creech, North Las Vegas Tower = Creech Ground (both own) -> no warning since #101 (the pilot decides, SharedField); without a known sender the first (FreqRoute)
             var dup = ApplyFreqs(Fields, OwnFreqs("""{ "Nellis": { "Ground": 360.6 }, "North Las Vegas": { "Tower": 275.0 }, "Creech": { "Ground": 275.0, "ATIS": 327.0 } }""", "Nevada").Own);
-            if (dup.Count != 2 || !dup[0].Contains("360.6 MHz") || !dup[0].Contains("Nellis") || !dup[0].Contains(", Creech ") || !dup[1].Contains("275.0 MHz") || !dup[1].Contains(", Creech ")
+            if (dup.Count != 0
                 || FreqRoute(360.6, null).Via != nel || FreqRoute(275.0, null).Via != nlv)
                 throw new Exception("AirfieldFrequencies doppelt: " + string.Join(" | ", dup));
-            Console.WriteLine($"OK   AirfieldFrequencies doppelt: {string.Join(" | ", dup)}");
+            Console.WriteLine("OK   AirfieldFrequencies doppelt: keine Warnung, ohne bekannten Sender der erste Platz");
             // #13: "Carrier" = own frequency per carrier station (all carriers), unknown station / no frequency -> one line each; listened to and routed as Carrier (with a carrier)
             var cvBad = ApplyFreqs(Fields, OwnFreqs("""{ "Carrier": { "Marshal": 285.0, "tower": [308.0], "CATCC": 282.0, "Paddles": 900 } }""", "Nevada").Own);
             var (cvSf, boats0) = (new Dictionary<string, double>(Carrier.StationFreqs), Carrier.Boats);

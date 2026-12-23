@@ -1587,8 +1587,9 @@ public partial class Tower
         tw3.Phase = Phase.Pattern;   // Break flown (tick switches to Pattern on downwind)
         r = tw3.OnTranscript("Kutaisi Tower, Enfield 11, final", onFinal, none, 4.5);
         Check(tw3.Phase == Phase.ClearedLand && r[0].Contains("cleared to land"), r[0]);
-        var rb23 = tw3.OnTranscript("Tower: Clear to land 25, ride Enfield 1-1.", onFinal, none, 4.6).Concat(tw3.OnTranscript("Tower: Clear the land, Enfield 1-1.", onFinal, none, 4.7)).Select(m => m.Text).ToList();
-        Check(rb23.Count == 0 && tw3.Phase == Phase.ClearedLand, "#23 Readback \"Clear to land 25, ride\" / \"Clear the land\" still: " + string.Join(" | ", rb23));
+        var rb23 = tw3.OnTranscript("Tower: Clear to land 25, ride Enfield 1-1.", onFinal, none, 4.6).Concat(tw3.OnTranscript("Tower: Clear the land, Enfield 1-1.", onFinal, none, 4.7))
+            .Concat(tw3.OnTranscript("Tower: Here to land, Enfield 1-1.", onFinal, none, 4.8)).Select(m => m.Text).ToList();
+        Check(rb23.Count == 0 && tw3.Phase == Phase.ClearedLand, "#23 Readback \"Clear to land 25, ride\" / \"Clear the land\" / #97 \"Here to land\" still: " + string.Join(" | ", rb23));
         r = tw3.Tick(At(CX, CZ, 0, 254, 20), none, 5);
         Check(r.Count == 1 && r[0].Role == "Info" && r[0].StartsWith("Landebewertung"), r.FirstOrDefault()?.Text ?? "Bewertung: -");
         r = tw3.Tick(At(CX, CZ, 0, 254, 20), none, 7);

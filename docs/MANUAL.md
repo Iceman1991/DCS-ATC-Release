@@ -2877,7 +2877,7 @@ By default each airfield uses the frequency that DCS gives it on the map, the on
   "Nellis": { "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
   "Creech": { "Tower": 360.6, "Approach": 385.4, "Names": { "Approach": "Nellis Control" } },
   ```
-  Several airfields with the same name and the same frequency are one radar: there is no "same frequency" warning, and a call on it goes to the airfield you are working with (otherwise the nearest one). Names are letters, digits, spaces, apostrophes and hyphens, 2 to 40 characters.
+  Several airfields with the same name and the same frequency are one radar: a call on it goes to the airfield you are working with (otherwise the nearest one). Names are letters, digits, spaces, apostrophes and hyphens, 2 to 40 characters.
 - **Changes apply as soon as you save** the file. No restart is needed.
 - **Invalid entries are ignored**, and each one gets a line in `atc-log.txt`, for example:
   ```
@@ -2885,7 +2885,7 @@ By default each airfield uses the frequency that DCS gives it on the map, the on
   [ATC] frequencies.jsonc: Nellis "Clearance": … – unknown controller (ATIS, Ground, Tower, Departure, Approach), ignored
   ```
   If the file isn't valid JSON at all, no own frequencies are used and `atc-log.txt` says `frequencies.jsonc: error (…) – no own frequencies`.
-- **The same frequency at two airfields:** if one of your controller frequencies is also used at another airfield (as its own frequency or its map frequency), `atc-log.txt` warns you, for example `360.6 MHz at Nellis and Creech – a call on it reaches Nellis, Creech only on the ground there or when the call names it`. On the ground the airfield you are parked at always answers. If two airfields share only the Ground frequency, there is therefore no warning and you don't need own station names.
+- **The same frequency at two airfields:** no problem, also when the stations have different names (Bitburg Tower and Hahn Tower on 122.1). On the ground the airfield you are parked at always answers. In the air it is the airfield you name in the call, otherwise the one you are already working with, otherwise the one you took off from (unless it is more than 25 NM away and you are within 10 NM of another one), otherwise the nearest one. Enemy airfields don't count.
 
 **What changes with custom frequencies**
 
@@ -3487,7 +3487,7 @@ The file is in the installation folder: `%LOCALAPPDATA%\Programs\DCS Theatre Con
 |---|---|---|
 | `Frequencies` | `{ "ATIS": 263.5, "Ground": 264.5, "Tower": 265.0, "Approach": 266.5, "Range": 267.5, "Center": 268.5, "RedCrown": 252.5, "AWACS": 251.5, "Tanker": 255.5, "Carrier": 127.5, "JTAC": 133.5, "OCS": 258.5 }` | Station frequencies in MHz. **ATIS** is the shared ATIS frequency. **Range** is the range controller. **JTAC** is the frequency of a JTAC or FAC(A) that has none of its own in the mission. **OCS** is the [tasking station](#tasking-station-ocs). **Tanker** is DCS Theatre Control's tanker radio. **AWACS**, **Carrier** and **RedCrown** are used only when the mission unit has no frequency of its own. **Ground / Tower / Approach** are fallbacks for airfields without DCS frequency data; normally every airfield uses its own map frequency. DCS Theatre Control warns in its window if a station frequency is the same as an airfield frequency. |
 | `AtisFreqs` | `{}` | Own ATIS frequency per airfield, e.g. `{ "Kutaisi": 262.0 }`. Airfields not listed use `Frequencies.ATIS`. Applies after a restart. |
-| `Pronunciation` | `{}` | How the voice says single words, e.g. `{ "Ramstein": "Rahm-shtine" }`. The voices are English, so a German name is written the way an English speaker would read it. Whole words only, upper and lower case do not matter; the radio text stays as written. |
+| `Pronunciation` | `{}` | How the voice says single words, e.g. `{ "Ramstein": "Rahm-shtine" }`. The voices are English, so a German name is written the way an English speaker would read it. Whole words only, upper and lower case do not matter; the radio text stays as written. Applies to every voice, Piper and ElevenLabs. |
 | `CenterNames` | `{}` | Center name per map, e.g. `{ "Nevada": "Seattle Center", "Caucasus:red": "Rostov Control" }`. Empty = built-in names (see [Center](#center)). |
 | `CenterSectors` | `[]` | Several Center sectors per map, e.g. `[{ "Name": "Rostov Control", "Freq": 269.0, "Lat": 47.2, "Lon": 39.7, "RadiusNm": 120, "Side": "red" }]`. `Lat`/`Lon` on every map, or `X`/`Z` in metres. `"Gci": true` makes the entry a GCI/CRC (radar controller like the AWACS) instead of a Center. The nearest centre point whose radius you are inside wins. |
 | `GciStyle` | `"auto"` | Wording of [intercept control](#intercept-control): `"nato"`, `"soviet"` (English, metres and kilometres) or `"auto"` = Soviet for red-side players in a MiG or Su without datalink. Warbirds always get the short form. |

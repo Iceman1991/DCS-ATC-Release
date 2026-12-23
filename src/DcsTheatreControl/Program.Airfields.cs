@@ -352,17 +352,6 @@ static partial class Program
             bad.Add(L($"[ATC] frequencies.jsonc: OnlyListed – DCS Theatre Control nur an {(on.Count == 0 ? "keinem Platz dieser Karte" : string.Join(", ", on))} ({on.Count} von {fields.Count} Plätzen)",
                       $"[ATC] frequencies.jsonc: OnlyListed – DCS Theatre Control active only at {(on.Count == 0 ? "no airfield of this map" : string.Join(", ", on))} ({on.Count} of {fields.Count} airfields)"));
         }
-        // Own controller frequency at two airfields or = map frequency of another: FreqRoute takes the first airfield with own frequencies, the others only on the ground there (#96) or by name (#97) (warning only)
-        var order = fields.OrderBy(f => f.Own.Count == 0).ToList();
-        foreach (var x in fields.SelectMany(f => f.Own.Where(o => o.Key != "ATIS").SelectMany(o => o.Value)).Distinct())
-            if (order.Where(g => g.FreqsOf("*")?.Any(y => Math.Abs(y - x) < 0.01) == true).ToList() is { Count: > 1 } onF && onF.Select(g => StationsOn(g, x)).Distinct().Count() > 1   // Discord (Jaeger): same own station name = one radar for several fields, no warning
-                && onF.Any(g => Airfield.Roles.Any(r => r != "Ground" && g.FreqsOf(r)?.Any(y => Math.Abs(y - x) < 0.01) == true))   // #96: only Ground at all of them: the field the caller stands at answers, no warning
-                && onF.Select(g => g.Name).ToList() is var on)
-            {
-                var (mhz, rest) = (x.ToString("0.0##", CultureInfo.InvariantCulture), string.Join(", ", on.Skip(1)));
-                bad.Add(L($"[ATC] frequencies.jsonc: {mhz} MHz bei {string.Join(" und ", on)} – ein Ruf darauf erreicht {on[0]}, {rest} nur am Boden dort oder mit dem Platznamen im Ruf",
-                          $"[ATC] frequencies.jsonc: {mhz} MHz at {string.Join(" and ", on)} – a call on it reaches {on[0]}, {rest} only on the ground there or when the call names it"));
-            }
         return bad;
     }
 
@@ -660,6 +649,11 @@ static partial class Program
                      .Concat(Fields.Where(f => Served(coalition, f)).Select(f => (Unit: f.Name, D: D(f.X, f.Z)))).OrderBy(x => x.D).Take(8).Select(x => x.Unit).ToArray();   // N1: without enemy airfields
     }
 
+    /// The pilot works with his current airfield. Logged out/parked does not run (otherwise the start airfield on radio 2 would stay forever);
+    /// R47: Departure/Flight Following keeps the flight until logout, at most 25 NM; Center: en route, no distance limit; #79: flight plan until its handover.
+    static bool Running(Pilot p) => p.Active is { } a && Served(p.Coalition, a.F) && (p.Tel is not { } t || a.Phase is not (Phase.Parked or Phase.Away)
+        || a.Phase == Phase.Away && (a.Radar && Dist(t.X, t.Z, a.F.X, a.F.Z) < 25 * NM || a.Center || a.OnPlan));
+
     /// Airfield for the radio call: the called (Called), otherwise the selected, the tuned (SRS: the current, otherwise the next), the current, the nearest.
     /// Without via (radio wheel, F10, microphone) and every second (TickAll): the radio wheel title and Untuned thus show the airfield the wheel is talking to.
     /// N1: own and neutral airfields only; none (e.g. all red for Blue) -> null.
@@ -688,8 +682,7 @@ static partial class Program
         if (p.Active is { Released: true } ra) { ra.Released = false; if (p.Pinned == ra) (p.Pinned, p.PinFreqs) = (null, null); }   // R47: signed off -> pin released
         if (p.Pinned != null && Ok(p.Pinned.F)) return p.Pinned;
         // SRS lacks the selected radio (PlayerRadioInfoBase without "selected"): several tuned -> running flow, otherwise the next one
-        // Logged out/parked does not run (otherwise the start airfield on radio 2 would stay forever); R47: Departure/Flight Following keeps the flight until logout, at most 25 NM
-        var run = p.Active != null && Ok(p.Active.F) && (tel == null || p.Active.Phase is not (Phase.Parked or Phase.Away) || p.Active.Phase == Phase.Away && (p.Active.Radar && D(p.Active.F) < 25 * NM || p.Active.Center || p.Active.OnPlan));   // Center: en route, no distance limit; #79: flight plan until its handover
+        var run = Running(p);
         var tuned = Fields.Where(f => Ok(f) && On(f)).ToList();
         // #79 (Lt_Jaeger, diagnostics 2026-12-13 22:26): handed over at the plan's marker, then back on a frequency that also serves the plan's destination (Nellis Control 385.4 = Creech Approach too):
         // the destination of the plan, not the nearest airfield on that frequency (vectors to Creech instead of the Nellis recovery)
