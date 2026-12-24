@@ -201,6 +201,17 @@ sealed class Wheel : Form
         int? lb = null;   // switch on, device silent at first, a dropout in between: no press; released and pressed again: one press
         var ed = new int?[] { null, b32, null, b32, 0, b32, b32 }.Select(r => Edge(ref lb, r, b32)).ToArray();
         check(ed.SequenceEqual(new[] { false, false, false, false, false, true, false }), "#25 Funkrad: ausgefallene Joystick-Abfrage zählt nicht als losgelassen: " + string.Join(",", ed));
+        // Discord CT7: DCS window over several monitors, the wheel sat on the gap between two of them
+        (string, Rectangle, bool) d1 = ("DISPLAY1", new(0, 0, 2560, 1440), true), d2 = ("DISPLAY2", new(2560, 0, 1920, 1080), false), d0 = ("DISPLAY3", new(-2560, 0, 2560, 1440), false), r1 = ("DISPLAY4", new(2560, 0, 2560, 1440), false);
+        void Spot(string what, Rectangle? dcs, (string, Rectangle, bool)[] on, string want, Rectangle exp) { var a = Area(dcs, on, want); check(a == exp, $"Funkrad Monitor, {what}: {a}"); }
+        Spot("DCS über zwei", new(0, 0, 4480, 1440), new[] { d1, d2 }, "", d1.Item2);
+        Spot("DCS über zwei, Hauptmonitor rechts", new(-2560, 0, 5120, 1440), new[] { d0, d1 }, "", d1.Item2);
+        Spot("drei nebeneinander: der mittlere", new(-2560, 0, 7680, 1440), new[] { ("DISPLAY3", d0.Item2, true), ("DISPLAY1", d1.Item2, false), r1 }, "", d1.Item2);
+        Spot("DCS auf einem, Rand ragt über", new(-8, -8, 2576, 1456), new[] { d1, d2 }, "", new(-8, -8, 2576, 1456));
+        Spot("DCS im Fenster auf dem zweiten", new(2700, 100, 1280, 720), new[] { d1, d2 }, "", new(2700, 100, 1280, 720));
+        Spot("gewählt", new(0, 0, 4480, 1440), new[] { d1, d2 }, "display2", d2.Item2);
+        Spot("gewählt, nicht angeschlossen", new(0, 0, 4480, 1440), new[] { d1, d2 }, "DISPLAY7", d1.Item2);
+        Spot("ohne DCS", null, new[] { d2, d1 }, "", d1.Item2);
         var oj = Jtacs; Jtacs = () => new[] { ("Axeman 1-1", 133.5), ("Pontiac 1-1", 135.4) };
         var jp = JtacPick(new("Check in", "JTAC: checking in"));
         check(jp?.Length == 2 && jp[1].Text == "JTAC: Pontiac 1-1, checking in" && jp[1].Label == "Pontiac 1-1 135.4" && jp[0].Label == "Axeman 1-1 133.5" && JtacPick(new("In", "JTAC: in")) == null, "Funkrad: zwei JTAC -> Check in fragt welcher, Name + Frequenz -> " + jp?[1].Label);
@@ -497,12 +508,29 @@ sealed class Wheel : Form
         Render();
     }
 
-    /// Size: fraction of the DCS window height (config "WheelSize", adjustable in the wheel with + / -)
+    /// Size: fraction of the height of the DCS window or monitor (config "WheelSize", adjustable in the wheel with + / -)
     void Place()
     {
-        var r = DcsRect() ?? Screen.PrimaryScreen!.Bounds;
+        var r = Area(DcsRect(), Screens(), cfg.WheelScreen);
         int s = (int)(r.Height * Math.Clamp(cfg.WheelSize, 0.25, 0.95));
-        Bounds = new Rectangle(r.X + (r.Width - s) / 2, r.Y + (r.Height - s) / 2, s, s);
+        var at = new Rectangle(r.X + (r.Width - s) / 2, r.Y + (r.Height - s) / 2, s, s);
+        Bounds = at;
+        if (Bounds != at) Bounds = at;   // moved to a monitor with another scaling: Windows resizes the window once
+    }
+    /// Connected monitors, named like in config "WheelScreen" ("DISPLAY1").
+    internal static (string Name, Rectangle Bounds, bool Primary)[] Screens() =>
+        Screen.AllScreens.Select(s => (s.DeviceName.Replace(@"\\.\", ""), s.Bounds, s.Primary)).ToArray();
+    /// Where the wheel is centred: the monitor named in "WheelScreen", otherwise the DCS window. A DCS window over several monitors (Helios, exported displays):
+    /// one of them instead of the gap between two, the one in its middle (three side by side), else the primary one.
+    internal static Rectangle Area(Rectangle? dcs, (string Name, Rectangle Bounds, bool Primary)[] screens, string want)
+    {
+        foreach (var s in screens) if (s.Name.Equals(want, StringComparison.OrdinalIgnoreCase)) return s.Bounds;   // unplugged: automatic
+        if (dcs is not { } r) return screens.First(s => s.Primary).Bounds;
+        var on = screens.Where(s => { var i = Rectangle.Intersect(r, s.Bounds); return i.Width * 2 >= s.Bounds.Width && i.Height * 2 >= s.Bounds.Height; }).ToArray();   // half of it: window borders reach a few pixels over
+        if (on.Length < 2) return r;
+        bool Mid(int a, int size, int b, int whole) => Math.Abs(2 * a + size - 2 * b - whole) * 5 <= size;   // centres at most a tenth of the monitor apart
+        return on.OrderByDescending(s => Mid(s.Bounds.X, s.Bounds.Width, r.X, r.Width) && Mid(s.Bounds.Y, s.Bounds.Height, r.Y, r.Height)).ThenByDescending(s => s.Primary)
+                 .ThenByDescending(s => s.Bounds.Width * s.Bounds.Height).First().Bounds;
     }
     public static Action<double> SaveSize = _ => { };   // Program writes config.jsonc
 

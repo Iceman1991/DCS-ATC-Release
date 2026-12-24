@@ -12,7 +12,7 @@ namespace DcsTheatreControl;
 static class Settings
 {
     /// Ko-fi supporters, named on the "Thanks" page (only with their OK, under the name they want)
-    static readonly string[] Supporters = { "Heling", "buur", "Pascali Alessandro", "Kampfkoloss", "JSF_Aggie", "Fabio D'Angelo", "Steffen Riedel", "teichi65" };
+    static readonly string[] Supporters = { "Heling", "buur", "Pascali Alessandro", "Kampfkoloss", "JSF_Aggie", "Fabio D'Angelo", "Steffen Riedel", "teichi65", "Retnek" };
 
     internal static string InstallationReport(string dir)
     {
@@ -680,6 +680,12 @@ static class Settings
         Row(L("Funkrad im Spiel (VR)", "Radio wheel in game (VR)"), ingame);
         var wsize = new Slider(25, 95, 5, Math.Round(cfg.WheelSize * 100), "0' %'");
         Row(L("Größe (Anteil der Fensterhöhe, im Rad mit + / -) *", "Size (share of the window height, + / - in the wheel) *"), wsize);
+        var screens = Wheel.Screens().OrderBy(s => s.Name).ToList();
+        var scrAt = cfg.WheelScreen == "" ? 0 : screens.FindIndex(s => s.Name.Equals(cfg.WheelScreen, StringComparison.OrdinalIgnoreCase)) + 1;
+        var scrGone = cfg.WheelScreen != "" && scrAt == 0;   // like the microphone: stays selected while the monitor is unplugged
+        var wscreen = Combo(screens.Select(s => $"{s.Name}, {s.Bounds.Width} x {s.Bounds.Height}" + (s.Primary ? L(" (Hauptmonitor)", " (main monitor)") : "")).Prepend(L("automatisch (Mitte von DCS)", "automatic (middle of DCS)"))
+                                   .Concat(scrGone ? new[] { cfg.WheelScreen + L(" (nicht angeschlossen)", " (not connected)") } : Array.Empty<string>()).ToArray(), scrGone ? screens.Count + 1 : scrAt);
+        Row(L("Monitor für das Funkrad", "Monitor for the radio wheel"), wscreen);
         var wfix = Check(L("Feste Nummern im Funkrad (unbenutzte Module abwählen, damit alles in 1-9 passt)", "Fixed radio wheel numbers (switch off unused modules so everything fits 1-9)"), cfg.WheelFixed);
 
         Page("SRS");
@@ -841,6 +847,7 @@ static class Settings
                 ("ReplyPause", D(pause.Value), "SpeechRate"), ("RadioFx", J(fx.SelectedIndex > 0), "PilotVoice"), ("RadioFxStyle", J(fx.SelectedIndex > 0 ? Program.RadioStyles[fx.SelectedIndex - 1] : Program.RadioStyle(cfg.RadioFxStyle)), "RadioFx"), ("RadioText", J(rtx.Checked), "RadioFx"), ("HintText", J(htx.Checked), "RadioText"),
                 ("PilotVoice", J(pv.SelectedIndex == 0 ? "" : known[pv.SelectedIndex - 1] == pilot ? cfg.PilotVoice : known[pv.SelectedIndex - 1]), "Voices"),   // same model: its "@pitch" stays
                 ("AiChatter", J(chat.Checked), "ReplyPause"), ("AwacsBullseye", J(bull.Checked), "Coalition"), ("AwacsNewGroupNm", D(awNm.Value), "AwacsBullseye"), ("Atis", J(atis.Checked), "AiChatter"), ("RunwayLights", J(lights[light.SelectedIndex]), "Atis"), ("AltimeterUnit", J(units[unit.SelectedIndex]), "RunwayLights"), ("AiFlightComms", J(modes[combat.SelectedIndex]), "Volume"), ("IffCheck", J(iffc.Checked), "AirspaceWatch"), ("StationPositions", J(spos.Checked), "IffCheck"), ("RandomNotams", J(notam.Checked), "StationPositions"),("AirspaceWatch", J(watch.Checked), "RunwayLights"), ("DebugLog", J(dbg.Checked), "AirspaceWatch"),
+                ("WheelScreen", J(wscreen.SelectedIndex == 0 ? "" : wscreen.SelectedIndex > screens.Count ? cfg.WheelScreen : screens[wscreen.SelectedIndex - 1].Name), "WheelSize"),
                 ("WheelInGame", J(ingames[ingame.SelectedIndex]), "WheelSize"), ("MicName", J(mic.SelectedIndex == 0 ? "" : mic.SelectedIndex > mics.Length ? cfg.MicName : mics[mic.SelectedIndex - 1]), "WheelSize"), ("SrsPath", J(srs.Text.Trim()), "DebugLog"),
                 ("KneeboardPages", J(knee.Checked), "DebugLog"), ("F10Drawings", J(f10.Checked), "KneeboardPages"),("AiFlightRadiusNm", D(aiNm.Value), "AiFlightComms"), ("AiOwnWingmen", J(wingmen.Checked), "AiFlightRadiusNm"), ("TankerVectors", J(tvec.Checked), "AiOwnWingmen"),
                 ("CarrierOps", J(cvModes[cvOps.SelectedIndex]), "OnSpeedAoa"), ("CarrierCycle", D(Math.Round(cvCycle.Value)), "CarrierOps"), ("CarrierWindowLength", D(Math.Round(cvLen.Value)), "CarrierOps"),

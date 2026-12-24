@@ -404,7 +404,7 @@ Das Funkrad ist ein Ringmenü über dem DCS-Fenster. Es sendet den exakten Spruc
 > **Enfield 1-1 (Pilotenstimme):** Kutaisi Tower, Enfield 1 1, ready for departure.
 > **Kutaisi Tower:** Enfield one one, Kutaisi Tower, …
 
-Das Rad ist ein eigenes Fenster, das immer im Vordergrund über dem DCS-Fenster liegt. Mit DCS im exklusiven Vollbild ist es nicht getestet. Siehst du es nicht, lass DCS im Fenster oder randlos laufen oder schalte die Textfassung im Spiel ein (siehe [Funkrad als Text im Spiel (VR)](#funkrad-als-text-im-spiel-vr), `"WheelInGame": "on"`).
+Das Rad ist ein eigenes Fenster, das immer im Vordergrund über dem DCS-Fenster liegt. Liegt DCS über mehreren Monitoren (Helios, exportierte Anzeigen), sitzt es auf einem davon: bei dreien auf dem mittleren, sonst auf dem Hauptmonitor. Unter **Einstellungen > Monitor für das Funkrad** (`"WheelScreen"`) kannst du einen anderen wählen. Mit DCS im exklusiven Vollbild ist es nicht getestet. Siehst du es nicht, lass DCS im Fenster oder randlos laufen oder schalte die Textfassung im Spiel ein (siehe [Funkrad als Text im Spiel (VR)](#funkrad-als-text-im-spiel-vr), `"WheelInGame": "on"`).
 
 #### Tasten
 
@@ -3433,6 +3433,7 @@ Links wählst du die Seite: Allgemein, Stimmen, Funk & Verkehr, AWACS, Frequenze
 | **Bahnbefeuerung (nachts)** | stumm / mit DCS-Lotse (hörbar) / aus. Gilt ab dem nächsten Start. | `RunwayLights` |
 | **Höhenmesser-Einstellung** | automatisch (nach Flugzeugtyp) / hPa (QNH) / inHg (altimeter) | `AltimeterUnit` |
 | **Funkrad im Spiel (VR)** | Text automatisch (wenn DCS im VR-Modus) / Text immer / aus / Rad als Bild (Test) | `WheelInGame` |
+| **Monitor für das Funkrad** | automatisch (Mitte des DCS-Fensters, bei DCS über mehreren Monitoren auf einem davon) / einer der angeschlossenen Monitore | `WheelScreen` |
 | **Feste Nummern im Funkrad** | An: Die oberste Ebene zeigt immer alle Einträge der gewählten Module in derselben Reihenfolge (etwa für VoiceAttack). Nicht benutzte Module abwählen, damit alles auf die Tasten 1-9 passt. | `WheelFixed` |
 | **Mikrofon (nur ohne SRS)** `*` | Windows-Standard oder ein bestimmtes Gerät | `MicName` |
 | **SRS-Ordner** `*` | Der Pfad, mit „…“ zum Durchsuchen. Geprüft wird auf `ExternalAudio\DCS-SR-ExternalAudio.exe`. | `SrsPath` |
@@ -3479,6 +3480,7 @@ Die Datei liegt im Installationsordner: `%LOCALAPPDATA%\Programs\DCS Theatre Con
 | `WheelJoystick` | `-1` (aus) | Joystick-ID für den Rad-Knopf. Ist sie gesetzt, bedient der Hat das Rad. |
 | `WheelButton` | `1` | Knopfnummer, die das Rad öffnet. |
 | `WheelSize` | `0.45` | Radgröße als Anteil der DCS-Fensterhöhe (0,25–0,95). `+`/`-` im offenen Rad ändern und speichern sie. |
+| `WheelScreen` | `""` | Monitor für das Rad, zum Beispiel `"DISPLAY2"` (Auswahl im Einstellungsfenster). `""` = Mitte des DCS-Fensters; liegt DCS über mehreren Monitoren, auf dem mittleren, sonst auf dem Hauptmonitor. Gilt nicht für das Rad im Spiel (`WheelInGame`). |
 | `WheelInGame` | `"auto"` | Rad zusätzlich als Text im Spiel: `"auto"`, wenn DCS in VR läuft (VR-Option oder `--force_enable_VR`), `"on"`, `"off"`. `"window"` = stattdessen das Rad als Bild in einem DCS-Fenster (Test). |
 | `WheelFixed` | `false` | `true` = die oberste Ebene des Funkrads zeigt immer alle Einträge der gewählten Module in fester Reihenfolge, ohne Filter nach Flugphase oder Anwesenheit von AWACS, Tanker, JTAC, Träger, Schießplatz oder Center; Ground ist also immer Taste 1. Bleiben mehr als 9, bleiben Notfall und Allgemein hinten und Einträge aus der Mitte entfallen, deshalb nicht benutzte Module abwählen. Untermenüs bleiben; in Allgemein ist Debriefing / Log immer Taste 7. |
 | `CommsKey` | `43` (`\` US / `#` deutsch) | Deine DCS-Taste für das **Kommunikationsmenü** als Scancode. DCS Theatre Control drückt sie, um das DCS-Tankermenü (Korb/Boom) zu öffnen und in Dämmerung, Nacht oder schlechter Sicht die Bahnbefeuerung anzufordern. `0` = aus. |

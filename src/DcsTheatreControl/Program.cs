@@ -113,6 +113,7 @@ public class Config
     public int WheelBackKey { get; set; }
     public string WheelInGame { get; set; } = "auto";   // radio wheel additionally as in-game text: auto (when DCS is in VR mode), on, off; window = as a picture in a DCS window (#30, also in the headset)
     public double WheelSize { get; set; } = 0.45;       // radio wheel: fraction of the DCS window height, adjustable in the wheel with + / -
+    public string WheelScreen { get; set; } = "";      // radio wheel: monitor it is shown on ("DISPLAY2"), "" = middle of the DCS window, on one monitor if DCS covers several (Wheel.Area)
     public int CommsKey { get; set; } = 0x2B;          // DCS radio menu key as scancode (0x2B = backslash US, # DE). With it the app presses the tanker menu (basket/boom) and, for lighting at dusk/night/poor visibility, "Inbound" or on the ground "Request startup", 0 = off
     public bool SrsListen { get; set; } = true;        // listen to all players' radio calls via SRS (instead of own PTT key)
     public double SpeechRate { get; set; } = 0.85;     // controller speaking rate: 1 = Piper default (too slow for radio), larger = slower
@@ -1119,8 +1120,8 @@ static partial class Program
         lastConfigError = null;
         var n = Cfg;
         Cfg = old;
-        (Cfg.MyCallsign, Cfg.Volume, Cfg.SpeechRate, Cfg.ReplyPause, Cfg.RadioFx, Cfg.RadioText, Cfg.PilotVoice, Cfg.AiChatter, Cfg.AiFlightComms, Cfg.Atis, Cfg.AltimeterUnit, Cfg.WheelInGame, Cfg.AirspaceWatch, Cfg.RunwayLights, Cfg.CallsignFromUnit, Cfg.CallsignFromPlayer, Cfg.WheelFixed) =   // R392: RunwayLights is read per call (line ~995), applies immediately
-            (n.MyCallsign, n.Volume, n.SpeechRate, n.ReplyPause, n.RadioFx, n.RadioText, n.PilotVoice, n.AiChatter, n.AiFlightComms, n.Atis, n.AltimeterUnit, n.WheelInGame, n.AirspaceWatch, n.RunwayLights, n.CallsignFromUnit, n.CallsignFromPlayer, n.WheelFixed);
+        (Cfg.MyCallsign, Cfg.Volume, Cfg.SpeechRate, Cfg.ReplyPause, Cfg.RadioFx, Cfg.RadioText, Cfg.PilotVoice, Cfg.AiChatter, Cfg.AiFlightComms, Cfg.Atis, Cfg.AltimeterUnit, Cfg.WheelInGame, Cfg.AirspaceWatch, Cfg.RunwayLights, Cfg.CallsignFromUnit, Cfg.CallsignFromPlayer, Cfg.WheelFixed, Cfg.WheelScreen) =   // R392: RunwayLights is read per call (line ~995), applies immediately
+            (n.MyCallsign, n.Volume, n.SpeechRate, n.ReplyPause, n.RadioFx, n.RadioText, n.PilotVoice, n.AiChatter, n.AiFlightComms, n.Atis, n.AltimeterUnit, n.WheelInGame, n.AirspaceWatch, n.RunwayLights, n.CallsignFromUnit, n.CallsignFromPlayer, n.WheelFixed, n.WheelScreen);
         Cfg.HintText = n.HintText;
         (Cfg.RadioFxBand, Cfg.RadioFxRatio, Cfg.RadioFxStyle) = (n.RadioFxBand, n.RadioFxRatio, n.RadioFxStyle);
         if (Cfg.ElevenLabsKey != n.ElevenLabsKey || !Cfg.ElevenVoices.OrderBy(x => x.Key).SequenceEqual(n.ElevenVoices.OrderBy(x => x.Key))) { ElevenLabs.Disabled = false; ElevenLabs.Remaining = -1; if (n.ElevenLabsKey != "") { Cfg.ElevenLabsKey = n.ElevenLabsKey; _ = Task.Run(ElevenLabs.QuotaLoop); } }   // new key or voices: try again, quota read first

@@ -20,6 +20,8 @@
   "WheelBackJoystick": -1, "WheelBackButton": 0, "WheelBackKey": 0,
   // Funkradgröße: Anteil der DCS-Fensterhöhe; im offenen Rad mit + / - verstellen (wird hier gespeichert)
   "WheelSize": 0.45,
+  // Monitor für das Funkrad: "" = Mitte des DCS-Fensters (liegt DCS über mehreren Monitoren, auf einem davon: dem mittleren, sonst dem Hauptmonitor), sonst z. B. "DISPLAY2" (Auswahl im Einstellungsfenster)
+  "WheelScreen": "",
   // Feste Nummern im Funkrad (z. B. für VoiceAttack): oberste Ebene immer mit allen Einträgen der gewählten Module, ohne Filter nach Flugphase oder Anwesenheit (AWACS, Tanker, JTAC ...). Mehr als 9 Einträge: Notfall und Allgemein bleiben hinten, unbenutzte Module abwählen
   "WheelMouse": true,
   "WheelFixed": false,

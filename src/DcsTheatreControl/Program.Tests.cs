@@ -569,7 +569,7 @@ static partial class Program
             throw new Exception("Einstellungen: unveraendertes Rufzeichen blockiert das Speichern");
         {   // dialog opens with hand-typed enum values the lists do not know
             var png = Path.Combine(Path.GetTempPath(), "dcstc-settings-" + Environment.ProcessId + ".png");
-            Settings.Snapshot(new Config { WheelInGame = "ON", RunwayLights = "x", AltimeterUnit = "x", AiFlightComms = "x", MicName = "Gibt es nicht" }, png);
+            Settings.Snapshot(new Config { WheelInGame = "ON", RunwayLights = "x", AltimeterUnit = "x", AiFlightComms = "x", MicName = "Gibt es nicht", WheelScreen = "DISPLAY99" }, png);
             File.Delete(png);
         }
         Console.WriteLine("OK   Einstellungen: config.jsonc-Werte setzen (Kommentare bleiben), alte Option WheelStyle stört nicht, Rufzeichen \"viper11\" -> \"Viper 1-1\", Unitname \"VICTORY 9-1\" -> \"Victory 9-1\"");

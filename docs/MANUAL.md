@@ -402,7 +402,7 @@ The radio wheel is a ring menu drawn over the DCS window. It sends the exact cal
 > **Enfield 1-1 (pilot voice):** Kutaisi Tower, Enfield 1 1, ready for departure.
 > **Kutaisi Tower:** Enfield one one, Kutaisi Tower, …
 
-The wheel is a separate always-on-top window placed over the DCS window. It has not been tested with DCS in exclusive fullscreen. If you can't see it, run DCS windowed or borderless, or switch on the text version in the game (see [Radio wheel as text in the game (VR)](#radio-wheel-as-text-in-the-game-vr), `"WheelInGame": "on"`).
+The wheel is a separate always-on-top window placed over the DCS window. If DCS covers several monitors (Helios, exported displays), it sits on one of them: the one in the middle of three, otherwise the main monitor. Under **Settings > Monitor for the radio wheel** (`"WheelScreen"`) you can pick another one. It has not been tested with DCS in exclusive fullscreen. If you can't see it, run DCS windowed or borderless, or switch on the text version in the game (see [Radio wheel as text in the game (VR)](#radio-wheel-as-text-in-the-game-vr), `"WheelInGame": "on"`).
 
 #### Keys
 
@@ -3431,6 +3431,7 @@ Pick the page on the left: General, Voices, Radio & traffic, AWACS, Frequencies,
 | **Runway lights (at night)** | silent / with DCS controller (audible) / off. Takes effect the next time DCS Theatre Control starts. | `RunwayLights` |
 | **Altimeter setting** | automatic (by aircraft type) / hPa (QNH) / inHg (altimeter) | `AltimeterUnit` |
 | **Radio wheel in game (VR)** | text automatic (when DCS is in VR mode) / text always / off / wheel as a picture (test) | `WheelInGame` |
+| **Monitor for the radio wheel** | automatic (middle of the DCS window, or on one monitor if DCS covers several) / one of the connected monitors | `WheelScreen` |
 | **Fixed radio wheel numbers** | On: the top level always shows all entries of the enabled modules in the same order (for example for VoiceAttack). Switch off unused modules so they fit into keys 1-9. | `WheelFixed` |
 | **Microphone (only without SRS)** `*` | Windows default or a specific device | `MicName` |
 | **SRS folder** `*` | The path, with "…" to browse. It is checked for `ExternalAudio\DCS-SR-ExternalAudio.exe`. | `SrsPath` |
@@ -3477,6 +3478,7 @@ The file is in the installation folder: `%LOCALAPPDATA%\Programs\DCS Theatre Con
 | `WheelJoystick` | `-1` (off) | Joystick ID for the wheel button. When it is set, the hat navigates the wheel. |
 | `WheelButton` | `1` | Button number that opens the wheel. |
 | `WheelSize` | `0.45` | Wheel size as a fraction of the DCS window height (0.25–0.95). `+`/`-` in the open wheel change it and save it. |
+| `WheelScreen` | `""` | Monitor the wheel is shown on, for example `"DISPLAY2"` (choose it in the settings window). `""` = middle of the DCS window; if DCS covers several monitors, on the middle one, otherwise on the main monitor. Doesn't affect the wheel inside the game (`WheelInGame`). |
 | `WheelInGame` | `"auto"` | Also show the wheel as text in the game: `"auto"` when DCS runs in VR (VR option or `--force_enable_VR`), `"on"`, `"off"`. `"window"` = the wheel as a picture in a DCS window instead (test). |
 | `WheelFixed` | `false` | `true` = the top level of the radio wheel always shows all entries of the enabled modules in a fixed order, without filtering by flight phase or by whether AWACS, tanker, JTAC, carrier, range or Center are present, so Ground is always key 1. If more than 9 remain, Emergency and General stay last and entries in the middle drop out, so switch off modules you don't use. Submenus don't change; in General, Debriefing / Log is always key 7. |
 | `CommsKey` | `43` (`\` US / `#` German) | Your DCS **communication menu** key as a keyboard scancode. DCS Theatre Control presses it to open DCS's own tanker menu (basket/boom) and, at dusk, at night or in poor visibility, to request runway lighting. `0` = off. |
