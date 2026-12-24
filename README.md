@@ -94,6 +94,8 @@ For an issue during a flight, include the time and airfield. **Create diagnostic
 
 Chart files made by other users (`charts-*.jsonc`, one per map or airfield) are in [Discussions](../../discussions/categories/community-files). Download a file, put it into `%LOCALAPPDATA%\Programs\DCS Theatre Control\charts` (`...\Programs\DCS-ATC\charts` if you updated from DCS-ATC) and restart DCS Theatre Control. The file name has to start with `charts`.
 
+Some threads have a zip with a whole map folder (charts, frequencies, flight plans, pronunciation), for example [Nevada](../../discussions/47). Unpack it into the folder `maps` next to `config.jsonc`, so that you get `%LOCALAPPDATA%\Programs\DCS Theatre Control\maps\Nevada` (create `maps` if it is not there). It is only read on that map and wins over your shared files.
+
 If a file works for you, upvote its thread. If something is wrong, write it there. To share your own file, open a new thread and attach it. Files that hold up go into the installer, with credit in the changelog.
 
 ## Technology
